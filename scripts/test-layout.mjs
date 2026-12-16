@@ -8,7 +8,7 @@ const sent=[],entry={isConnected:true,focus(){},blur(){},select(){}},button={}
 let now=0,offer
 const fields={'#entry':entry,'#status':{querySelector(){return offer={}}},'form button':button}
 const play=runInNewContext(src('bank')+';let clock;const game={fruits:[0],who:0,topic:questionIndex.get("marketfruit")};'+form+
- ';({start(){clock={end:25000}},submit})',{
+ ';({start(judge=false){game.judge=judge;clock={end:25000}},submit})',{
  $:key=>fields[key],esc:String,actor:()=>'',icon:()=>'',play(){},performance:{now:()=>now},onlineAnswer:word=>sent.push(word)
 })
 function tryFix(){
@@ -25,6 +25,10 @@ assert.deepEqual(sent,[])
 const confirm=tryFix();confirm();confirm()
 assert.deepEqual(sent,['אננס'])
 assert.equal(button.disabled,true)
+play.start(true);now=0;entry.disabled=false;entry.value='תפוח ורד טרי'
+play.submit();play.submit()
+assert.deepEqual(sent,['אננס','תפוח ורד טרי'])
+assert.equal(entry.disabled,false)
 
 const events={},actions={},list={dataset:{}},position={},rows=Array.from({length:20},(_,i)=>({
  place:i===1?1:i+1,nickname:i?'שם '+i:'<test>',score:2000-(i===1?0:i)*10,fruit:i%8,look:i*10

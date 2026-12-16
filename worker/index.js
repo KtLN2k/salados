@@ -83,11 +83,15 @@ async function next(r,now,db){
  r.number++;r.phase='play';r.turn=crypto.randomUUID()
  r.q={id:t.id,mode:t.type==='T'?(rand(2)?'new':'old'):t.type==='H'?'history':'rare'}
  r.q.adjust=await calibrate(db,t)
+ delete r.judged
+ for(const p of r.players){delete p.judging;delete p.checks}
  r.start=Date.now()+(r.number===1?4000:0);r.end=r.start+ROUND_MS
  for(const p of r.players){p.done=!!p.out;p.answers=[];delete p.result}
 }
 function settle(r,now){
  if(r.phase!=='play'||now<r.end&&!alive(r).every(p=>p.done))return false
+ // Only an already reserved in-time submission can delay the reveal.
+ if(alive(r).some(p=>!p.done&&p.judging?.until>now))return false
  if(r.kids){
   for(const p of r.players){
    p.result=p.answers[0]||{word:'',score:0,rare:0}
@@ -146,7 +150,7 @@ function snapshot(r,p,rev,now,note){
   myXP:revealed?p.xp||0:undefined,mine:p.answers.length?[{locked:true}]:[],players:r.players.map(x=>({id:x.id,team:x.team,name:x.name,tone:x.tone,fruit:validFruit(x.fruit),look:x.look||0,total:x.total,
    out:!!x.out,knocked:r.ball?!!x.knocked:undefined,online:!x.out&&now-x.last<STALE,done:x.done,best:r.duel&&r.phase==='final'?x.best:undefined,result:revealed?x.result:undefined}))}
 }
-async function rooms(req,db,kids=false){
+async function rooms(req,db,kids=false,env={}){
  if(req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/json'))return problem('בקשה לא תקינה')
  if((req.headers.get('sec-fetch-site')||'same-origin')==='cross-site')return problem('בקשה לא תקינה',403)
  const raw=await req.text()
@@ -188,7 +192,10 @@ async function rooms(req,db,kids=false){
   return problem('לא הצלחנו לפתוח חדר. נסו שוב',503)
  }
  if(!/^\d{6}$/.test(b.code))return problem('קוד החדר כולל שש ספרות')
+ const received=now
+ let job
  for(let retry=0;retry<32;retry++){
+  const now=Date.now()
   const row=await db.prepare('SELECT body,rev FROM rooms WHERE code=? AND expires>?').bind(b.code,now).first()
   if(!row)return problem('החדר לא נמצא או שהקוד פג',404)
   const r=JSON.parse(row.body)
@@ -209,6 +216,7 @@ async function rooms(req,db,kids=false){
   }
   if(!me||me.out)return problem('כבר יצאת מהחדר הזה',401)
   if(!r.duel&&(now-me.last>10500||act!=='sync')){me.last=Math.max(now,me.last);dirty=true}
+  if(job&&(b.turn!==r.turn||r.phase!=='play'||me.judging?.id!==job.id))return problem('הסיבוב התחלף',409)
   const expired=r.duel?await progressDuel(r,me,now,db,b):maintain(r,now)
   if(r.duel&&(r.phase!=='final'||['open','waiting'].includes(r.replay?.state))&&(now-me.last>4000||act!=='sync')){me.last=Math.max(now,me.last);dirty=true}
   if(expired)dirty=true
@@ -246,7 +254,7 @@ async function rooms(req,db,kids=false){
    if(!Number.isInteger(b.choice)||b.choice<0||b.choice>=r.q.choices.length)return problem('בחרו תשובה')
    finishBall(r,now,b.choice===r.q.correct?'hit':'wrong',b.choice)
   }else if(act==='answer'&&r.phase==='play'){
-   if(me.done||me.answers.length||now<r.start||now>=r.end)return problem('הסיבוב סגור לתשובות',409)
+   if(me.done||me.answers.length||received<r.start||received>=r.end||(!job&&me.judging?.until>now))return problem('הסיבוב סגור לתשובות',409)
    if(typeof b.word!=='string'||b.word.length>50||!b.word.trim())return problem('תשובה לא תקינה')
    if(r.kids){
     const hit=Ziko.check(r.q,b.word)
@@ -260,16 +268,54 @@ async function rooms(req,db,kids=false){
     }
    }else{
     const t={...questionIndex.get(r.q.id),...r.q}
-    const answer=evaluateAnswer(t,b.word,r.end-now,false,false,r.end-r.start)
+    const left=r.end-received,duration=r.end-r.start
+    let answer=evaluateAnswer(t,b.word,left,false,false,duration)
+    if(!answer&&judgeTopic(t)&&judgeText(b.word)&&!correctionFor(t,b.word)&&(job||judgeLimit(env))){
+     const digest=await judgeHash(plain(b.word))
+     let verdict=r.judged?.[digest]
+     if(!job&&!verdict&&(me.checks||0)<3&&alive(r).length>=2){
+      // Commit the reservation before spending quota. On CAS contention the
+      // network call runs only once, and another seat can still finish.
+      const until=received+judgeWindow
+      if(now<until){
+       const id=crypto.randomUUID()
+       me.judging={id,until};me.checks=(me.checks||0)+1
+       r.judgeWitness??=crypto.randomUUID()
+       const held=await db.prepare('UPDATE rooms SET rev=rev+1,body=? WHERE code=? AND rev=?')
+        .bind(JSON.stringify(r),r.code,row.rev).run()
+       if(!held.meta.changes)continue
+       job={id,until,verdict:await judgeAsk(db,env,t,b.word,r.judgeWitness,until)}
+       continue
+      }
+     }
+     if(job){
+      delete me.judging
+      if(!verdict&&now<=job.until&&!job.verdict.unavailable){
+       verdict=job.verdict
+       r.judged??={}
+       // Use the same tier for synonymous new concepts within this turn.
+       const same=verdict.key&&Object.values(r.judged).find(x=>x.key===verdict.key)
+       r.judged[digest]=verdict=same||verdict
+      }
+     }
+     answer=judgeAward(t,b.word,verdict,left,duration)
+     if(answer)answer.judged=true
+     if(!verdict)note='הבדיקה הנוספת לא זמינה. נסו תשובה אחרת'
+     else if(!answer)note='לא הצלחנו לאשר. נסו תשובה אחרת'
+    }
     // Only a matching answer takes the seat out of play. The revision guards concurrent submissions.
     if(answer){
      const {key,word,score,rank,speed,ageBonus}=answer
-     me.answers=[{key,word,score,rank,speed,ageBonus,derived:!!answer.derived,shift:t.adjust?.[key]||0}]
+     me.answers=[{key,word,score,rank,speed,ageBonus,judged:!!answer.judged,derived:!!answer.derived,shift:t.adjust?.[key]||0}]
      me.done=true
      settle(r,now)
-    }else note=retryText(t,b.word)
+    }else{
+     note??=retryText(t,b.word)
+     if(now>=r.end)settle(r,now)
+    }
    }
   }else if(act==='done'&&r.phase==='play'&&now>=r.start){
+   if(me.judging?.until>now)return problem('התשובה בבדיקה',409)
    me.done=true;settle(r,now)
   }else if(act==='leave'){
    if(r.duel){
@@ -307,13 +353,21 @@ async function rooms(req,db,kids=false){
    if(!saved.meta.changes)continue
    rev++
   }
-  return reply(act==='leave'?{left:true}:snapshot(r,me,rev,Date.now(),note))
+  if(act==='leave')return reply({left:true})
+  const view=snapshot(r,me,rev,Date.now(),note)
+  if(view.phase==='play'&&view.q&&!r.ball&&!r.kids&&judgeLimit(env)&&
+     judgeTopic({...questionIndex.get(view.q.id),mode:view.q.mode})){
+   view.judge=true
+   if(me.judging?.until>Date.now())view.checking=true
+  }
+  return reply(view)
  }
  return problem('החדר מתעדכן, נסו שוב',503)
 }
 export default {
  async fetch(req,env){
   const path=new URL(req.url).pathname
+  if(path==='/api/judge/status'&&req.method==='GET')return reply({configured:!!judgeLimit(env)})
   // Only immutable preview hosts can render the viewport switcher.
   if(files===null&&path==='/screens'&&req.method==='GET'&&/^[a-f0-9]{8}-salados\.versus-magazine\.workers\.dev$/.test(new URL(req.url).hostname)){
    return new Response(previewHTML,{headers:{'content-type':'text/html; charset=utf-8','x-robots-tag':'noindex','cache-control':'no-store'}})
@@ -322,7 +376,7 @@ export default {
   // serves only the Salados room API. The combined build also serves Ziko.
   if(files===null&&path!=='/api/room')return new Response('Not found',{status:404})
   if(path==='/api/room'||path==='/api/ziko'){
-   try{return await rooms(req,env.DB,path==='/api/ziko')}
+   try{return await rooms(req,env.DB,path==='/api/ziko',env)}
    catch(e){console.error('room request',e.message);return problem('תקלה בחיבור לחדר. נסו שוב',503)}
   }
   const asset=files[path==='/'?'/index.html':['/ziko','/ziko/'].includes(path)?'/ziko.html':path]

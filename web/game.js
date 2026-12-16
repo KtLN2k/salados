@@ -134,7 +134,7 @@ function questionLane(){
 }
 function begin(){
  const {topic,who,players,i,durationMs}=game
- show('<div class="meta"><button class="compact-exit" aria-label="יציאה" data-act="exit">'+icon('x')+'</button><b class="identity">'+actor(game.fruits[who],'idle','badge',game.skins[who],game.looks?.[who])+(game.teams?teamMark(game.teams[who]):'')+players[who]+'</b><span class="question-count" dir="ltr">'+(i+1)+' / '+game.limitLabel+'</span><div class="timer" dir="ltr"><span id="sec">'+(durationMs/1000).toFixed(1)+'</span>s</div></div><div class="line"><div></div></div>'+questionLane()+tag(modeName[topic.mode])+'<h1>'+esc(topic.main||topic.prompt)+(topic.rule?'<small class="prompt-note">('+esc(topic.rule)+')</small>':'')+'</h1><form autocomplete="off"><input id="entry" lang="he" autocomplete="off" autocorrect="off" inputmode="text" enterkeyhint="send" autocapitalize="off" aria-label="התשובה שלך" placeholder="מקלידים תשובה..." maxlength="50" spellcheck="false"><button aria-label="שליחה">'+icon('check')+'</button></form><div class="status" role="status" id="status">התשובה הנכונה הראשונה ננעלת</div>','#fffdf1')
+ show('<div class="meta"><button class="compact-exit" aria-label="יציאה" data-act="exit">'+icon('x')+'</button><b class="identity">'+actor(game.fruits[who],'idle','badge',game.skins[who],game.looks?.[who])+(game.teams?teamMark(game.teams[who]):'')+players[who]+'</b><span class="question-count" dir="ltr">'+(i+1)+' / '+game.limitLabel+'</span><div class="timer" dir="ltr"><span id="sec">'+(durationMs/1000).toFixed(1)+'</span>s</div></div><div class="line"><div></div></div>'+questionLane()+tag(modeName[topic.mode])+'<h1>'+esc(topic.main||topic.prompt)+(topic.rule?'<small class="prompt-note">('+esc(topic.rule)+')</small>':'')+'</h1><form autocomplete="off"><input id="entry" lang="he" autocomplete="off" autocorrect="off" inputmode="text" enterkeyhint="send" autocapitalize="off" aria-label="התשובה שלך" placeholder="מקלידים תשובה..." maxlength="50" spellcheck="false"><button aria-label="שליחה">'+icon('check')+'</button></form><div class="status" role="status" id="status">'+(game.judge?'תשובה לא מוכרת עשויה להיבדק ב־OpenAI. בלי פרטים אישיים':'התשובה הנכונה הראשונה ננעלת')+'</div>','#fffdf1')
  $('form').addEventListener('submit',e=>{e.preventDefault();submit()})
  $('#entry').addEventListener('compositionstart',()=>{if(clock)clock.composing=true})
  $('#entry').addEventListener('compositionend',()=>{if(clock)clock.composing=false})
@@ -179,11 +179,14 @@ function submit(){
  if(!t)return finish()
  const field=$('#entry'),word=field.value.trim()
  if(!word)return
- // Check the same index locally so a miss never closes a phone keyboard.
+ // Keep explicit spelling corrections local. Unknown phrases may need the server.
  const match=resolve(game.topic,word,false)
  if(!match){
   const guess=correctionFor(game.topic,word)
-  return tryAgain(retryText(game.topic,word,guess),guess)
+  if(guess||!game.judge)return tryAgain(retryText(game.topic,word,guess),guess)
+  clock.locked=true
+  $('form button').disabled=true
+  return onlineAnswer(word,true)
  }
  clock.locked=true
  field.disabled=true
@@ -208,6 +211,7 @@ function tierReason(topic,a){
  if(topic.mode==='history')return 'הדרגה משלבת נדירות ותקופה. בונוס הוותק מחושב בנפרד.'
  if(topic.type==='T')return topic.mode==='old'?'ככל שהתשובה עתיקה יותר הדרגה עולה':'ככל שהתשובה חדשה יותר הדרגה עולה'
  if(a.shift)return a.shift>0?'התשובה עלתה דרגה כי הופיעה לעיתים רחוקות במשחקים קודמים':'התשובה ירדה דרגה כי הופיעה הרבה במשחקים קודמים'
+ if(a.judged)return 'התשובה אושרה בבדיקה נוספת. הדרגה נקבעת לפי הרעיון בשאלה הזאת'
  if(a.derived)return 'הצירוף נבדק לפי המרכיבים המוכרים שלו'
  return ['אחת התשובות הצפויות ביותר','תשובה מוכרת','תשובה פחות שגרתית','תשובה מפתיעה','בחירה נדירה מאוד','אחת התשובות הנדירות ביותר'][a.rank]+' לשאלה הזאת'
 }
