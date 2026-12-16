@@ -15,7 +15,7 @@ module.exports=({catalog,read,normalize,forms,satisfiesLetters})=>{
   t.prompt=title+(t.rule?' ('+t.rule+')':'')
  }
  for(const id of 'animals meals trades sports given produce plants kitchenware globe capitals'.split(' '))get(id).broad=true
- for(const id of 'qb6af6baf13d2 q5d7a3c309068 q1222380e7378 q9485daf1d557 qa7f6765c930a q0f805903b8a4 q4a7f98d6c931 q35888c443dd6 falafelBar pancakeDough birthdayCake soupTopping q353b8f47c5a7'.split(' '))get(id).mix=true
+ for(const id of 'q1f0b7a437042 q17e24e41a503 qb6af6baf13d2 q5d7a3c309068 q1222380e7378 q9485daf1d557 qa7f6765c930a q0f805903b8a4 q4a7f98d6c931 q35888c443dd6 falafelBar pancakeDough birthdayCake soupTopping q353b8f47c5a7'.split(' '))get(id).mix=true
  get('treeFruit').family=get('marketfruit').family||'marketfruit'
  get('fridgeDoor').family=get('magnet').family||'magnet'
  const models=new Map()
@@ -92,7 +92,7 @@ module.exports=({catalog,read,normalize,forms,satisfiesLetters})=>{
   }
  }
  // Inherit only self-contained foods. A parent's existing rank always wins.
- for(const id of ['israeliSnack','produce','legume','nuts','dairy','q193201ec06e6','q378ae47c90a3','tin']){
+ for(const id of ['israeliSnack','produce','legume','nuts','dairy','q193201ec06e6','q378ae47c90a3','tin','fryFood','qae09bd317658','q5918b8319e7f']){
   for(const {word,i,list} of model(get(id)).entries){
    if(['לבן','איירן','רוויון','שוקו','פרי הדר','פירות קקטוס','גי'].includes(word))continue
    if(list.some(w=>meals.index.has(normalize(w))))continue

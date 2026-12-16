@@ -45,7 +45,7 @@ function showDisplay(r,changed){
  }
  const gallery=$('.gallery'),state=r.players.map(p=>p.out?'x':Number(p.done)).join('')
  if(gallery.dataset.key!==state){
-  gallery.innerHTML=shownPlayers(r).map(p=>'<div class="screen-player '+(p.done?'ready':'')+'">'+actor(p.fruit,p.done?'idle':'run','spectator-fruit')+labelName(p.name)+(r.teams?teamMark(p.team):'')+(p.done?icon('check'):'')+'</div>').join('')
+  gallery.innerHTML=shownPlayers(r).map(p=>'<div class="screen-player '+(p.done?'ready':'')+'">'+actor(p.fruit,p.done?'idle':'run','spectator-fruit',p.tone,p.look)+labelName(p.name)+(r.teams?teamMark(p.team):'')+(p.done?icon('check'):'')+'</div>').join('')
   gallery.dataset.key=state
  }
 }

@@ -30,13 +30,12 @@ function header(){
  const sound='<button class="sound" aria-label="'+(muted?'הפעלת צלילים':'השתקה')+'" data-act="sound">'+icon(muted?'mute':'sound')+'</button>'
  const replay=document.body.classList.contains('home')&&!matchMedia('(prefers-reduced-motion: reduce)').matches
  const markButton='<button aria-label="'+(replay?'הפעלת הפתיח של סלאדוס':'סלאדוס, תפריט ראשי')+'" class="mini" data-act="'+(replay?'intro':'exit')+'">'+mark+'<img src="brand.svg" alt=""></button>'
- const stat='<button class="record" data-act="profile" aria-label="בחירת כינוי ודמות">'+portrait(soloFruit)+'<span>'+(onlineName?labelName(onlineName):'הכינוי שלי')+'</span></button>'
  if($('#preferences')){
   $('header').innerHTML=markButton+'<div class="tools">'+btn('חזרה למשחק','exit','back','back-menu')+'</div>'
   return
  }
  const gear=document.body.classList.contains('home')?'<a class="gear" href="#settings" aria-label="הגדרות" title="הגדרות">'+icon('gear')+'<span>הגדרות</span></a>':''
- $('header').innerHTML=markButton+'<div class="tools">'+(!game?stat+btn('איך משחקים?','rules','',''):(game.done?'':btn('יציאה','exit','x','exit')))+sound+gear+'</div>'
+ $('header').innerHTML=markButton+'<div class="tools">'+(!game?btn('איך משחקים?','rules','',''):(game.done?'':btn('יציאה','exit','x','exit')))+sound+gear+'</div>'
 }
 function show(html,bg='#bcaaff',home=false){
  cancelAnimationFrame(frame);clock=null
@@ -52,7 +51,7 @@ function show(html,bg='#bcaaff',home=false){
 function home(){
  document.title='SALADOS • סלאדוס'
  game=null
- show('<section class="hero"><div class="art"><img src="runner.svg" alt="תפוח עם משקפי שמש מזנק קדימה"></div><div class="copy"><h1><img class="wordmark" src="brand.svg" alt="SALADOS"></h1><div class="subtitle">כמה נדיר הראש שלך?</div><p>'+ROUND_SECONDS+' שניות. תשובה נכונה אחת. מי יגיע רחוק יותר?</p><div class="actions">'+btn('ראש בראש','seek','play')+btn('חדר פרטי','multi','friends','btn alt')+'</div>'+'<div class="match-note">אונליין · יריב אקראי או חברים בקוד</div>'+btn('יש לי קוד חדר','joinCode','friends','join-shortcut')+'</div><section id="hall" aria-label="טבלת מובילים"></section></section>','#bcaaff',true)
+ show('<section class="hero"><div class="art"><img src="runner.svg" alt="תפוח עם משקפי שמש מזנק קדימה"></div><div class="copy"><h1><img class="wordmark" src="brand.svg" alt="SALADOS"></h1><div class="subtitle">כמה נדיר הראש שלך?</div><p>'+ROUND_SECONDS+' שניות. תשובה נכונה אחת. מי יגיע רחוק יותר?</p><div class="actions">'+btn('ראש בראש','seek','play')+btn('חדר פרטי','multi','friends','btn alt')+'</div>'+'<div class="below-play"><button class="open-kit" data-act="profile" aria-label="הדמות שלי"><b>הדמות שלי</b></button>'+btn('יש לי קוד חדר','joinCode','friends','join-shortcut')+'</div>'+'</div><section id="hall" aria-label="טבלת מובילים"></section></section>','#bcaaff',true)
  if(typeof startHall==='function')startHall()
 }
 function modal(title,content){
@@ -79,12 +78,14 @@ actions.close=()=>{
  if(clock?.pause){clock.end+=performance.now()-clock.pause;clock.pause=0;tick();$('#entry')?.focus({preventScroll:true})}
 }
 dialog.addEventListener('cancel',e=>{e.preventDefault();actions.close()})
-const laneTag=(id,tone)=>'<span class="lane-tag" style="--lane:'+validTone(tone)+'deg">'+portrait(id)+'</span>'
+const laneTag=(id,tone,look)=>'<span class="lane-tag" style="--lane:'+validTone(tone)+'deg">'+portrait(id,'',look)+'</span>'
 const labelName=(v)=>'<bdi>'+esc(v||'אורח')+'</bdi>'
 let onlineName=load('public-name','')
 if(!validAlias(onlineName))onlineName=''
-let soloFruit=validFruit(load('fruit',0)),draftFruit=soloFruit
-actions.pick=i=>{draftFruit=validFruit(i);refreshFruit();play([360+32*i,535+19*i],.06,'clicks')}
+let kitPoints=Math.max(0,Number(load('career',0))||0)
+const initialKit=allowedLook(load('fruit',0),load('look',0),kitPoints)
+let soloFruit=initialKit.fruit,draftFruit=soloFruit,soloLook=initialKit.look
+actions.pick=i=>{if(unlockAt[0][i]>kitPoints)return flagNotice(cast[i][0]+' · חסרות '+(unlockAt[0][i]-kitPoints).toLocaleString('en-US')+' נקודות');draftFruit=validFruit(i);refreshFruit();play([360+32*i,535+19*i],.06,'clicks')}
 actions.audition=()=>audition()
 actions.pose=i=>{audition(i);dialog.querySelector('[aria-pressed=true]').focus({preventScroll:true});if(i===5)play([440,664,880,1320],.08)}
 let soloName=cleanName(load('player','')),soloTone=validTone(load('tone',0))
@@ -92,7 +93,7 @@ let draftName=soloName,draftTone=soloTone
 const dice='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 3H21V22H2Z"/><path d="M6 7H8M15 7H17M10.5 12.5H12.5M6 18H8M15 18H17" stroke-width="3.3"/></svg>'
 function nameSlot(i=0){
  const prompt='שם או כינוי',target='',current=draftName
- return '<div class="name-slot"><button data-act="audition" class="skin-btn" title="אנימציות" aria-label="צפייה באנימציות">'+portrait(draftFruit)+'</button><input class="player" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="14" enterkeyhint="done" value="'+esc(current||'')+'" aria-label="'+prompt+'" placeholder="'+prompt+'"><button type="button" class="dice" aria-label="הגרלת כינוי'+target+'" title="הגרלת כינוי" data-act="nick:'+i+'">'+dice+'</button></div>'
+ return '<div class="name-slot"><button data-act="audition" class="skin-btn" title="אנימציות" aria-label="צפייה באנימציות">'+portrait(draftFruit,'',soloLook)+'</button><input class="player" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="14" enterkeyhint="done" value="'+esc(current||'')+'" aria-label="'+prompt+'" placeholder="'+prompt+'"><button type="button" class="dice" aria-label="הגרלת כינוי'+target+'" title="הגרלת כינוי" data-act="nick:'+i+'">'+dice+'</button></div>'
 }
 function readNames(){if($('.player'))draftName=cleanName($('.player').value)}
 main.addEventListener('input',e=>{
@@ -105,6 +106,7 @@ main.addEventListener('keydown',e=>{
  e.preventDefault()
  const names=[...document.querySelectorAll('.player')],next=names[names.indexOf(e.target)+1]
  if(next)next.focus({preventScroll:true})
+ else if($('#locker')){e.target.blur();actions.saveKit()}
  else if($('#alias-screen')){e.target.blur();actions.keepAlias()}
  else{e.target.blur();if($('#net-setup')){if($('#room-code')&&$('#room-code').value.length!==6)$('#room-code').focus({preventScroll:true});else actions.netGo()}}
 })
@@ -119,7 +121,7 @@ actions.nick=i=>{
 const modeName={history:'עתיק ונדיר',old:'הכי עתיק',new:'הכי מודרני',rare:'הכי נדיר'}
 function begin(){
  const {topic,who,players,i,durationMs}=game
- show('<div class="meta"><button class="compact-exit" aria-label="יציאה" data-act="exit">'+icon('x')+'</button><b class="identity">'+actor(game.fruits[who],'idle','badge',game.skins[who])+(game.teams?teamMark(game.teams[who]):'')+players[who]+'</b><span class="question-count" dir="ltr">'+(i+1)+' / '+game.limitLabel+'</span><div class="timer" dir="ltr"><span id="sec">'+(durationMs/1000).toFixed(1)+'</span>s</div></div><div class="line"><div></div></div>'+tag(modeName[topic.mode])+'<h1>'+esc(topic.main||topic.prompt)+(topic.rule?'<small class="prompt-note">('+esc(topic.rule)+')</small>':'')+'</h1><form autocomplete="off"><input id="entry" lang="he" autocomplete="off" autocorrect="off" inputmode="text" enterkeyhint="send" autocapitalize="off" aria-label="התשובה שלך" placeholder="מקלידים תשובה..." maxlength="50" spellcheck="false"><button aria-label="שליחה">'+icon('check')+'</button></form><div class="status" role="status" id="status">התשובה הנכונה הראשונה ננעלת</div>','#fffdf1')
+ show('<div class="meta"><button class="compact-exit" aria-label="יציאה" data-act="exit">'+icon('x')+'</button><b class="identity">'+actor(game.fruits[who],'idle','badge',game.skins[who],game.looks?.[who])+(game.teams?teamMark(game.teams[who]):'')+players[who]+'</b><span class="question-count" dir="ltr">'+(i+1)+' / '+game.limitLabel+'</span><div class="timer" dir="ltr"><span id="sec">'+(durationMs/1000).toFixed(1)+'</span>s</div></div><div class="line"><div></div></div>'+tag(modeName[topic.mode])+'<h1>'+esc(topic.main||topic.prompt)+(topic.rule?'<small class="prompt-note">('+esc(topic.rule)+')</small>':'')+'</h1><form autocomplete="off"><input id="entry" lang="he" autocomplete="off" autocorrect="off" inputmode="text" enterkeyhint="send" autocapitalize="off" aria-label="התשובה שלך" placeholder="מקלידים תשובה..." maxlength="50" spellcheck="false"><button aria-label="שליחה">'+icon('check')+'</button></form><div class="status" role="status" id="status">התשובה הנכונה הראשונה ננעלת</div>','#fffdf1')
  $('form').addEventListener('submit',e=>{e.preventDefault();submit()})
  $('#entry').addEventListener('compositionstart',()=>{if(clock)clock.composing=true})
  $('#entry').addEventListener('compositionend',()=>{if(clock)clock.composing=false})
@@ -141,7 +143,7 @@ function tryAgain(message){
  clock.locked=false
  const field=$('#entry'),status=$('#status')
  field.disabled=false;$('form button').disabled=false
- status.innerHTML=actor(game.fruits[game.who],'wrong','miss')+'<span>'+esc(message)+'</span>'
+ status.innerHTML=actor(game.fruits[game.who],'wrong','miss',0,game.looks?.[game.who])+'<span>'+esc(message)+'</span>'
  status.className='status retry'
  field.focus({preventScroll:true});field.select()
  field.oninput=()=>{status.textContent='התשובה הנכונה הראשונה ננעלת';status.className='status';field.oninput=null}
@@ -204,7 +206,7 @@ if(!openSettingsRoute()){
 }
 actions.dictionary=()=>{
  const total=new Set(activeQuestions.flatMap(t=>t.entries.map(e=>e.key))).size
- modal('מאגר התשובות','<div class="lookup"><p>'+total.toLocaleString('en-US')+' תשובות שונות · '+activeQuestions.length+' קטגוריות</p><input id="lookup" type="search" maxlength="50" aria-label="חיפוש תשובה" autocomplete="off" placeholder="למשל אננס או שמן גזר"><select id="scope" aria-label="בחירת נושא"><option value="">כל הנושאים</option>'+activeQuestions.slice().sort((a,b)=>a.prompt.localeCompare(b.prompt,'he')).map(t=>'<option value="'+t.id+'">'+t.prompt+'</option>').join('')+'</select><div class="findings" aria-live="polite"></div><p class="note"></p></div>'+btn('סגירה','close','check'))
+ modal('מאגר התשובות','<div class="lookup"><p>'+total.toLocaleString('en-US')+' תשובות שונות · '+activeQuestions.filter(t=>!t.lex).length+' שאלות ו־'+activeQuestions.filter(t=>t.lex).length+' אתגרי אותיות</p><input id="lookup" type="search" maxlength="50" aria-label="חיפוש תשובה" autocomplete="off" placeholder="למשל אננס או שמן גזר"><select id="scope" aria-label="בחירת נושא"><option value="">כל הנושאים</option>'+activeQuestions.slice().sort((a,b)=>a.prompt.localeCompare(b.prompt,'he')).map(t=>'<option value="'+t.id+'">'+t.prompt+'</option>').join('')+'</select><div class="findings" aria-live="polite"></div><p class="note"></p></div>'+btn('סגירה','close','check'))
  const input=$('#lookup'),scope=$('#scope'),out=$('.findings')
  let limit=20
  function refresh(){

@@ -127,11 +127,17 @@ await request(1,'sync',r,{},404)
 console.log('Head-to-head, 5/10/20 questions, countdown, reconnect, late answers, shared scores, expiry and recovery passed')
 
 // Projector, team membership and roster use the same API as a phone.
-r=await request(0,'create',{}, {teams:true,fruit:6,unique:false})
+// Award outfits to these fixture profiles. New players may only equip Apple.
+const profiles=Array.from({length:4},()=>crypto.randomUUID())
+for(const profile of profiles){
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('salados/v1/guest/'+profile))
+ DB.prepare('INSERT INTO racer_progress(player,points) VALUES (?,?)').bind(Buffer.from(hash).toString('hex'),15000).run()
+}
+r=await request(0,'create',{}, {teams:true,fruit:6,unique:false,profile:profiles[0]})
 const view=r.displayKey
 assert(view)
 for(const i of [1,2,3]){
- const peer=await request(i,'join',r,{fruit:i===3?999:i})
+ const peer=await request(i,'join',r,{fruit:i===3?999:i,profile:profiles[i]})
  assert.equal(peer.displayKey,undefined)
  if(i!==3)await request(0,'start',r,{},400)
 }

@@ -10,23 +10,41 @@ async function findDuel(db,b,now,who){
   return reply({cancelled:true,code:ticket?.code||null})
  }
  if(b.profile!==undefined&&(!who||!validAlias(b.nickname)))return problem('בחרו כינוי בן 2 עד 14 תווים, בלי פרטים אישיים')
- const cleanup=db.prepare('DELETE FROM duel_queue WHERE token IN (SELECT token FROM duel_queue WHERE expires<? LIMIT 40)').bind(now)
- const enqueue=db.prepare('INSERT INTO duel_queue(token,fruit,joined,heartbeat,expires,player,nickname) VALUES (?,?,?,?,?,?,?) ON CONFLICT(token) DO UPDATE SET heartbeat=excluded.heartbeat,expires=excluded.expires,joined=CASE WHEN duel_queue.expires<excluded.heartbeat THEN excluded.joined ELSE duel_queue.joined END WHERE code IS NULL AND heartbeat<?')
-  .bind(token,validFruit(b.fruit),now,now,now+WAIT_LEASE,who,who?b.nickname:null,now-2900)
- await db.batch([cleanup,enqueue])
+ // Revalidate only on enqueue. The stored ticket owns its original appearance.
+ const existing=await db.prepare('SELECT player,code,expires,heartbeat,fruit,look FROM duel_queue WHERE token=?').bind(token).first()
+ if(existing?.code)return reply({code:existing.code,now:Date.now()})
+ if(existing?.code==='')return reply({cancelled:true})
+ if(existing&&existing.player!==who)return problem('יש לרענן את החיפוש',400)
+ if(!existing||existing.heartbeat<now-2900){
+  const style=existing??await dressSeat(db,b,who)
+  const cleanup=db.prepare('DELETE FROM duel_queue WHERE token IN (SELECT token FROM duel_queue WHERE expires<? LIMIT 40)').bind(now)
+  // One active queue position per browser, even when two tabs race.
+  const enqueue=db.prepare(`INSERT INTO duel_queue(token,fruit,joined,heartbeat,expires,player,nickname,look)
+   SELECT ?,?,?,?,?,?,?,? WHERE ? IS NULL OR NOT EXISTS
+    (SELECT 1 FROM duel_queue WHERE player=? AND code IS NULL AND expires>? AND token<>?)
+   ON CONFLICT(token) DO UPDATE SET heartbeat=excluded.heartbeat,expires=excluded.expires,
+    joined=CASE WHEN duel_queue.expires<=excluded.heartbeat THEN excluded.joined ELSE duel_queue.joined END
+    WHERE code IS NULL AND heartbeat<?`)
+   .bind(token,style.fruit,now,now,now+WAIT_LEASE,who,who?b.nickname:null,style.look,who,who,now,token,now-2900)
+  await db.batch([cleanup,enqueue,...(who?[presenceWrite(db,who,now)]:[])])
+ }
  for(let i=0;i<4;i++){
   const ticket=await db.prepare('SELECT * FROM duel_queue WHERE token=?').bind(token).first()
   if(ticket?.code)return reply({code:ticket.code,now:Date.now()})
-  if(!ticket||ticket.code==='')return reply({cancelled:true})
-  const other=await db.prepare('SELECT token,fruit,player,nickname FROM duel_queue WHERE code IS NULL AND token<>? AND expires>? AND ((player IS NULL AND ? IS NULL) OR (player IS NOT NULL AND player<>?)) ORDER BY joined,token LIMIT 1').bind(token,now,ticket.player,ticket.player).first()
-  if(!other)return reply({waiting:true,now:Date.now()})
+  if(ticket?.code==='')return reply({cancelled:true})
+  if(!ticket||ticket.expires<=now){
+   if(who&&await db.prepare('SELECT 1 FROM duel_queue WHERE player=? AND token<>? AND code IS NULL AND expires>? LIMIT 1').bind(who,token,now).first())
+    return reply({waiting:true,anotherTab:true,...await population(db,now)})
+   return reply({cancelled:true})
+  }
+  const other=await db.prepare('SELECT token,fruit,player,nickname,look FROM duel_queue WHERE code IS NULL AND token<>? AND expires>? AND ((player IS NULL AND ? IS NULL) OR (player IS NOT NULL AND player<>?)) ORDER BY joined,token LIMIT 1').bind(token,now,ticket.player,ticket.player).first()
+  if(!other)return reply({waiting:true,now:Date.now(),...(!existing||b.population?await population(db,now):{})})
   const code=numericCode(),names=shuffle(nicknames)
   const r={code,host:0,seq:0,phase:'lobby',number:0,players:[],deck:[],recent:[],limit:2,length:7,unique:false,teams:false,turn:crypto.randomUUID()}
   for(const seat of [other,ticket]){
    let name=seat.nickname||names.pop()
    if(r.players.length&&nameKey(r.players[0].name)===nameKey(name))name=cleanName(name.slice(0,11))+' ·2'
-   if(addPlayer(r,{name,token:seat.token,fruit:seat.fruit},now))return problem('צריך לבחור כינוי אחר')
-   r.players.at(-1).player=seat.player
+   if(addPlayer(r,{name,token:seat.token},now,seat))return problem('צריך לבחור כינוי אחר')
    r.players.at(-1).alias=seat.nickname
   }
   r.ranked=!!(ticket.player&&other.player)

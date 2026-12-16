@@ -22,7 +22,7 @@ function editAlias(seek){
  refreshFruit()
 }
 actions.homeLobby=()=>home()
-actions.profile=()=>editAlias(false)
+actions.profile=openLocker
 actions.keepAlias=()=>{
  const el=$('#alias-screen')
  if(!el)return
@@ -41,17 +41,19 @@ actions.keepAlias=()=>{
 
 const hallTabs=[['today','שיא היום'],['total','מצטבר היום'],['record','כל הזמנים']]
 let hallChoice=0,hallVersion=0,hallData=null
+const populationLabel=n=>n===1?'1 מחובר':fmtPoints(n)+' מחוברים'
 function startHall(){
+ renderKitButton()
  const box=$('#hall')
  if(!box||/^\d{6}$/.test(codeFromURL()))return
  box.innerHTML='<div class="league-title"><strong>'+icon('trophy')+' המובילים</strong><span id="population" title="שחקנים פעילים ב־50 השניות האחרונות">בודקים חיבור…</span></div>'+
-  '<div class="board-tabs" role="group" aria-label="סוג הדירוג">'+hallTabs.map((t,i)=>'<button data-act="switchTable:'+i+'" aria-pressed="'+(i===hallChoice)+'">'+t[1]+'</button>').join('')+'</div>'+
+  '<div id="queue-count" role="status"></div><div class="board-tabs" role="group" aria-label="סוג הדירוג">'+hallTabs.map((t,i)=>'<button data-act="switchTable:'+i+'" aria-pressed="'+(i===hallChoice)+'">'+t[1]+'</button>').join('')+'</div>'+
   '<div id="board-rows"><div class="empty-board">טוענים תוצאות…</div></div>'+
   '<div class="board-tail"><span id="my-position">ראש בראש · 7 שאלות</span><button data-act="seeBoard">לטבלה המלאה</button></div>'
  refreshHall()
 }
 function visibleRacers(data,limit){
- const row=p=>'<div class="league-entry'+(p.mine?' own':'')+'"><strong>'+p.place+'</strong>'+portrait(p.fruit)+'<span>'+labelName(p.nickname)+(p.mine?' · אני':'')+'</span><b>'+metres(p.score)+'</b></div>'
+ const row=p=>'<div class="league-entry'+(p.mine?' own':'')+'"><strong>'+p.place+'</strong>'+portrait(p.fruit,'',p.look)+'<span>'+labelName(p.nickname)+(p.mine?' · אני':'')+'</span><b>'+metres(p.score)+'</b></div>'
  if(!data.rows.length)return '<div class="empty-board"><b>קו הזינוק פנוי!</b><span>סיימו ראש בראש עם ניקוד כדי להופיע כאן</span></div>'
  const list=data.rows.slice(0,limit)
  return list.map(row).join('')+(limit===20&&data.mine&&!list.some(p=>p.mine)?'<div class="my-row">'+row(data.mine)+'</div>':'')
@@ -73,24 +75,40 @@ async function refreshHall(){
  if(document.hidden||net?.display||displayHash)return
  const hall=$('#hall'),ver=++hallVersion
  try{
-  const d=await roomRequest({action:hall?'board':'pulse',token:playerKey(),mode:hallTabs[hallChoice][0]})
-  if(!hall?.isConnected||hallVersion!==ver)return
+  const d=await roomRequest({action:hall||$('#locker')||$('.pick-fruit')?'board':'pulse',token:playerKey(),mode:hallTabs[hallChoice][0]})
+  if(hallVersion!==ver)return
+  updateCareer(d.points)
+  if(!hall?.isConnected)return
   hallData=d
-  $('#population').textContent=d.online===1?'1 מחובר':d.online.toLocaleString('en-US')+' מחוברים'
+  $('#population').textContent=populationLabel(d.online)
+  const waiting=d.waitingCount||0
+  $('#queue-count').textContent=waiting===0?'כרגע אין ממתינים לראש בראש':waiting===1?'שחקן אחד מחפש יריב עכשיו':fmtPoints(waiting)+' שחקנים מחפשים יריב'
+  $('#queue-count').className=waiting?'queue-active':''
   $('#population').className='connected'
   $('#board-rows').innerHTML=visibleRacers(d,3)
   $('#my-position').textContent=d.mine?'מקום '+d.mine.place+' · '+metres(d.mine.score):hallChoice===2?'שיא במשחק אחד':'איפוס בחצות · ישראל'
   if(dialog.open&&$('#full-table'))$('#full-table').innerHTML=visibleRacers(d,20)
  }catch{
   if(!hall?.isConnected||hallVersion!==ver)return
-  $('#population').textContent='אין חיבור';$('#population').className=''
+  hallOffline()
   $('#board-rows').innerHTML='<div class="empty-board">אין חיבור לטבלה. מנסים שוב…</div>'
   if(dialog.open&&$('#full-table'))$('#full-table').textContent='הטבלה לא זמינה כרגע'
  }
 }
+function hallOffline(){
+ if(!$('#population'))return
+ $('#population').textContent='אין חיבור';$('#population').className=''
+ $('#queue-count').textContent='ממתינים לחיבור מחדש';$('#queue-count').className=''
+ $('#my-position').textContent='הנתונים אינם עדכניים'
+}
+window.addEventListener('offline',()=>{hallVersion++;hallOffline()})
+window.addEventListener('pageshow',e=>{if(e.persisted)refreshHall()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshHall()})
 window.addEventListener('online',refreshHall)
-setInterval(refreshHall,18000)
+// Refresh the public queue faster than the heartbeat. Avoid extra board
+// requests when racing. The server deduplicates pulses across browser tabs.
+setInterval(()=>{if($('#hall'))refreshHall()},7500)
+setInterval(()=>{if(!$('#hall'))refreshHall()},18000)
 
 function leavePodium(again){
  const current=net
@@ -113,7 +131,7 @@ function duelFinal(r){
   const won=!left&&!tie&&p.total>=(Math.max(me.total,other.total))
   const best=p.best
   return '<div class="podium-lane'+(won?' gold':'')+'"><div class="result-name">'+(won?icon('trophy'):'')+labelName(p.name)+(p===me?'<small>אני</small>':'')+'</div>'+
-   actor(p.fruit,left||tie?'idle':won?'win':'loss','vs-fruit',p.tone)+
+   actor(p.fruit,left||tie?'idle':won?'win':'loss','vs-fruit',p.tone,p.look)+
    '<strong>'+metres(p.total)+'</strong>'+(left?'':best?'<div class="peak">'+rank(best.rank)+'<span>'+esc(best.word)+' <bdi>+'+best.score+'</bdi></span></div>':'<div class="peak">אין תשובה שננעלה</div>')+'</div>'
  }
  const sub=left?'המרוץ נעצר בלי הכרעה.':(tie?'שניכם באותו מרחק':metres(Math.abs(me.total-other.total))+' הפרש')+' · '+(r.ranked?'משחק דירוג':'משחק ידידותי')

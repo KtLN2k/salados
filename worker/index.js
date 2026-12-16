@@ -5,7 +5,7 @@ const reply=(data,status=200)=>Response.json(data,{status,headers:{'cache-contro
 const problem=(error,status=400)=>reply({error},status)
 const alive=r=>r.players.filter(p=>!p.out)
 const numericCode=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000)
-function addPlayer(r,b,now){
+function addPlayer(r,b,now,style={}){
  const name=r.kids?Ziko.runners[b.fruit]+' '+(r.seq+1):cleanName(b.name)
  if(!nameKey(name)||!/[\p{Letter}\p{Number}]/u.test(name))return 'צריך כינוי עם אות או מספר'
  if(r.phase!=='lobby')return 'המשחק כבר התחיל'
@@ -14,7 +14,7 @@ function addPlayer(r,b,now){
  const available=(r.limit>10?[...tones,19,42,61,91,126,162,193,234,287,346]:tones).filter(t=>!r.players.some(p=>p.tone===t))
  const tone=available.includes(b.tone)?b.tone:available[0]
  const id=++r.seq
- r.players.push({token:b.token,id,name,tone,fruit:validFruit(b.fruit),total:0,answers:[],last:now,done:false})
+ r.players.push({token:b.token,id,name,tone,fruit:r.kids?validFruit(b.fruit):validFruit(style.fruit),look:style.look||0,player:style.player||null,total:0,answers:[],last:now,done:false})
  if(!r.host)r.host=id
 }
 async function next(r,now,db){
@@ -93,7 +93,7 @@ function snapshot(r,p,rev,now,note){
  return {code:r.code,rev,now,duel:r.duel,reason:r.reason,ranked:r.ranked,replay:r.replay,scoreDay:r.phase==='final'?r.scored:undefined,autoAt:r.duel&&r.phase==='results'?r.revealed+REVIEW:undefined,ball:r.ball&&publicBall(r.ball),kids:r.kids,teams:!!r.teams,displayKey:r.host===p.id?r.displayKey:undefined,me:p.id,host:r.host,limit:r.limit,length:r.length,phase:r.phase,unique:r.unique,
   number:r.number,turn:r.turn,start:r.start,end:r.end,q,note,revealed:revealed?r.revealed:undefined,
   myStreak:r.kids?p.streak||0:undefined,myMisses:r.kids?p.misses||0:undefined,
-  myXP:revealed?p.xp||0:undefined,mine:p.answers.length?[{locked:true}]:[],players:r.players.map(x=>({id:x.id,team:x.team,name:x.name,tone:x.tone,fruit:validFruit(x.fruit),total:x.total,
+  myXP:revealed?p.xp||0:undefined,mine:p.answers.length?[{locked:true}]:[],players:r.players.map(x=>({id:x.id,team:x.team,name:x.name,tone:x.tone,fruit:validFruit(x.fruit),look:x.look||0,total:x.total,
    out:!!x.out,knocked:r.ball?!!x.knocked:undefined,online:!x.out&&now-x.last<STALE,done:x.done,best:r.duel&&r.phase==='final'?x.best:undefined,result:revealed?x.result:undefined}))}
 }
 async function rooms(req,db,kids=false){
@@ -111,6 +111,12 @@ async function rooms(req,db,kids=false){
  const now=Date.now(),act=b.action
  if(!kids&&['pulse','board'].includes(act))return lobbyInfo(db,b,await boardPlayer(b.token),now)
  if(!kids&&['find','cancelSearch'].includes(act))return findDuel(db,b,now,await boardPlayer(b.profile))
+ let style
+ if(!kids&&(act==='create'||act==='join')){
+  const who=await boardPlayer(b.profile)
+  style=await dressSeat(db,b,who)
+  if(who)await presenceWrite(db,who,now).run()
+ }
  if(act==='create'){
   const r={displayKey:crypto.randomUUID(),teams:b.teams===true&&b.limit!==2,host:0,seq:0,phase:'lobby',number:0,players:[],deck:[],recent:[],
    limit:b.limit===2?2:b.limit===20&&b.teams!==true?20:10,length:[0,5,10,20].includes(b.length)?b.length:10,unique:b.unique!==false,turn:crypto.randomUUID()}
@@ -121,7 +127,7 @@ async function rooms(req,db,kids=false){
    delete r.displayKey
   }
   if(b.ball===true&&!kids){resetBall(r);r.limit=10;r.length=0;r.teams=false;r.unique=false}
-  const err=addPlayer(r,b,now)
+  const err=addPlayer(r,b,now,style)
   if(err)return problem(err)
   await db.prepare('DELETE FROM rooms WHERE code IN (SELECT code FROM rooms WHERE expires < ? LIMIT 50)').bind(now).run()
   for(let i=0;i<6;i++){
@@ -147,7 +153,7 @@ async function rooms(req,db,kids=false){
   if(r.duel&&(!me||!['sync','answer','leave',...replayActions].includes(act)))return problem('הדו־קרב שמור לשני המשתתפים',403)
   if(!me&&act==='join'){
    maintain(r,now)
-   const err=addPlayer(r,b,now)
+   const err=addPlayer(r,b,now,style)
    if(err)return problem(err)
    me=r.players.at(-1);dirty=true
   }
@@ -234,7 +240,7 @@ async function rooms(req,db,kids=false){
   }else if(!['join','sync','answer','done'].includes(act))return problem('פעולה לא תקינה')
   let rev=row.rev
   if(dirty){
-   const increments=[...countWrites(db,r,rev),...awardDuel(db,r,rev)]
+   const increments=[...countWrites(db,r,rev),...creditProgress(db,r,rev),...awardDuel(db,r,rev)]
    delete r.samples
    const update=alive(r).length?db.prepare('UPDATE rooms SET rev=rev+1,body=?,expires=? WHERE code=? AND rev=?').bind(JSON.stringify(r),now+TTL,r.code,rev):db.prepare('DELETE FROM rooms WHERE code=? AND rev=?').bind(r.code,rev)
    const saved=increments.length?(await db.batch([...increments,update])).at(-1):await update.run()

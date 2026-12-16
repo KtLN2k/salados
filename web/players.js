@@ -46,3 +46,22 @@ function validAlias(name){
  if(typeof name!=='string'||name!==cleanName(name)||name.length<2)return false
  return /^[\p{Letter}\p{Number} '\u05F3_-]+$/u.test(name)&&/\p{Letter}/u.test(name)&&name.replace(/[^\p{Number}]/gu,'').length<=4
 }
+
+// Shared by browser and Worker. A look is colour + 10 * headgear + 100 * kit.
+// No purchases or debits. Unlocks are independent of the public score and XP.
+const unlockAt=[
+ [0,600,1500,2800,4500,6500,9000,12000],
+ [0,0,0,350,1800,3700,7600,13500],
+ [0,0,900,3200,7000,15000],
+ [0,0,1200,5000,10000]
+]
+function unpackLook(fruit,look){
+ const n=Number.isSafeInteger(look)&&look>=0&&look<1000?look:0
+ return [validFruit(fruit),n%10,Math.floor(n/10)%10,Math.floor(n/100)]
+  .map((v,k)=>v<unlockAt[k].length?v:0)
+}
+const packLook=parts=>parts[1]+10*parts[2]+100*parts[3]
+function allowedLook(fruit,look,points){
+ const parts=unpackLook(fruit,look).map((v,k)=>points>=unlockAt[k][v]?v:0)
+ return {fruit:parts[0],look:packLook(parts)}
+}

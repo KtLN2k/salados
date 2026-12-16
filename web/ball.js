@@ -18,7 +18,7 @@ function ballCourt(r){
   const classes='pitch-seat'+(off?' off':'')+(won?' champ':hot?' hot':'')+(p.id===r.me?' self':'')
   const name=labelName(p.name)
   return '<div class="'+classes+'" style="left:'+pts[i].x+'%;top:'+pts[i].y+'%"><span class="pitch-name'+(p.name.length>6?' lengthy':'')+'" title="'+esc(p.name)+'">'+name+'</span>'+
-   actor(p.fruit,pose,'pitch-fruit',p.tone)+(off?'<i class="cross" aria-label="'+(p.out?'יצא':'הודח')+'">×</i>':'')+'</div>'
+   actor(p.fruit,pose,'pitch-fruit',p.tone,p.look)+(off?'<i class="cross" aria-label="'+(p.out?'יצא':'הודח')+'">×</i>':'')+'</div>'
  }).join('')
  const ribbons=r.phase==='final'?'<div class="pitch-paper" aria-hidden="true">'+Array.from({length:24},(_,i)=>'<i style="left:'+((i*41)%99)+'%;animation-delay:-'+(i%13)*.19+'s"></i>').join('')+'</div>':''
  return '<div class="ball-court" data-count="'+r.players.length+'"><div class="pitch-lines"><i></i></div>'+players+
