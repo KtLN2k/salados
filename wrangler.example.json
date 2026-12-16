@@ -11,6 +11,10 @@
     }
   ],
   "workers_dev": true,
+  "routes": [
+    { "pattern": "salados.co.il", "custom_domain": true },
+    { "pattern": "www.salados.co.il", "custom_domain": true }
+  ],
   "assets": {
     "directory": "dist/salados/assets"
   }
