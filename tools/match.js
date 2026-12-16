@@ -209,7 +209,26 @@ function resolve(topic,s,typos=true){
  }
  return match
 }
-const activeQuestions=catalog.filter(t=>!t.reference)
+// Preserve the ID index for in-flight games and old daily snapshots only.
+const playable=t=>!!t&&!t.reference&&!t.lex&&t.id!=='aleph'
+const activeQuestions=catalog.filter(playable)
+// Six seen flags per character. Only question positions, never answers or
+// identities, travel with a join request. A stale or malformed mask is ignored.
+const historyChars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+function packHistory(positions,size){
+ const mask=new Uint8Array(Math.ceil(size/6))
+ for(const i of positions)if(Number.isInteger(i)&&i>=0&&i<size)mask[Math.floor(i/6)]|=1<<(i%6)
+ return Array.from(mask,n=>historyChars[n]).join('')
+}
+function readHistory(mask,size){
+ if(typeof mask!=='string'||mask.length!==Math.ceil(size/6)||/[^A-Za-z0-9_-]/.test(mask))return []
+ const ids=[]
+ for(let j=0;j<mask.length;j++){
+  let flags=historyChars.indexOf(mask[j])
+  for(let k=0;flags;k++,flags>>=1)if((flags&1)&&j*6+k<size)ids.push(j*6+k)
+ }
+ return ids
+}
 const questionIndex=new Map(catalog.map(t=>[t.id,t]))
 const leaders={
  ice:/^(?:גלידת|גלידה בטעם|גלידה|טעם) /,
@@ -340,33 +359,21 @@ function choosePrompt(pool,recentIds,opening){
  const recent=recentIds.slice(-8).map(id=>questionIndex.get(id)).filter(Boolean)
  const families=new Set(recent.map(familyOf))
  const last=recent.at(-1)
- // Balance the remaining deck so that word puzzles do not accumulate at its tail.
- let left=0
- const balance=Object.create(null)
+ // Pick uniformly from eligible prompts instead of always favoring the
+ // largest domains. Relax constraints only as the unseen pool runs out.
+ const lastDomains=new Set(recent.slice(-4).map(t=>t.domain))
+ let candidates=[],best=Infinity
  for(const t of pool){
-  if(t.lex)left++
-  balance[t.domain]=(balance[t.domain]||0)+1
+  if(!playable(t))continue
+  const cost=(recent.includes(t)?128:0)+(opening&&t.broad?64:0)
+   +(last?.domain===t.domain?32:0)+(lastDomains.has(t.domain)?16:0)
+   +(families.has(familyOf(t))?8:0)
+   +(opening&&(!t.edited||t.type!=='R'||t.prefix)?4:0)
+  if(cost>best)continue
+  if(cost<best){best=cost;candidates=[]}
+  candidates.push(t)
  }
- const pressure=left>0&&left>=(pool.length-left)*.82
- const gapSince=recent.slice().reverse().findIndex(t=>t.lex)
- const wantLetters=left>0&&recent.length>0&&gapSince!==0&&(
-  pressure||(gapSince<0?Math.random()<Math.min(1,.32*recent.length):gapSince>=3||Math.random()<Math.min(1,(left/(pool.length-left||1))*(gapSince===1?.33:1.6))))
- const recentKinds=recent.slice(-4).filter(t=>t.lex).map(t=>t.lex[0])
- const recency=new Map(recent.map((t,i)=>[t.domain,recent.length-i]))
- const editedGap=recent.slice(-3).every(t=>!t.edited)
- const jitter=Object.fromEntries(Object.keys(balance).map(k=>[k,Math.random()*36]))
- let best,min=Infinity
- for(const t of pool){
-  const gap=recency.get(t.domain)||9
-  const cost=(recent.includes(t)?10000:0)+(t.lex&&gapSince===0?2200:0)+(Boolean(t.lex)!==wantLetters?(pressure?1400:86):0)+(t.lex&&recentKinds.includes(t.lex[0])?18:0)+(gap===1?500:gap<=4?125:0)+(families.has(familyOf(t))?150:0)
-   +Math.max(0,5-gap)*14+(gap<=7?5:0)+(last?.edited&&t.edited?7:0)
-   +(opening&&t.broad?320:0)+(opening&&!recent.length&&!t.edited?180:0)+(opening&&(t.lex||t.prefix)?85:0)+(opening&&['tech','science','time'].includes(t.domain)?45:0)
-   +(opening&&['basket','states','bands','seaBorder','infield','coffeepeople','coffee'].includes(t.id)?35:0)
-   +((!recent.length||editedGap)&&t.edited?-13:0)
-   -Math.min(60,160*balance[t.domain]/pool.length)+jitter[t.domain]+Math.random()*24
-  if(cost<min){best=t;min=cost}
- }
- return best
+ return candidates[rand(candidates.length)]
 }
 function makeDeck(n){
  const ids=new Set(activeQuestions.map(t=>t.id))

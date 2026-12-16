@@ -48,9 +48,9 @@ assert.equal(ctx.recordXP('בן','z',50,320,20004).streak,1)
 assert.equal(ctx.recordXP('דני','x',120,500,20004).xp,120)
 console.log('48 sprite states, 8 silhouettes, local XP, streaks, Israel day boundary and 366 daily decks passed')
 assert(topics.length>=500)
-assert(topics.filter(t=>!t.lex).length>=320)
+assert(topics.every(t=>!t.lex&&t.id!=='aleph'))
 assert(topics.reduce((sum,t)=>sum+t.entries.length,0)>23000)
-for(const t of topics){
+for(const t of [...topics,...Array.from(bank.values()).filter(t=>t.lex)]){
  for(const e of t.entries)for(const form of e.forms){
   assert.equal(resolve(t,form,false)?.key,e.key,t.id+' '+form)
   if(t.lex)assert(!resolve(t,'0'+form,false))

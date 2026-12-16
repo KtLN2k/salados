@@ -24,6 +24,15 @@ function ballCourt(r){
  return '<div class="ball-court" data-count="'+r.players.length+'"><div class="pitch-lines"><i></i></div>'+players+
  '<div class="ball-shadow"></div><div class="flying-ball">'+ballArt+'</div>'+ribbons+'</div>'
 }
+const levelNames=['חימום','ערנות','אתגר','קשה','מומחים']
+function stageIntro(b,remaining,seconds){
+ if(!b.newStage||remaining<=1500)return ''
+ const level=b.level||Math.min(5,b.round)
+ const bars=Array.from({length:5},(_,i)=>'<i'+(i<level?' class="lit"':'')+'></i>').join('')
+ return '<div role="status" class="stage-flash" data-level="'+level+'" style="--stage-left:'+Math.min(1400,remaining-1500)+'ms">'+
+  '<div class="stage-lockup"><div class="stage-name">שלב <b>'+b.round+'</b></div>'+
+  '<div class="stage-difficulty"><span aria-hidden="true">'+bars+'</span>'+levelNames[level-1]+' · '+seconds+' שניות</div></div></div>'
+}
 function passBall(r){
  const field=$('.ball-court'),orb=$('.flying-ball'),shade=$('.ball-shadow')
  const pts=ballSeats(r.players),b=r.ball
@@ -33,7 +42,7 @@ function passBall(r){
   return {x:p.x+(p.x>=50?-1:1)*(r.players.length===2?12:6),y:p.y+8}
  }
  const from=spot(b.from),to=spot(b.winner||b.holder)
- const limit=Math.min(1500,r.start-Date.now()-offset)
+ const remaining=r.start-Date.now()-offset,limit=Math.min(1500,remaining)
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const frames=[],shadows=[],h=field.clientHeight,w=field.clientWidth
  const initial=b.from?from:{x:50,y:50}
@@ -46,7 +55,7 @@ function passBall(r){
  }
  for(const [el,path] of [[orb,frames],[shade,shadows]]){
   Object.assign(el.style,path.at(-1))
-  if(!reduced&&!r.q&&limit>60&&el.animate)el.animate(path,{duration:Math.min(1050,limit),easing:'linear'})
+  if(!reduced&&!r.q&&limit>60&&el.animate)el.animate(path,{delay:Math.max(0,remaining-1500),fill:'backwards',duration:Math.min(1050,limit),easing:'linear'})
  }
  if(!reduced&&r.phase==='play'&&r.q)orb.animate?.([{scale:'1.28 .74'},{scale:'.9 1.18'},{scale:'1'}],{duration:305})
 }
@@ -60,7 +69,7 @@ function throwPanel(r){
  let html='<h2 class="pitch-title" role="status">'+title+'</h2>'
  if(final){
   const answer=b.outcome==='left'||b.outcome==='hit'?'המשחק נגמר בפרישה':(b.outcome==='timeout'?'נגמר הזמן. ':'')+'התשובה הנכונה · '+esc(q.choices[q.correct])
-  return html+'<div class="last-win">'+icon('trophy')+'<b>'+name(b.winner)+'</b><span>האחרון במגרש · סבב '+b.round+'</span></div><p class="pitch-result">'+answer+'</p><div class="ball-replay">'+(hosting(r)?btn('עוד משחק בחדר','netAgain','play'):'<b>מחכים למשחק הבא</b>')+btn(net.display?'סיום צפייה':'יציאה מהחדר',net.display?'exit':'netLeave','','link')+'</div>'
+  return html+'<div class="last-win">'+icon('trophy')+'<b>'+name(b.winner)+'</b><span>האחרון במגרש · שלב '+b.round+'</span></div><p class="pitch-result">'+answer+'</p><div class="ball-replay">'+(hosting(r)?btn('עוד משחק בחדר','netAgain','play'):'<b>מחכים למשחק הבא</b>')+btn(net.display?'סיום צפייה':'יציאה מהחדר',net.display?'exit':'netLeave','','link')+'</div>'
  }
  if(!q||b.outcome==='left')return html+'<div class="pass-caption"><div aria-hidden="true"><i></i><i></i><i></i></div><b>'+(b.outcome==='left'?'ממשיכים לשחק':mine?'מוכנים? יש לך '+((r.end-r.start)/1000)+' שניות':'עוד רגע השאלה נפתחת')+'</b></div>'
  const can=live&&mine&&!net.pick&&onlineRemaining()>0
@@ -83,13 +92,15 @@ function renderBall(r,old,action){
  netGame(r)
  const left=r.players.filter(x=>!x.knocked&&!x.out).length
  const seconds=(r.end-r.start)/1000
- const board='<div class="pitch-top"><b>'+ballArt+' כדור אחרון</b><span>סבב '+b.round+'</span><span>במשחק '+left+'/'+r.players.length+'</span><strong dir="ltr">'+(live?seconds:'✓')+'</strong></div>'
- const html='<div class="pitch-wrap'+(live&&r.me===b.holder&&r.q?' my-pass':'')+'"><div class="pitch-board">'+board+'<div class="throw-clock"><i></i></div>'+ballCourt(r)+'</div><section class="pitch-panel">'+throwPanel(r)+'</section></div>'
+ const board='<div class="pitch-top"><b>'+ballArt+' כדור אחרון</b><span>שלב '+b.round+'</span><span>במשחק '+left+'/'+r.players.length+'</span><strong dir="ltr">'+(live?seconds:'✓')+'</strong></div>'
+ const intro=live&&!r.q?stageIntro(b,r.start-Date.now()-offset,seconds):''
+ const html='<div class="pitch-wrap'+(live&&r.me===b.holder&&r.q?' my-pass':'')+'"><div class="pitch-board">'+board+'<div class="throw-clock"><i></i></div>'+ballCourt(r)+intro+'</div><section class="pitch-panel">'+throwPanel(r)+'</section></div>'
  show(html,'#bcaaff')
  if(net.display)document.body.classList.add('projected')
  document.body.classList.add('throwing')
  scorePlayer.scene(true)
  passBall(r)
+ if(intro&&old?.turn!==r.turn)play([330,440,554,660,880].slice(0,2+Math.min(3,b.level-1)),.085,'effects')
  if(live&&r.q){
   const bar=$('.throw-clock i'),num=$('.pitch-top strong')
   const tick=()=>{

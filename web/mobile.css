@@ -168,3 +168,25 @@ body.naming{min-height:var(--lobby-height,100dvh)}
 .playing h1{text-wrap:balance}
 .playing h1 .prompt-note{display:block;font-size:clamp(1rem,.54em,1.45rem);line-height:1.15;margin-top:.28em;font-weight:600;letter-spacing:normal;transform:none}
 .playing:is([data-room="short"],[data-room="tiny"],.split) h1 .prompt-note{font-size:.9rem;margin-top:2px}
+
+/* Use only the visual viewport above the keyboard. Keep the prompt,
+   input and feedback together while the phone's chrome is resizing. */
+.question-lane{display:none}
+@media(max-width:840px) and (orientation:portrait), (max-width:600px){
+ body.playing[data-room="normal"] main{align-items:stretch;padding-block:12px max(12px,var(--safe-bottom))}
+ .playing[data-room="normal"] .panel{display:flex;flex-direction:column;min-width:0}
+ .playing[data-room="normal"] .panel>*{flex-shrink:0}
+ .playing[data-room="normal"] .eyebrow{margin-block:auto 14px}
+ .playing[data-room="normal"] h1{font-size:clamp(1.6rem,min(8vw,calc(var(--visible)*.052)),2.65rem);letter-spacing:-.03em}
+ .playing[data-room="normal"] form{margin-top:auto}
+ .playing[data-room="normal"] h1{padding-bottom:clamp(18px,calc(var(--visible)*.05),44px)}
+ .playing[data-room="normal"] .status{font-size:1rem;min-height:43px;margin-block:8px 0}
+ .playing.tall .question-lane{position:relative;display:flex;align-items:center;justify-content:space-around;isolation:isolate;overflow:hidden;border:3px solid var(--ink);box-shadow:4px 4px var(--ink);height:clamp(100px,calc(var(--visible)*.22),215px);margin:0 0 16px;background:radial-gradient(#1910062e 1px,transparent 1.4px) 0 0/6px 6px,var(--purple)}
+ .question-lane:before{content:"";position:absolute;inset:68% -5% -10%;background:linear-gradient(var(--paper) 4px,transparent 4px),linear-gradient(transparent 64%,var(--paper) 64% 70%,transparent 70%),#ed6245;transform:rotate(-3deg);border-top:2px solid;z-index:-1}
+ .question-lane .lane-fruit{height:96%;width:48%;margin-right:-3%}
+ .question-lane .lane-score{transform:rotate(-3deg);font-weight:800;padding:4px 9px;background:var(--ink);color:var(--paper);max-width:50%;margin-bottom:6%}
+ .lane-score strong{display:block;font:italic 900 clamp(1.4rem,6vw,2rem) Arial,sal;color:var(--lime)}
+ .playing.tall form input{padding-block:16px}
+ .playing.tall .timer{font-size:1.5rem}
+ .playing.tall .line{height:13px;margin-bottom:18px}
+}

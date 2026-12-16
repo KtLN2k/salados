@@ -97,7 +97,7 @@ for(let i=0;i<100;i++){
  const pool=activeQuestions.slice(),recent=[]
  while(pool.length){
   const next=choosePrompt(pool,recent,recent.length===0)
-  if(next.lex&&recent.length&&pool.some(t=>!t.lex))assert(!questionIndex.get(recent.at(-1)).lex)
+  assert(!next.lex&&next.id!=='aleph')
   if(recent.length<7)assert(!recent.slice(-4).some(id=>byId(id).domain===next.domain))
   if(!recent.length)assert(next.edited&&next.type==='R')
   recent.push(next.id);pool.splice(pool.indexOf(next),1)
@@ -230,11 +230,23 @@ assert.equal(raceEase(.5),.5)
 assert.equal(raceEase(1),1)
 console.log('All 8 rear views, six forward rigs, stationary players and replay timing passed')
 for(let count=2;count<=20;count++){
- const group=Array.from({length:count},(_,i)=>({id:i+1}))
+ const group=Array.from({length:count},(_,i)=>({id:i+1,total:i*1250,result:{score:(284*i)%650}}))
  for(const runner of group){
   const order=localLanes(group,runner)
-  assert.equal(new Set(order).size,count)
-  if(count>2)assert.equal(order[Math.floor(count/2)],runner)
+  assert.equal(new Set(order).size,Math.min(3,count))
+  if(count>2){
+   assert.equal(order[1],runner)
+   const at=Math.min(count-3,Math.max(0,group.indexOf(runner)-1))
+   assert.deepEqual(new Set(order),new Set(group.slice(at,at+3)))
+  }
+  for(const [h,w] of [[180,58],[245,63],[377,95],[610,132]]){
+   const {scale,low,high}=trackLens(order,runner,h,w,.9)
+   assert(low<=high+.001&&tickStep(scale)*scale>=54)
+   for(const t of [0,.25,.5,.75,1])for(const p of order){
+    const gap=(travel(p.total,p.result.score,t)-travel(runner.total,runner.result.score,t))*scale
+    assert(low-gap>=w*1.12+58&&high-gap<=h-w*.14-11)
+   }
+  }
  }
  assert.deepEqual(localLanes(group,null),group)
  const width=count*92+74

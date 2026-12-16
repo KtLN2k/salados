@@ -15,7 +15,7 @@ function dailyDeck(day){
  const pool=activeQuestions.slice(),out=[]
  for(let i=0;i<7;i++){
   const eligible=pool.filter(t=>!out.some(q=>q.domain===t.domain||familyOf(q)===familyOf(t))&&(
-   i===2?!!t.lex:i===5?t.domain==='time':!t.lex&&t.domain!=='time'&&(i>0||t.edited&&!t.prefix&&!t.broad&&['food','life','child','local'].includes(t.domain))))
+   i===5?t.domain==='time':!t.lex&&t.domain!=='time'&&(i>0||t.edited&&!t.prefix&&!t.broad&&['food','life','child','local'].includes(t.domain))))
   const t=eligible[Math.floor(random()*eligible.length)]
   if(!t)throw Error('Not enough distinct daily domains')
   out.push({...t,mode:t.type==='T'?(random()>.5?'new':'old'):t.type==='H'?'history':'rare'})

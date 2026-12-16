@@ -18,8 +18,8 @@ class AudioContext {
  }
 }
 const location={hash:'#settings',search:''}
-const boot=()=>runInNewContext(source+';({adjustSound,play,soundPrefs,eraseDeviceData,settingsTab,openSettingsRoute,termsText,privacyText})',{
- window:{AudioContext},location,game:null,localStorage,URLSearchParams,
+const boot=()=>runInNewContext(source+';({adjustSound,play,playReward,soundPrefs,eraseDeviceData,settingsTab,openSettingsRoute,termsText,privacyText})',{
+ window:{AudioContext},document:{hidden:false},location,game:null,localStorage,URLSearchParams,
  load:(k,d)=>memory.get('salados-'+k)??d,save:(k,v)=>memory.set('salados-'+k,v)
 })
 const ui=boot()
@@ -56,6 +56,18 @@ location.search='?room=123456'
 assert.equal(ui.openSettingsRoute(),false)
 location.hash='#screen=abcdef'
 assert.equal(ui.settingsTab(),undefined)
+ui.playReward(5)
+assert.equal(voices,3)
+ui.adjustSound('effects',true)
+for(const k of [2,3,4,5]){
+ const before=voices
+ ui.playReward(k)
+ assert.equal(voices-before,k===2?0:4+2*(k+1))
+}
+ui.adjustSound('muted',true)
+const muted=voices
+ui.playReward(5)
+assert.equal(voices,muted)
 ui.eraseDeviceData()
 assert.deepEqual([...memory.keys()],['elsewhere'])
 console.log('Settings • sound channels, mute, saved level, room link isolation, local cleanup OK')

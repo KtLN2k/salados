@@ -43,15 +43,20 @@ function openAudio(){
  return audio
 }
 
-function play(notes=[320],length=.08,channel='effects'){
- if(soundPrefs.muted||soundPrefs[channel]===false)return
- try{
-  openAudio()
+function effectOutput(){
   if(!output){
    output=audio.createGain()
    output.gain.value=outputLevel()
    output.connect(audio.destination)
   }
+  return output
+}
+
+function play(notes=[320],length=.08,channel='effects'){
+ if(soundPrefs.muted||soundPrefs[channel]===false)return
+ try{
+  openAudio()
+  effectOutput()
   notes.forEach((f,i)=>{
    const osc=audio.createOscillator(),gain=audio.createGain(),st=audio.currentTime+length*.8*i
    osc.type='triangle';osc.frequency.setValueAtTime(f,st);osc.frequency.exponentialRampToValueAtTime(f*1.06,st+length)
@@ -177,3 +182,31 @@ const scorePlayer=(()=>{
  }
  return {install,sync,meter,scene(quiet){focus=quiet ? .47 : 1;mix()},hush(){focus=.22;mix()}}
 })()
+
+// A short bass hit, climbing bells and a sustained chord on the last beat.
+function playReward(rank){
+ const phrases={3:[392,494,587,784],4:[440,554,659,880,1109],5:[523,659,784,988,1047,1319]}
+ const notes=phrases[rank]
+ if(!notes||soundPrefs.muted||!soundPrefs.effects||document.hidden)return
+ try{
+  openAudio()
+  const bus=effectOutput(),now=audio.currentTime
+  function note(f,start,duration,level,wave,end=f){
+   const v=audio.createOscillator(),g=audio.createGain()
+   v.type=wave;v.frequency.setValueAtTime(f,start)
+   if(end!==f)v.frequency.exponentialRampToValueAtTime(end,start+duration)
+   g.gain.setValueAtTime(.0001,start)
+   g.gain.exponentialRampToValueAtTime(level,start+.012)
+   g.gain.exponentialRampToValueAtTime(.0001,start+duration)
+   v.connect(g).connect(bus);v.start(start);v.stop(start+duration+.02)
+  }
+  note(180,now,.24,.2,'sine',54)
+  notes.forEach((f,i)=>{
+   const start=now+i*.084
+   const tail=i===notes.length-1 ? .68 : .31
+   note(f,start,tail,.15,'triangle')
+   note(f*2.003,start,tail*.66,.035,'sine')
+  })
+  for(const f of notes.slice(0,3))note(f/2,now+.084*(notes.length-1),.76,.075,'sine')
+ }catch{} // Audio can be locked until the next gesture on a phone.
+}

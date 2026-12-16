@@ -142,6 +142,23 @@ module.exports=({catalog,read,normalize,forms,satisfiesLetters})=>{
    dest.commit()
   }
  }
+ // The live bank already covers these imported subjects. Keep its IDs,
+ // progress and established tiers, and draw each subject only once.
+ for(const [live,imported] of [
+  ['q84118e452566','qbba064390bbd'],['q1f0b7a437042','q3dc1a896d7b0'],
+  ['qdfcfbeb9d3d2','q32330f7015fa'],['q63b8a2680908','q45871d9c4bda'],
+  ['q9017621817ea','qcbfc4c093aba'],['qd7fbac204100','qdd4c2614d6cc'],
+  ['q400fc1f2502c','q484572242250'],['q298200f37975','qb602bc0037f1'],
+  ['qa662854fa6f2','q010c3b957455'],['q6073ace14574','q919f591de3d7']
+ ]){
+  const dest=model(get(live)),source=get(imported)
+  for(const {list,i} of model(source).entries){
+   if(list.some(w=>dest.index.has(normalize(w))))dest.merge(list)
+   else dest.add(i,list)
+  }
+  dest.commit()
+  source.reference=true
+ }
  // Each letter challenge keeps its ID and original tiers for surviving words.
  // A plural can qualify independently of its singular. No English aliases here.
  for(const t of catalog.filter(t=>t.lex)){

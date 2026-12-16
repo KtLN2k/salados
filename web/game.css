@@ -100,7 +100,7 @@ form button{background:var(--lime);border-right:3px solid;width:74px;font-size:1
 .burst{position:fixed;top:69%;pointer-events:none;width:11px;height:21px;z-index:9}
 .final{font-size:clamp(65px,10vw,130px);font-style:italic;letter-spacing:-.07em;line-height:1.12;margin:7px auto 19px}
 .exit b{display:flex;align-items:center;gap:3px}
-@media(max-width:740px){.status .rank,.hit .rank{font-size:1rem}.result{font-size:.95rem}.hit{gap:7px}.meta{font-size:1rem}.timer{font-size:1.35rem}body:has(#entry) main{align-items:flex-start}.line{margin-bottom:20px}form{margin-top:17px}.status{min-height:45px}}
+@media(max-width:740px){.status .rank,.hit .rank{font-size:1rem}.result{font-size:.95rem}.hit{gap:7px}.meta{font-size:1rem}.timer{font-size:1.35rem}.line{margin-bottom:20px}form{margin-top:17px}.status{min-height:45px}}
 @media(prefers-reduced-motion:reduce){*,*:after,*:before{animation:none!important;transition:none!important}.tape{flex-wrap:wrap;gap:6px}.tape b{font-size:13px;padding:0 9px}footer{height:auto;padding:14px 0}.tape[aria-hidden]{display:none}}
 .copy h1{width:94%}.copy p{text-wrap:balance}
 @media(max-width:740px),(max-aspect-ratio:10/11){.copy h1{width:100%}.record span{display:none}.tools{gap:10px}.tools button{white-space:nowrap}}

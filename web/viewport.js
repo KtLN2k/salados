@@ -3,7 +3,7 @@ function playArea(width,height,top,insetTop,insetBottom){
  const space=height-insetTop-insetBottom
  return {
   height:Math.round(height),top:Math.max(0,Math.round(top)),
-  size:space<225?'tiny':space<339?'short':space<420?'compact':'normal',
+  tall:space>=550,size:space<225?'tiny':space<339?'short':space<420?'compact':'normal',
   split:width>=520&&space<420
  }
 }
@@ -41,6 +41,7 @@ const activeViewport=(()=>{
    if(root.style.getPropertyValue('--shift-y')!==y)root.style.setProperty('--shift-y',y)
    if(body.dataset.room!==room.size)body.dataset.room=room.size
    body.classList.toggle('split',room.split)
+   body.classList.toggle('tall',room.tall)
    const sample=v.width+'/'+h+'/'+y
    if(sample!==lastSize){
     lastSize=sample

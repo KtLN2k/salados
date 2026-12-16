@@ -69,7 +69,16 @@ assert(r.players[2].result.cancelled.length===1)
 assert(r.players.slice(2).every(p=>p.total===0))
 const turn=r.turn
 await request(2,'next',r,{},403)
-r=await request(0,'next',r)
+await request(0,'next',r,{},409)
+assert.equal(r.autoAt,r.revealed+5000)
+time=r.autoAt-1
+assert.equal((await request(1,'sync',r)).phase,'results')
+time++
+const starts=await Promise.all(all.map(i=>request(i,'sync',r)))
+assert.equal(new Set(starts.map(s=>s.turn)).size,1)
+r=starts[0]
+assert.equal(r.number,2)
+assert(r.q&&r.start===time)
 await request(1,'answer',r,{word:'abc',turn},409)
 const sum=r.players[0].total
 assert.equal(r.end-r.start,25000)
@@ -95,11 +104,17 @@ for(const length of [5,10,20]){
  await request(2,'join',r,{},400)
  const seen=new Set()
  for(let i=0;i<length;i++){
-  r=await request(0,i?'next':'start',r)
+  if(!i)r=await request(0,'start',r)
+  else{
+   time=r.autoAt
+   r=await request(1,'sync',r)
+   assert(r.q&&r.start===time)
+  }
   assert.equal(r.end-r.start,25000)
   time+=4010
   r=await request(0,'sync',r)
   assert(!seen.has(r.q.id));seen.add(r.q.id)
+  assert(!questions.get(r.q.id).lex&&r.q.id!=='aleph')
   const word=questions.get(r.q.id).rows[0][0]
   const x=await request(0,'answer',r,{word})
   assert.deepEqual(x.mine,[{locked:true}])
@@ -109,14 +124,18 @@ for(const length of [5,10,20]){
   const last=await request(1,'answer',r,{word})
   assert.equal(last.phase,'results')
   assert(last.players.every(p=>p.result.score<=650))
-  time=r.end+1
-  r=await request(0,'answer',r,{word})
+  assert.equal(last.autoAt,time+5000)
+  assert.equal(last.last,i===length-1)
+  time=last.autoAt-1
+  r=await request(0,'answer',last,{word})
   assert.equal(r.phase,'results');assert.equal(r.number,i+1)
   assert.equal(r.players[0].total,r.players[1].total)
   assert(r.players.every(p=>p.result.score>0))
  }
  await request(0,'next',r,{},409)
- r=await request(0,'final',r);assert.equal(r.phase,'final')
+ time=r.autoAt
+ r=await request(1,'sync',r);assert.equal(r.phase,'final')
+ assert.equal((await request(0,'sync',r)).turn,r.turn)
 }
 r=await request(0,'create')
 await request(1,'join',r)
@@ -176,7 +195,10 @@ assert.equal(DB.prepare(query).bind(activeTopic.id,'@total').first().uses,before
 assert.equal((await request(0,'sync',r)).myXP,(1+r.players[0].result.rank)*10)
 await request(3,'leave',r)
 await request(0,'next',r,{},409)
-r=await request(0,'final',r)
+r=await request(0,'sync',r)
+assert(r.last)
+time=r.autoAt
+r=await request(1,'sync',r)
 assert.equal((await screen(r)).phase,'final')
 assert.equal((await request(0,'again',r)).players.length,3)
 console.log('Balanced teams, equal points across fruit, spectator isolation and once-only aggregation passed')
@@ -195,7 +217,8 @@ const setDeck=ids=>{
 const countKey=(id,key)=>DB.prepare('SELECT uses FROM question_counts WHERE topic=? AND answer_key=?').bind(id,key).first()?.uses||0
 for(const id of ['chef','cookHeat']){
  setDeck([id])
- food=await request(0,id==='chef'?'start':'next',food)
+ if(id!=='chef')time=food.autoAt
+ food=await request(0,id==='chef'?'start':'sync',food)
  time=food.start+350
  food=await request(0,'sync',food)
  assert.equal(food.q.id,id)
@@ -213,3 +236,32 @@ for(const id of ['chef','cookHeat']){
  assert.equal(countKey(id,'לטגנמקלדת'),0)
 }
 console.log('Cooking actions: retry, aliases, locked answers, duplicates and D1 counts passed')
+
+// A rejoin resumes from the same result. A viewer cannot drive a paused room.
+r=await request(0,'create',{}, {limit:2,length:5,recent:['coffee']})
+const spectator=r.displayKey
+await request(1,'join',r,{recent:['marketfruit']})
+r=await request(0,'start',r)
+const roomBody=()=>JSON.parse(DB.prepare('SELECT body FROM rooms WHERE code=?').bind(r.code).first().body)
+const body=roomBody()
+for(const k of ['aleph','coffee','marketfruit','lex573d5c4bbe9c'])assert(!body.deck.includes(k)&&body.q.id!==k)
+time=r.end
+r=await request(0,'sync',r)
+assert.equal(r.phase,'results')
+time+=12000
+assert.equal((await request(0,'sync',r)).autoAt,undefined)
+assert.equal((await request(12,'display',r,{token:spectator})).phase,'results')
+r=await request(1,'sync',r)
+assert.equal(r.number,2)
+assert.equal(r.start,time)
+assert.equal(r.end-time,25000)
+const old=roomBody()
+old.bankVersion=5;old.deck=['aleph','lex573d5c4bbe9c','coffee']
+DB.prepare('UPDATE rooms SET body=? WHERE code=?').bind(JSON.stringify(old),r.code).run()
+time=r.end
+await request(0,'sync',r)
+r=await request(1,'sync',r)
+time=r.autoAt
+r=await request(1,'sync',r)
+assert.equal(r.q.id,'coffee')
+console.log('Shared five-second transitions, paused room, cross-room history and legacy deck migration passed')

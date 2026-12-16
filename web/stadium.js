@@ -285,8 +285,28 @@ function climbRunner(p,r){
 }
 function localLanes(players,me){
  if(!me||players.length<3)return players.slice()
- const shift=players.indexOf(me)-Math.floor(players.length/2)
- return players.slice(shift).concat(players.slice(0,shift))
+ // Lock in adjacent places at the finish. Nobody switches lanes mid-run.
+ const order=players.slice().sort((a,b)=>b.total-a.total||a.id-b.id)
+ const i=order.indexOf(me)
+ return [order[i-1]||order[2],me,order[i+1]||order[i-2]]
+}
+function trackLens(players,mine,height,width,base){
+ // Both ends of every trajectory must fit. With the shared easing curve
+ // every intermediate gap lies between those two bounds as well.
+ const above=Math.ceil(width*1.12)+59,below=Math.ceil(width*.14)+12
+ let front=0,back=0
+ for(const p of players){
+  const end=p.total-mine.total,start=end-p.result.score+mine.result.score
+  front=Math.max(front,start,end)
+  back=Math.max(back,-start,-end)
+ }
+ const scale=Math.min(base,Math.max(1,height-above-below)/Math.max(1,front+back))
+ const low=above+front*scale,high=height-below-back*scale
+ return {scale,low,high}
+}
+function tickStep(scale){
+ const base=10**Math.floor(Math.log10(54/scale))
+ return [1,2,5,10].find(n=>n*base*scale>=54)*base
 }
 // Compare the same rounded metres shown over each runner. A tie for first
 // stays a tie until a runner actually pulls ahead on the course.
@@ -307,21 +327,21 @@ function liveStanding(players,metresNow,self){
 }
 function showClimb(r){
  const field=shownPlayers(r),board=[...field].sort((a,b)=>b.total-a.total)
- const players=localLanes(field,field.find(p=>p.id===r.me))
+ const players=localLanes(field,net.display?null:field.find(p=>p.id===r.me))
  if(!players.length)return show(tag('המרוץ הסתיים')+btn('סגירת התצוגה','exit','x'))
  const leading=board[0],mine=players.find(p=>p.id===r.me)||leading,n=players.length
  const locked=!net.display
  let focus=mine,follow=true
  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
  const course='<div class="course"><div class="mount'+(locked?' locked':'')+'" dir="ltr" tabindex="'+(locked?'-1':'0')+'" role="region" aria-label="'+(locked?'המסלול שלי':'מסלול המרוץ · אפשר לגלול למעלה ולצדדים')+'">'+
- '<div class="runway" aria-hidden="true" style="min-width:'+(74+n*92)+'px"><div class="tarmac">'+players.map(p=>climbRunner(p,r)).join('')+'</div><div class="start-stripe"></div><canvas class="track-vfx"></canvas></div></div><div aria-hidden="true" class="ruler"></div>'+(n===2?(locked?'<span hidden class="far-runner"></span>':'<button hidden class="far-runner"></button>'):'')+'</div>'
+ '<div class="runway" aria-hidden="true" style="min-width:'+(locked?0:74+n*92)+'px"><div class="tarmac">'+players.map(p=>climbRunner(p,r)).join('')+'</div><div class="start-stripe"></div><canvas class="track-vfx"></canvas></div></div><div aria-hidden="true" class="ruler"></div>'+(!locked&&n===2?'<button hidden class="far-runner"></button>':'')+'</div>'
  const mineDetail=mine.result.score?'<div class="own-gain" style="--accent:'+colors[mine.result.rank]+'">'+rank(mine.result.rank)+'<bdi>+'+mine.result.score+'</bdi></div>':''
  const nav=locked?'<div class="cam-stats"><div><span id="track-place"></span><b id="track-metres"></b></div>'+mineDetail+'<div><span>'+icon('trophy')+' <bdi id="track-first"></bdi></span><b id="track-gap"></b></div></div>':'<div class="cam-nav"><span>'+n+' רצים</span><button data-follow="'+leading.id+'">'+icon('trophy')+' למוביל</button></div>'
  const showcase=p=>{
   const a=p.result
   return '<div class="highlight" style="--prize:'+(colors[a.rank]||'#bcaaff')+'">'+actor(p.fruit,a.rank===5?'ultimate':a.score?'win':'loss','medalist',p.tone,p.look)+'<div>'+(a.score?rank(a.rank):labelName(p.name))+'<strong>'+esc(a.word)+'</strong><span>'+(a.score?'<bdi>+'+a.score+'</bdi> מטרים · '+(100*(a.rank+1))+' בסיס'+(a.ageBonus?' + '+a.ageBonus+' ותק':'')+' + '+a.speed+' מהירות':'אפס מטרים בסיבוב')+'</span></div></div>'
  }
- const order='<div class="race-card"><div class="sheet-head"><b>דירוג מצטבר</b><button data-act="ladder">סולם הדרגות '+icon('trophy')+'</button></div><div class="race-list">'+board.map(p=>climbRow(p,board,r,focus.id)).join('')+'</div><small class="follow-help">'+(locked?'המצלמה נשארת עליך · לחצו על שם לפרטים':'לחצו על שם כדי לעבור לנתיב שלו')+'</small>'+(n<=3?'<div id="medal">'+showcase(mine)+'</div>':'')+'<div id="race-buttons">'+onlineRaceButtons()+'</div></div>'
+ const order='<div class="race-card"><div class="sheet-head"><b>דירוג מצטבר</b><button data-act="ladder">סולם הדרגות '+icon('trophy')+'</button></div><div class="race-list">'+board.map(p=>climbRow(p,board,r,focus.id)).join('')+'</div><small class="follow-help">'+(locked?'המצלמה נשארת עליך · לחצו על שם לפרטים':'לחצו על שם כדי לעבור לנתיב שלו')+'</small>'+(field.length<=3?'<div id="medal">'+showcase(mine)+'</div>':'')+'<div id="race-buttons">'+onlineRaceButtons()+'</div></div>'
  show('<div class="climb" style="--lanes:'+n+'"><div class="climb-head"><span>שאלה <bdi dir="ltr">'+r.number+' / '+(r.length||'∞')+'</bdi></span><h2>'+esc(game.topic.main||game.topic.prompt)+'</h2></div><div class="race-grid"><div class="map-wrap">'+course+nav+'</div>'+order+'</div></div>','#bcaaff')
  scorePlayer.scene(true)
  const viewport=$('.mount'),world=$('.runway'),ruler=$('.ruler')
@@ -330,17 +350,17 @@ function showClimb(r){
  const fx=wakePainter(world.querySelector('.track-vfx'))
  const pose=nodes.map((el,i)=>trackPuppet(el,players[i],players[i].total===leading.total))
  let geometry=[],vw,vh
- const distances=[],metreLabels=[],self=players.indexOf(mine)
+ const distances=[],metreLabels=[],self=field.indexOf(mine)
  // DOM order is the final accessible order. During motion only the visual
  // order changes, keeping the active button focused when two runners pass.
- const rows=players.map(p=>{
+ const rows=field.map(p=>{
   const row=$('.climb-row[data-follow="'+p.id+'"]')
   return {row,pos:row.querySelector('.pos'),total:row.querySelector('.running-total')}
  })
  const stats=locked?['#track-place','#track-metres','#track-first','#track-gap'].map(id=>$(id)):null
  function trackStats(){
   const places=lanePlaces(metreLabels)
-  for(let i=0;i<n;i++){
+  for(let i=0;i<field.length;i++){
    const item=rows[i]
    if(item.place!==places[i]){
     item.place=places[i]
@@ -349,18 +369,18 @@ function showClimb(r){
    }
   }
   if(!stats)return
-  const {place,first,current,margin}=liveStanding(players,metreLabels,self)
-  const gap=n===1?'במסלול':margin===0?'בתיקו':margin>0?'יתרון '+metres(margin):metres(-margin)+' לפסגה'
-  const labels=['מקום '+place+' מתוך '+n,metres(current),first===mine?'בפסגה':first.name,gap]
+  const {place,first,current,margin}=liveStanding(field,metreLabels,self)
+  const gap=field.length===1?'במסלול':margin===0?'בתיקו':margin>0?'יתרון '+metres(margin):metres(-margin)+' לפסגה'
+  const labels=['מקום '+place+' מתוך '+field.length,metres(current),first===mine?'בפסגה':first.name,gap]
   stats.forEach((node,i)=>{if(node.textContent!==labels[i])node.textContent=labels[i]})
  }
  const marker=Array.from({length:20},()=>ruler.appendChild(document.createElement('b')))
  const x=p=>geometry[players.indexOf(p)].x
- let scale,zero,progress=0,deadline=game.raceAt+2600
+ let scale,zero,lens,step,progress=0,deadline=game.raceAt+2600
  const y=m=>zero-scale*m
  const here=p=>travel(p.total,p.result.score,progress)
  function paintRuler(){
-  const top=viewport.scrollTop,step=scale<.56?200:100
+  const top=viewport.scrollTop
   const start=Math.max(0,Math.floor((zero-top-viewport.clientHeight)/(step*scale)))
   if(far){
    const peer=players.find(p=>p.id!==focus.id)
@@ -378,28 +398,36 @@ function showClimb(r){
   marker.forEach((el,i)=>{
    const m=(start+i)*step
    el.style.transform='translateY('+Math.round(y(m)-top)+'px)'
-   if(el.dataset.m!==String(m)){el.dataset.m=m;el.textContent=m?metres(m):'זינוק'}
+   if(el.dataset.m!==String(m)){el.dataset.m=m;el.textContent=m?(vw<480?String(m):metres(m)):'זינוק'}
   })
  }
  function camera(smooth=false){
   const distance=here(focus),high=viewport.clientHeight
-  // Keep both racers in shot on a close duel. Large gaps remain real distances.
-  const dy=!locked&&n===2?scale*(here(players[0]===focus?players[1]:players[0])-distance):0
-  const lead=locked&&focus.result.score?Math.sin(progress*Math.PI)*.064*high:0
-  const target=Math.max(Math.min(geometry[players.indexOf(focus)].w+69,high*.80),high*.69-lead+(Math.abs(dy)<high*.47?dy*.48:0))
+  if(locked){
+   const target=Math.min(lens.high,Math.max(lens.low,high*(.7-.05*Math.sin(progress*Math.PI))))
+   viewport.scrollTo({left:0,top:y(distance)-target,behavior:'instant'})
+   return
+  }
+  const dy=n===2?scale*(here(players[0]===focus?players[1]:players[0])-distance):0
+  const target=Math.max(Math.min(geometry[players.indexOf(focus)].w+69,high*.80),high*.69+(Math.abs(dy)<high*.47?dy*.48:0))
   viewport.scrollTo({left:x(focus)-(viewport.clientWidth+52)/2,top:y(distance)-target,behavior:smooth&&!reduced?'smooth':'instant'})
  }
  function layout(){
   const h=vh=viewport.clientHeight
   vw=viewport.clientWidth
-  world.style.setProperty('--limit',Math.max(68,Math.min(132,h*.47-14))+'px')
+  world.style.setProperty('--limit',Math.max(42,Math.min(132,h*.34))+'px')
   fx.resize(vw,vh)
   scale=Math.min(.98,Math.max(.35,(h-145)/460))
+  if(locked){
+   lens=trackLens(players,mine,h,Math.max(...nodes.map(el=>el.offsetWidth)),scale)
+   scale=lens.scale
+  }
+  step=tickStep(scale)
   // Limit the empty stretch of track behind very long-running rooms.
   const height=Math.ceil(Math.min(4000000,leading.total*scale+2*h))
   zero=h+leading.total*scale
   world.style.height=height+'px'
-  world.style.setProperty('--unit',(scale*(scale<.56?200:100))+'px')
+  world.style.setProperty('--unit',(scale*step)+'px')
   world.style.setProperty('--start',zero+'px')
   $('.start-stripe').hidden=zero>height
   const origin=world.getBoundingClientRect().left
@@ -414,15 +442,19 @@ function showClimb(r){
   const energy=Math.min(1,t*7,(1-t)*6)
   const landing=t>.86&&t<1?Math.sin((t-.86)*Math.PI/.14):0
   const charge=t<.1?Math.sin(t*10*Math.PI):0
-  players.forEach((p,i)=>{
-   const d=here(p),v=Math.round(d)
-   distances[i]=y(d)
+  field.forEach((p,i)=>{
+   const v=Math.round(here(p))
    metreLabels[i]=v
-   nodes[i].style.transform='translate3d(-50%,'+distances[i]+'px,0)'
    if(rows[i].m!==v){
     rows[i].m=v
-    rows[i].total.textContent=digits[i].textContent=metres(v)
+    rows[i].total.textContent=metres(v)
    }
+  })
+  players.forEach((p,i)=>{
+   const d=here(p),label=metres(d)
+   distances[i]=y(d)
+   nodes[i].style.transform='translate3d(-50%,'+distances[i]+'px,0)'
+   if(digits[i].textContent!==label)digits[i].textContent=label
   })
   trackStats()
   if(follow)camera()
@@ -445,7 +477,7 @@ function showClimb(r){
  $('.climb').addEventListener('click',e=>{
   const el=e.target.closest('[data-follow]')
   if(!el)return
-  const picked=players.find(p=>p.id===Number(el.dataset.follow))
+  const picked=field.find(p=>p.id===Number(el.dataset.follow))
   if(!picked)return
   if(locked){
    modal(labelName(picked.name),'<p>מקום '+(1+board.findIndex(p=>p.total===picked.total))+' · '+metres(picked.total)+'</p>'+showcase(picked)+btn('חזרה למרוץ','close','check'))
@@ -467,22 +499,44 @@ function showClimb(r){
   progress=reduced?1:Math.min(1,Math.max(0,1-(deadline-now)/2600))
   paint()
   if(progress<1){frame=requestAnimationFrame(animate);return}
-  const next=$('#race-buttons [data-act="netNext"],#race-buttons [data-act="netFinal"]')
-  if(next)next.disabled=false
+  if(locked&&mine.result.score>0&&mine.result.rank>=3&&now<deadline+650){
+   celebrateRank(r,mine,viewport.parentNode,reduced)
+  }
  }
- const timer=$('#next-auto')
- if(timer){
-  const draw=()=>{timer.textContent=Math.max(0,Math.ceil((r.autoAt-Date.now()-offset)/1000))}
-  draw();beat=setInterval(draw,150)
- }
+ drawReviewTimer();beat=setInterval(drawReviewTimer,150)
  if(!reduced&&performance.now()<deadline){
-  const next=$('#race-buttons [data-act="netNext"],#race-buttons [data-act="netFinal"]')
-  if(next)next.disabled=true
   const k=mine.result.rank
-  play(k>=3?[440,587,740,988]:k>=0?[392,523,659]:[290,210],.11)
+  play(k>=0?[392,523,659]:[290,210],.11)
  }
  const selected=$('.climb-row[aria-pressed=true]')
  const list=$('.race-list')
  if(!locked&&list&&selected)list.scrollTop=selected.offsetTop-(list.clientHeight-selected.clientHeight)/2
  layout();animate()
+}
+
+// Announce only the viewer's confirmed, non-cancelled reward. A roster
+// change can repaint the same result without issuing a second fanfare.
+function celebrateRank(r,p,course,reduced){
+ if(net.cheered===r.turn||document.hidden)return
+ net.cheered=r.turn
+ const {rank:k,score,word}=p.result
+ const banner=document.createElement('div')
+ banner.className='rank-flash level-'+k
+ banner.setAttribute('role','status')
+ banner.style.setProperty('--prize',colors[k])
+ banner.innerHTML='<div class="rank-halo"></div><div class="rank-stamp"><span dir="ltr">'+icon(k)+ranks[k]+
+  '</span><strong><bdi>'+esc(word)+'</bdi><bdi dir="ltr">+'+score+'</bdi></strong></div>'
+ course.append(banner)
+ if(!reduced){
+  const stamp=banner.querySelector('.rank-stamp')
+  stamp.animate([
+   {opacity:0,transform:'rotate(-12deg) scale(.42)'},
+   {opacity:1,transform:'rotate(2deg) scale(1.05)',offset:.16},
+   {transform:'rotate(-4deg) scale(.96)',offset:.26},
+   {opacity:1,transform:'rotate(-3deg) scale(1)',offset:.82},
+   {opacity:0,transform:'translateY(-25%) rotate(-3deg) scale(.96)'}
+  ],{duration:1550,easing:'ease-out',fill:'both'})
+ }
+ playReward(k)
+ setTimeout(()=>banner.remove(),1550)
 }

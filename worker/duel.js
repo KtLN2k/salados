@@ -1,6 +1,6 @@
 // Claim two per-tab tickets and create a single room in the same transaction.
 // No question starts until we hear back from both tabs.
-const WAIT_LEASE=8500,PAIR_GRACE=11500,REVIEW=8500,DUEL_STALE=22000
+const WAIT_LEASE=8500,PAIR_GRACE=11500,REVIEW=5000,DUEL_STALE=22000
 async function findDuel(db,b,now,who){
  const token=b.token
  if(b.action==='cancelSearch'){
@@ -80,8 +80,8 @@ async function progressDuel(r,me,now,db,b){
   if(now>=r.readyUntil){endDuel(r,now,'unconfirmed');return true}
   if(me.ready||b.action==='leave')return false
   me.ready=true
-  // Each side can exclude at most its last two duels. Never send these IDs to the opponent.
-  if(Array.isArray(b.recent))r.avoid=[...(r.avoid||[]),...b.recent.slice(-14).filter(k=>typeof k==='string'&&questionIndex.has(k))]
+  // Merge both players' history without exposing it in snapshots.
+  noteRaceHistory(r,b)
   if(r.players.every(p=>p.ready))await next(r,now,db)
   return true
  }

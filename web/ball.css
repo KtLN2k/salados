@@ -130,3 +130,41 @@ body.throwing .panel{width:min(100%,694px);animation:none}
  .ball-court:not([data-count="2"]) .pitch-fruit{height:calc(var(--pr)*.72)}
  .pitch-wrap{gap:10px}
 }
+
+/* The server reserves the first 1.4s of a new rotation for this title.
+   Returning from the background only plays the remaining part. */
+.stage-flash{
+ --accent:var(--lime);position:absolute;inset:0;z-index:6;isolation:isolate;
+ display:grid;place-items:center;pointer-events:none;overflow:hidden;color:var(--paper);
+ background:radial-gradient(#fff2 1px,transparent 1.5px) 50% 50%/7px 7px,
+  repeating-conic-gradient(from 10deg,#fff0 0 11deg,#fff1 11deg 22deg),#1d1832f5;
+ animation:stage-leave var(--stage-left) ease-in both
+}
+.stage-flash[data-level="2"]{--accent:#63e6ee}
+.stage-flash[data-level="3"]{--accent:#ffdc37}
+.stage-flash[data-level="4"]{--accent:#ff9662}
+.stage-flash[data-level="5"]{--accent:#e0a7ff}
+.stage-flash:before,.stage-flash:after{
+ content:"";position:absolute;width:130%;height:5%;transform:rotate(-6deg);
+ background:repeating-linear-gradient(-48deg,var(--accent) 0 18px,transparent 18px 27px);opacity:.8;z-index:-1
+}
+.stage-flash:before{top:7%}.stage-flash:after{bottom:7%}
+.stage-lockup{display:grid;justify-items:center;transform:rotate(-5deg);animation:stage-hit .32s cubic-bezier(.12,.68,.38,1.42) both}
+.stage-name{color:var(--ink);background:var(--accent);padding:.03em .46em .09em;font-weight:950;line-height:1.04;
+ font-size:clamp(2.7rem,min(14vw,8svh),6rem);border:3px solid;box-shadow:5px 5px var(--ink)}
+.stage-name b{font:inherit;font-variant-numeric:tabular-nums}
+.stage-difficulty{background:var(--ink);padding:.26em .7em;display:flex;align-items:center;gap:.65em;transform:rotate(5deg);font-size:clamp(1.05rem,2.6svh,1.5rem);font-weight:850}
+.stage-difficulty span{display:flex;gap:3px;transform:skew(10deg)}
+.stage-difficulty i{height:.8em;width:.36em;background:#625f6e}
+.stage-difficulty i.lit{background:var(--accent)}
+@keyframes stage-hit{from{transform:rotate(-13deg) scale(.5);opacity:.3}}
+@keyframes stage-leave{0%,84%{opacity:1}100%{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){
+ .pitch-wrap .stage-flash{animation:stage-leave var(--stage-left) step-end both!important}
+}
+.ball-quiz{min-width:0;max-width:100%}
+.ball-quiz strong{font-family:Arial,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:normal}
+.ball-option bdi{min-width:0;overflow-wrap:anywhere}
+@media(max-width:380px),(max-height:705px){
+ .ball-quiz strong{font-size:1.08rem}
+}

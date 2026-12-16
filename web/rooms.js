@@ -8,9 +8,22 @@ function tabToken(code,value){
   return sessionStorage.getItem('race-'+code)
  }catch{return null}
 }
-const lastDuels=()=>{
+const raceMemory=Math.min(360,Math.floor(activeQuestions.length/2))
+const recentPrompts=()=>{
  const history=load('recent-duels',[])
- return Array.isArray(history)?history.filter(id=>typeof id==='string'&&questionIndex.has(id)).slice(-14):[]
+ return Array.isArray(history)?history.filter(id=>typeof id==='string'&&playable(questionIndex.get(id))).slice(-raceMemory):[]
+}
+function raceHistory(){
+ const recent=recentPrompts()
+ return {recent:recent.slice(-14),raceSeen:packHistory(recent.map(id=>activeQuestions.indexOf(questionIndex.get(id))),activeQuestions.length)}
+}
+function ballHistory(){
+ const list=load('last-ball-v3',[])
+ return Array.isArray(list)?list.filter(n=>Number.isInteger(n)&&n>=0&&n<3000).slice(-1200):[]
+}
+function priorBallCards(){
+ const seen=ballHistory()
+ return {ballSeen:packHistory(seen,3000),lastBall:seen.slice(-12)}
 }
 const mySeat=r=>r.players.find(p=>p.id===r.me)
 const hosting=r=>r.me===r.host
@@ -36,10 +49,10 @@ function roomForm(){
  const tabs='<div class="room-tabs">'+option('יצירת חדר','netTab:0',!c.join)+option('הצטרפות','netTab:1',c.join)+'</div>'
  const codeBox='<label for="room-code">קוד החדר</label><input dir="ltr" id="room-code" inputmode="numeric" autocomplete="off" maxlength="6" enterkeyhint="go" placeholder="000000" value="'+esc(c.code)+'">'
  const modes=c.join?'':'<div class="ball-modes" role="group" aria-label="סוג המשחק">'+option(icon('play')+'מרוץ מילים','netMode:0',!c.ball)+option(lastBallClient.ballArt+'כדור אחרון','netMode:1',c.ball)+'</div>'
- const choices=c.ball?'<div class="ball-rules"><b>הכדור אצלך? בוחרים תשובה אחת.</b> טעות או סוף הזמן מוציאים מהמשחק. בכל סבב הכדור עובר לכולם פעם אחת בסדר אקראי. מתחילים עם 10 שניות ויורדים עד 5. מי שנשאר אחרון מנצח!</div>':'<div class="room-pick"><b>הרכב</b><div>'+option('זוג','netCap:2',c.limit===2)+option('עד 10','netCap:10',c.limit===10&&!c.teams)+option('עד 20','netCap:20',c.limit===20)+option('קבוצות','netCap:4',c.teams)+'</div></div>'+
+ const choices=c.ball?'<div class="ball-rules"><b>הכדור אצלך? בוחרים תשובה אחת.</b> טעות או סוף הזמן מוציאים מהמשחק. בכל שלב הכדור מגיע לכל שחקן פעם אחת, בסדר אקראי. השאלות עולות בקושי עד רמת מומחים והזמן מתקצר מ־10 ל־5 שניות. מי שנשאר אחרון מנצח!</div>':'<div class="room-pick"><b>הרכב</b><div>'+option('זוג','netCap:2',c.limit===2)+option('עד 10','netCap:10',c.limit===10&&!c.teams)+option('עד 20','netCap:20',c.limit===20)+option('קבוצות','netCap:4',c.teams)+'</div></div>'+
  '<div class="room-pick"><b>שאלות</b><div>'+[5,10,20,0].map(n=>option(n||'<span aria-label="בלי הגבלה">∞</span>','netLength:'+n,c.length===n)).join('')+'</div></div>'+
  '<button class="unique-pick" role="switch" aria-checked="'+c.unique+'" data-act="netUnique"><span class="switch-box">'+(c.unique?icon('check'):'')+'</span><span><b>פסילת תשובות זהות</b><small>'+(c.unique?'תשובה זהה שווה אפס לכל מי ששלח אותה.':'כל שחקן מקבל ניקוד גם על תשובה משותפת.')+'</small></span></button>'
- const info=c.join?'קיבלת קוד? מזינים אותו כאן ומצטרפים.':c.ball?'2–10 שחקנים · כדור אחד · מנצח אחד':c.teams?'שתי קבוצות שוות · 4, 6, 8 או 10 שחקנים':c.length?ROUND_SECONDS+' שניות · התשובה הנכונה הראשונה ננעלת':'משחקים עד שהמארח מסיים בין שאלות'
+ const info=c.join?'קיבלת קוד? מזינים אותו כאן ומצטרפים.':c.ball?'2–10 שחקנים · 3,000 שאלות · 5 רמות קושי':c.teams?'שתי קבוצות שוות · 4, 6, 8 או 10 שחקנים':c.length?ROUND_SECONDS+' שניות · התשובה הנכונה הראשונה ננעלת':'משחקים עד שהמארח מסיים בין שאלות'
  show('<section id="net-setup" class="net-box"><h1>משחק עם חברים</h1>'+tabs+modes+'<p class="net-info">'+info+'</p><details class="seat-options"'+(c.expanded?' open':'')+'><summary>בחירת דמות</summary>'+castPicker()+'</details><div class="room-sheet"><label for="room-nick">הכינוי שלך</label><div class="roster single">'+nameSlot()+'</div>'+(c.join?codeBox:choices)+'</div>'+roomNotice()+'<div id="err" class="err" role="alert"></div>'+btn(c.join?'כניסה לחדר':'פתיחת חדר','netGo','play')+'</section>')
  $('.player').id='room-nick';refreshFruit()
  const details=$('.seat-options')
@@ -79,7 +92,7 @@ actions.netGo=async()=>{
  $('#err').textContent='מתחברים…'
  document.querySelectorAll('#net-setup button').forEach(b=>b.disabled=true)
  try{
-  const data=await roomRequest({action:c.join?'join':'create',code,token,name:draftName,tone:draftTone,fruit:draftFruit,look:soloLook,profile:playerKey(),ball:c.ball,length:c.length,limit:c.limit,teams:c.teams,unique:c.unique})
+  const data=await roomRequest({action:c.join?'join':'create',code,token,...(!c.ball?raceHistory():{}),...(c.ball||c.join?priorBallCards():{}),name:draftName,tone:draftTone,fruit:draftFruit,look:soloLook,profile:playerKey(),ball:c.ball,length:c.length,limit:c.limit,teams:c.teams,unique:c.unique})
   soloName=mySeat(data).name;soloTone=mySeat(data).tone;soloFruit=validFruit(mySeat(data).fruit);save('fruit',soloFruit)
   save('player',soloName);save('tone',soloTone)
   connectRoom(data,token)
@@ -132,7 +145,7 @@ async function command(action,extra={}){
  }
  const before=session.state
  try{
-  const data=await roomRequest({action:session.display?'display':action,code:session.code,token:session.token,turn:before.turn,recent:before.duel&&before.phase==='ready'?lastDuels():undefined,...extra})
+  const data=await roomRequest({action:session.display?'display':action,code:session.code,token:session.token,turn:before.turn,...(before.duel&&before.phase==='ready'?raceHistory():{}),...extra})
   if(session!==net)return
   if(action==='leave'){stopRoom();return}
   if(session.offline){flagNotice('החיבור חזר');session.offline=false;session.failures=0}
@@ -161,7 +174,7 @@ function roomQR(r){
  return '<svg aria-label="סריקה להצטרפות לחדר" role="img" viewBox="-4 -4 '+(n+8)+' '+(n+8)+'" shape-rendering="crispEdges"><rect x="-4" y="-4" width="'+(n+8)+'" height="'+(n+8)+'" fill="white"/><path d="'+d+'"/></svg>'
 }
 function showLobby(r){
- const rule=r.ball?'הכדור עובר לכולם בסדר אקראי · טעות או סוף הזמן = הדחה · האחרון מנצח':lengthText(r)+' · '+ROUND_SECONDS+' שניות · תשובה נכונה אחת · '+(r.unique?'כפילויות נפסלות':'כפילויות מותרות')
+ const rule=r.ball?'3,000 שאלות · בכל שלב הקושי עולה עד רמת מומחים · טעות או סוף הזמן מובילים להדחה':lengthText(r)+' · '+ROUND_SECONDS+' שניות · תשובה נכונה אחת · '+(r.unique?'כפילויות נפסלות':'כפילויות מותרות')
  show('<section class="net-box lobby-room">'+tag(r.ball?'כדור אחרון':r.teams?'שתי קבוצות':r.limit===2?'ראש בראש':'מרוץ קבוצתי')+'<h1>'+(r.ball?'מי עולה למגרש?':'מי על קו הזינוק?')+'</h1><div class="pass"><button data-act="netQR" class="pass-qr" aria-label="הגדלת קוד הסריקה">'+roomQR(r)+'</button><div><b>קוד החדר</b><strong dir="ltr">'+r.code+'</strong><div class="pass-links">'+btn('שיתוף','netShare','','link')+btn('העתקת קישור','netCopy','','link')+'</div></div></div><div class="room-info">'+rule+'</div><div id="lineup"></div><div id="lobby-go"></div></section>')
 }
 function updateLobby(r){
@@ -206,13 +219,14 @@ function onlineExit(){
 actions.netLeave=()=>{dialog.close();command('leave')}
 function onlineRaceButtons(){
  const r=net.state
- if(r.duel)return '<p class="auto-next">'+(r.number===r.length?'התוצאות הסופיות':'השאלה הבאה')+' בעוד <b id="next-auto"></b> שניות</p>'
- if(!hosting(r))return teamTotals(r)+'<p class="watch">מחכים למארח</p>'
- const last=(r.length&&r.number>=r.length)||shownPlayers(r).length<2||r.teams&&r.players.some(p=>p.out)
- if(!last&&shownPlayers(r).filter(p=>p.online).length<2)return teamTotals(r)+'<p class="watch">מחכים לחיבור מחדש של שחקן נוסף</p>'+btn('סיום המרוץ','netFinal','trophy')
- return teamTotals(r)+(last?btn('לתוצאות הסופיות','netFinal','trophy'):btn('השאלה הבאה','netNext','play')+(!r.length?'<br>'+btn('סיום והכרזה על מנצח','netFinal','trophy','link'):''))
+ const stop=hosting(r)&&!r.duel&&!r.last&&(!r.length||!r.autoAt)
+ const status=r.autoAt?'<p class="auto-next">'+(r.last?'התוצאות הסופיות':'השאלה הבאה')+' בעוד <b id="next-auto"></b> שניות</p>':'<p class="watch">מחכים לחיבור מחדש של שחקן נוסף</p>'
+ return teamTotals(r)+'<div class="race-review">'+status+(stop?btn('סיום המרוץ','netFinal','','link'):'')+'</div>'
 }
-actions.netNext=()=>command('next')
+function drawReviewTimer(){
+ const timer=$('#next-auto')
+ if(timer&&net?.state.autoAt)timer.textContent=Math.max(0,Math.ceil((net.state.autoAt-Date.now()-offset)/1000))
+}
 actions.netFinal=()=>command('final')
 actions.netAgain=()=>command('again')
 function netGame(r){
@@ -257,9 +271,12 @@ function renderRoom(r,action=''){
  const oldState=net.state
  if(oldState?.turn!==r.turn)net.pick=null
  net.state=r
- if(r.duel&&r.q&&r.q.id!==oldState?.q?.id){
-  const recent=lastDuels()
-  if(!recent.includes(r.q.id))save('recent-duels',[...recent.slice(-13),r.q.id])
+ if(!net.display&&!r.ball&&r.q&&r.q.id!==oldState?.q?.id){
+  const recent=recentPrompts()
+  save('recent-duels',[...recent.filter(id=>id!==r.q.id).slice(1-raceMemory),r.q.id])
+ }
+ if(!net.display&&r.ball&&Number.isInteger(r.q?.card)&&r.q.card!==oldState?.q?.card){
+  save('last-ball-v3',[...ballHistory().filter(i=>i!==r.q.card).slice(-1199),r.q.card])
  }
  if(r.ball&&r.phase!=='lobby')return lastBallClient.renderBall(r,oldState,action)
  const me=mySeat(r)
@@ -303,7 +320,9 @@ function renderRoom(r,action=''){
   const list=people.map(p=>'<div class="seat '+(p.done?'mine':'')+'">'+laneTag(p.fruit,p.tone,p.look)+labelName(p.name)+'<small>'+(p.done?'סיים':p.online?'עונה':'מנותק')+'</small></div>').join('')
   const panel=$('#finished-seats');if(panel.dataset.list!==list){panel.innerHTML=list;panel.dataset.list=list}
  }
- if(!changed&&phase==='results'&&!r.duel&&$('#race-buttons')&&(oldState.host!==r.host||oldState.players.filter(p=>p.online).length!==r.players.filter(p=>p.online).length))$('#race-buttons').innerHTML=onlineRaceButtons()
+ if(!changed&&phase==='results'&&!r.duel&&$('#race-buttons')&&(oldState.host!==r.host||oldState.autoAt!==r.autoAt)){
+  $('#race-buttons').innerHTML=onlineRaceButtons();drawReviewTimer()
+ }
  if(oldState&&oldState.host!==r.host&&hosting(r))flagNotice('ניהול החדר עבר אליך')
 }
 function onlineAnswer(word){
@@ -399,7 +418,7 @@ async function pollMatch(ticket){
   if(answer.cancelled){stopSearch(ticket);return actions.seek()}
   if(answer.code){
    $('#seeking h1').textContent='מצאנו יריב! מתחברים…'
-   const state=await roomRequest({action:'sync',token,code:answer.code,recent:lastDuels()})
+   const state=await roomRequest({action:'sync',token,code:answer.code,...raceHistory()})
    if(searching!==ticket)return
    stopSearch(ticket)
    return connectRoom(state,token)

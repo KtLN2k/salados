@@ -5,6 +5,15 @@ const reply=(data,status=200)=>Response.json(data,{status,headers:{'cache-contro
 const problem=(error,status=400)=>reply({error},status)
 const alive=r=>r.players.filter(p=>!p.out)
 const numericCode=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000)
+function noteRaceHistory(r,b){
+ const recent=Array.isArray(b.recent)?b.recent.slice(-14).filter(id=>typeof id==='string'&&playable(questionIndex.get(id))):[]
+ const seen=readHistory(b.raceSeen,activeQuestions.length)
+ // Ignore overfull masks so a player cannot choose the room's opening card.
+ if(seen.length<=Math.floor(activeQuestions.length/2)){
+  r.raceSeen=packHistory([...readHistory(r.raceSeen,activeQuestions.length),...seen],activeQuestions.length)
+ }
+ if(recent.length)r.avoid=[...new Set([...(r.avoid||[]),...recent])]
+}
 function addPlayer(r,b,now,style={}){
  const name=r.kids?Ziko.runners[b.fruit]+' '+(r.seq+1):cleanName(b.name)
  if(!nameKey(name)||!/[\p{Letter}\p{Number}]/u.test(name))return 'צריך כינוי עם אות או מספר'
@@ -16,6 +25,8 @@ function addPlayer(r,b,now,style={}){
  const id=++r.seq
  r.players.push({token:b.token,id,name,tone,fruit:r.kids?validFruit(b.fruit):validFruit(style.fruit),look:style.look||0,player:style.player||null,total:0,answers:[],last:now,done:false})
  if(!r.host)r.host=id
+ if(r.ball)noteBallHistory(r,b)
+ else if(!r.kids)noteRaceHistory(r,b)
 }
 async function next(r,now,db){
  if(r.kids){
@@ -27,20 +38,32 @@ async function next(r,now,db){
   for(const p of r.players){p.done=!!p.out;p.answers=[];p.misses=0;delete p.result}
   return
  }
- if(![4,5].includes(r.bankVersion)||(!r.number&&r.bankVersion!==5)){
-  r.bankVersion=5
-  r.recent=r.q?[r.q.id]:[]
-  r.deck=activeQuestions.filter(t=>t.id!==r.q?.id&&!(r.duel&&r.avoid?.includes(t.id))).map(t=>t.id)
+ if(r.bankVersion!==6){
+  // Keep the unplayed part of a running room's deck, including rematches.
+  // A question already on screen is still resolved by its original ID.
+  if([4,5].includes(r.bankVersion)){
+   r.deck=r.deck.filter(id=>playable(questionIndex.get(id)))
+  }else{
+   r.deck=activeQuestions.filter(t=>t.id!==r.q?.id).map(t=>t.id)
+  }
+  r.bankVersion=6
+ }
+ if(r.avoid){
+  const fresh=r.deck.filter(id=>!r.avoid.includes(id))
+  if(fresh.length)r.deck=fresh
   delete r.avoid
  }
  if(!r.deck.length)r.deck=activeQuestions.map(t=>t.id)
- const t=choosePrompt(r.deck.map(id=>questionIndex.get(id)),r.recent,!r.number)
+ const pool=r.deck.map(id=>questionIndex.get(id))
+ const seen=new Set(readHistory(r.raceSeen,activeQuestions.length).map(i=>activeQuestions[i]))
+ const fresh=pool.filter(t=>!seen.has(t))
+ const t=choosePrompt(fresh.length>=Math.min(12,pool.length)?fresh:pool,r.recent,!r.number)
  r.deck.splice(r.deck.indexOf(t.id),1)
  r.recent=[...r.recent.slice(-7),t.id]
  r.number++;r.phase='play';r.turn=crypto.randomUUID()
  r.q={id:t.id,mode:t.type==='T'?(rand(2)?'new':'old'):t.type==='H'?'history':'rare'}
  r.q.adjust=await calibrate(db,t)
- r.start=Date.now()+4000;r.end=r.start+ROUND_MS
+ r.start=Date.now()+(r.number===1?4000:0);r.end=r.start+ROUND_MS
  for(const p of r.players){p.done=!!p.out;p.answers=[];delete p.result}
 }
 function settle(r,now){
@@ -81,6 +104,13 @@ function maintain(r,now){
  }
  return changed
 }
+function reviewState(r,now){
+ if(r.kids||r.ball||r.phase!=='results')return {}
+ const field=alive(r)
+ const last=!!(r.length&&r.number>=r.length||field.length<2||r.teams&&field.length!==r.players.length)
+ const paused=!r.duel&&!last&&field.filter(p=>now-p.last<STALE).length<2
+ return {last,autoAt:paused?undefined:r.revealed+REVIEW}
+}
 function snapshot(r,p,rev,now,note){
  const questionOpen=r.phase!=='lobby'&&(r.phase!=='play'||now>=r.start)
  const revealed=['results','final'].includes(r.phase)
@@ -90,7 +120,7 @@ function snapshot(r,p,rev,now,note){
   const {id,gap,answer,valid,why,group,...prompt}=q
   q={...prompt,multiple:!!valid}
  }
- return {code:r.code,rev,now,duel:r.duel,reason:r.reason,ranked:r.ranked,replay:r.replay,scoreDay:r.phase==='final'?r.scored:undefined,autoAt:r.duel&&r.phase==='results'?r.revealed+REVIEW:undefined,ball:r.ball&&publicBall(r.ball),kids:r.kids,teams:!!r.teams,displayKey:r.host===p.id?r.displayKey:undefined,me:p.id,host:r.host,limit:r.limit,length:r.length,phase:r.phase,unique:r.unique,
+ return {code:r.code,rev,now,duel:r.duel,reason:r.reason,ranked:r.ranked,replay:r.replay,scoreDay:r.phase==='final'?r.scored:undefined,...reviewState(r,now),ball:r.ball&&publicBall(r.ball),kids:r.kids,teams:!!r.teams,displayKey:r.host===p.id?r.displayKey:undefined,me:p.id,host:r.host,limit:r.limit,length:r.length,phase:r.phase,unique:r.unique,
   number:r.number,turn:r.turn,start:r.start,end:r.end,q,note,revealed:revealed?r.revealed:undefined,
   myStreak:r.kids?p.streak||0:undefined,myMisses:r.kids?p.misses||0:undefined,
   myXP:revealed?p.xp||0:undefined,mine:p.answers.length?[{locked:true}]:[],players:r.players.map(x=>({id:x.id,team:x.team,name:x.name,tone:x.tone,fruit:validFruit(x.fruit),look:x.look||0,total:x.total,
@@ -162,6 +192,16 @@ async function rooms(req,db,kids=false){
   const expired=r.duel?await progressDuel(r,me,now,db,b):maintain(r,now)
   if(r.duel&&(r.phase!=='final'||['open','waiting'].includes(r.replay?.state))&&(now-me.last>4000||act!=='sync')){me.last=Math.max(now,me.last);dirty=true}
   if(expired)dirty=true
+  // Any connected player can advance the room on a poll. The revision
+  // comparison below guarantees a single new turn across concurrent polls.
+  if(act==='sync'&&!r.duel&&r.phase==='results'&&!r.samples){
+   const {last,autoAt}=reviewState(r,now)
+   if(autoAt&&now>=autoAt){
+    if(last){r.phase='final';r.turn=crypto.randomUUID()}
+    else await next(r,now,db)
+    dirty=true
+   }
+  }
   if(r.samples&&['next','final'].includes(act))return problem('המתינו לתוצאות',409)
   if(!['join','sync','leave'].includes(act)&&b.turn!==r.turn)return problem('הסיבוב התחלף',409)
   if(['start','next','final','again'].includes(act)&&me.id!==r.host)return problem('רק המארח יכול לבצע את הפעולה',403)
@@ -225,8 +265,8 @@ async function rooms(req,db,kids=false){
     if(!r.ball&&r.phase==='play'&&alive(r).length<2){r.end=now;settle(r,now)}
    }
   }else if(act==='next'){
-   if(r.phase==='results'&&alive(r).length>=2&&alive(r).filter(p=>now-p.last<STALE).length<2)return problem('מחכים לעוד שחקן מחובר')
-   if(r.phase!=='results'||(r.length&&r.number>=r.length)||alive(r).filter(p=>now-p.last<STALE).length<2||r.teams&&alive(r).length!==r.players.length)return problem('אי אפשר להמשיך לסיבוב נוסף',409)
+   if(!r.kids)return problem('המרוץ ממשיך אוטומטית',409)
+   if(r.phase!=='results'||r.number>=r.length||alive(r).filter(p=>now-p.last<STALE).length<2)return problem('אי אפשר להמשיך לסיבוב נוסף',409)
    await next(r,now,db)
   }else if(act==='final'){
    if(r.phase!=='results')return problem('אפשר לסיים בין שאלות',409)

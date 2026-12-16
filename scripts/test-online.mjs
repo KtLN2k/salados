@@ -57,6 +57,8 @@ for(let n=1;n<=7;n++){
  r=await request(5,'answer',r,{word})
  assert.equal(r.phase,'results')
  assert(r.players[0].total===r.players[1].total&&r.players[0].result.score>0)
+ assert.equal(r.autoAt,r.revealed+5000)
+ assert.equal(r.last,n===7)
  time=r.autoAt-1
  assert.equal((await request(4,'sync',r)).phase,'results')
  time+=10
@@ -110,11 +112,16 @@ const word=questions.get(r.q.id).rows[4][0]
 await Promise.all(crowd.map(i=>request(i,'answer',r,{word})))
 const results=await Promise.all(crowd.map(i=>request(i,'sync',r)))
 assert.equal(new Set(results.map(s=>s.revealed)).size,1)
-time+=7000
+time=results[0].autoAt-1
 const resumed=await request(27,'sync',r)
 assert.equal(resumed.me,results[17].me)
 assert.deepEqual(resumed.players,results[17].players)
 assert.equal(resumed.revealed,results[17].revealed)
+time+=1
+const continued=await Promise.all(crowd.map(i=>request(i,'sync',r)))
+assert.equal(new Set(continued.map(s=>s.turn)).size,1)
+assert(continued.every(s=>s.number===2&&s.q&&s.start===time&&s.players.every(p=>!p.done&&!p.result)))
+assert.deepEqual(continued[0].players.map(p=>p.total),resumed.players.map(p=>p.total))
 for(const s of results){
  assert.equal(s.phase,'results')
  assert(s.players.every(p=>p.total>0&&p.total===s.players[0].total))

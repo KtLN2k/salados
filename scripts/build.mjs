@@ -1,3 +1,4 @@
+import cards from '../tools/ball.js'
 import {readFileSync as read,writeFileSync as write,mkdirSync,readdirSync,rmSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 execFileSync(process.execPath,['tools/build.cjs'])
@@ -26,7 +27,7 @@ for(const file of readdirSync('web')){
  assets['/'+file]=[type,body.toString('base64')]
 }
 mkdirSync('dist/server',{recursive:true})
-const source=['web/bank.js','web/players.js','web/ziko-data.js','web/ziko-engine.js','worker/learning.js','tools/ball.js','worker/ball.js','worker/board.js','worker/duel.js','worker/index.js'].map(f=>read(f,'utf8')).join('\n;\n')
+const source=['web/bank.js','web/players.js','web/ziko-data.js','web/ziko-engine.js','worker/learning.js','tools/ball.js','worker/ball.js','worker/board.js','worker/duel.js','worker/index.js'].map(f=>f==='tools/ball.js'?'const ballCards='+JSON.stringify(cards):read(f,'utf8')).join('\n;\n')
 write('dist/server/index.js','const files='+JSON.stringify(assets)+';\n'+source)
 write(publicDir+'/_headers',`/*
   X-Content-Type-Options: nosniff

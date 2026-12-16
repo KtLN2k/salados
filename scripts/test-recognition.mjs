@@ -54,6 +54,12 @@ const same=[
  ['q193201ec06e6','אורז מוקפץ','אורז מטוגן','fried rice'],
  ['recipe','מיליליטר','מ״ל','ml'],
  ['pancakeDough','אבקת אפייה','אבקת אפיה','baking powder'],
+ ['q040c86d88fee','יריות מגוף ראשון','משחק יריות מגוף ראשון','FPS'],
+ ['q400fc1f2502c','קצב פריימים','פריימים לשנייה','frame rate','FPS'],
+ ['q33820389c056','מדע בדיוני','מד"ב','sci fi'],
+ ['q2f6bc6dd1870','מפתח תוכנה','מפתחת תוכנה','Software Developer'],
+ ['qa31063bc7144','גזר','גזרים','carrots'],
+ ['qdaef9e5d6c2b','תה נענע','תה עם נענע'],
  ['q0bfac6debe67','פדל','דוושות','pedal'],
  ['q0bfac6debe67','גלגל','גלגלים','Wheel'],
  ['q0bfac6debe67','ברקס','בלמים','brake'],
@@ -135,6 +141,10 @@ const invalid={
  bakeTools:['אפייה','טיגון','סוכר','עוגה'],
  pancakeDough:['אפייה','טיגון','מחבת'],
  qbbceb40c36c8:['טיגון','אפייה','מחבת'],
+ q040c86d88fee:['גזר','עכבר','מסך'],
+ q400fc1f2502c:['מלפפון','קפה'],
+ qa31063bc7144:['מקלדת','צלחת'],
+ qdaef9e5d6c2b:['קפה','אספרסו','קולה'],
  q0bfac6debe67:['רכב','כביש','נהג','פדלים וגלגל'],
  q1bb7fe8ae881:['פופקורן','ספה'],
  q8cae98a49d0a:['כדורגל','שחייה'],
@@ -160,7 +170,7 @@ for(const [id,raw,want] of [['marketfruit','תפחו','תפוח'],['marketfruit'
  assert.equal(answer(id,match.word).key,match.key)
 }
 for(const [id,raw] of [['marketfruit','תפוצ'],['marketfruit','לא אננס'],['marketfruit','tbbx+'],['marketfruit','אננס או בננה'],['coffee','בריסטה'],['skin','שמן מנוע'],['chef','טג'],['marketfruit','12345']])assert.equal(ctx.correctionFor(find(id),raw),null,raw)
-assert.equal(ctx.correctionFor(all.find(t=>t.lex),'תפחו'),null)
+assert.equal(ctx.correctionFor([...ctx.questionIndex.values()].find(t=>t.lex),'תפחו'),null)
 assert.equal(answer('meals','לחם').rank,0)
 assert.equal(answer('meals','טוסט').rank,0)
 assert(answer('meals','מפרום').rank>answer('meals','לחם').rank)
@@ -187,7 +197,13 @@ assert.equal(ctx.discovered.length,1)
 ctx.learnRevealed(topic,revealed)
 ctx.learnRevealed(topic,revealed)
 assert.equal(open().discovered.length,2)
-const lexical=all.filter(t=>t.lex)
+assert(!all.some(t=>t.lex||t.id==='aleph'||/באות |עם האות | אותיות|לפי הכתיב/.test(t.prompt)))
+for(const [retained,imported] of [['q400fc1f2502c','q484572242250'],['qa662854fa6f2','q010c3b957455'],['q1f0b7a437042','q3dc1a896d7b0']]){
+ assert(all.includes(find(retained))&&!all.includes(find(imported)))
+ for(const word of find(imported).rows.flat())assert(answer(retained,word),word)
+}
+// Old games still have to validate their frozen question IDs.
+const lexical=[...ctx.questionIndex.values()].filter(t=>t.lex)
 assert.equal(lexical.length,175)
 const four=lexical.find(t=>t.sourceId==='meals'&&t.lex[0]==='length'&&t.lex[1]===4)
 assert(answer(four.id,'טוסט'))
@@ -200,5 +216,8 @@ for(const t of lexical)for(const e of t.entries){
 for(let i=0;i<80;i++)assert(!ctx.choosePrompt(all,[],true).broad)
 const deploymentDay=Date.UTC(2026,11,15)/86400000
 assert.equal(ctx.dailyDeck(deploymentDay).map(t=>t.id).join(','),'meals,trades,lex573d5c4bbe9c,capitalsasia,qbe1b0f52b6f8,clocks,link7e423ba160b0')
-for(let d=1;d<=366;d++)assert(!ctx.dailyDeck(deploymentDay+d)[0].broad)
+for(let d=1;d<=366;d++){
+ const deck=ctx.dailyDeck(deploymentDay+d)
+ assert(!deck[0].broad&&!deck.some(t=>t.lex||t.id==='aleph'))
+}
 console.log('Recognition:',same.length,'equivalence groups,',Object.values(invalid).flat().length,'exclusions, letter scopes, verified replay, tier bounds and daily continuity passed')

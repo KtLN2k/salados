@@ -10,7 +10,7 @@
  })
  const r={me:2,host:2,phase:'results',number:5,length:10,turn:'demo',players,start:Date.now()-23000,end:Date.now(),revealed:Date.now()+500,now:Date.now(),q:{id:question.id,mode:'rare'}}
  scheduleSync=()=>{}
- actions.netNext=()=>location.reload()
+
  // Dev-only frozen pose for side-by-side checks at a known race instant.
  if(opts.has('pose')){
   const t=Math.min(1,Math.max(0,Number(opts.get('pose'))||0))
@@ -20,6 +20,16 @@
   Date.now=()=>time
   performance.now=()=>realNow
   window.requestAnimationFrame=()=>0
+ }
+ r.autoAt=r.revealed+5000
+ if(opts.has('entry')){
+  r.phase='play';r.end=Date.now()+25000;r.start=r.end-25000
+  r.q={id:activeQuestions.filter(t=>t.type==='R').sort((a,b)=>b.prompt.length-a.prompt.length)[0].id,mode:'rare'}
+ }
+ if(opts.has('prize')){
+  r.revealed=Date.now()-2900;r.autoAt=r.revealed+5000
+  const k=Number(opts.get('prize'))
+  Object.assign(players[1].result,{rank:k,score:136+k*100,word:question.rows[k][0]})
  }
  net={state:r}
  renderRoom(r)
