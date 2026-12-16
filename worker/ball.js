@@ -8,11 +8,19 @@ const contenders=r=>alive(r).filter(p=>!p.knocked)
 // A hard per-room cycle survives replays. Browser history is a soft preference
 // so overlapping histories never make the game stall or expose private queues.
 const ballLevels=Array.from({length:5},()=>[])
-ballCards.forEach((q,i)=>ballLevels[q.level-1].push(i))
+// Clock, calendar and arithmetic packs have many independent families.
+// Space them like a single kind of task even when their titles differ.
+const ballStyles=ballCards.map(({family,level},i)=>{
+ ballLevels[level-1].push(i)
+ if(/^(ticks-|days-|scene-clock-)/.test(family))return 'calendar'
+ if(family.startsWith('scene-story-'))return 'story'
+ if(/^(compass-|distance-)/.test(family))return 'map'
+ return family.split('-')[0]
+})
 function noteBallHistory(r,b){
  // Original v3 clients pack six flags per character for 3000 positions.
- const seen=readHistory(b.ballSeen,b.ballSeen?.length===500?3000:ballCards.length)
- if(seen.length&&seen.length<=1200){
+ const seen=readHistory(b.ballSeen,b.ballSeen?.length===500?3000:b.ballSeen?.length===584?3500:ballCards.length)
+ if(seen.length&&seen.length<=2800){
   const avoid=r.ballAvoid??=[]
   for(const i of seen)avoid[i>>>5]|=1<<(i&31)
  }
@@ -32,6 +40,7 @@ function drawBallCard(r){
  const recent=r.recent.map(i=>ballCards[i])
  const families=new Set(recent.map(c=>c.family)),topics=new Set(recent.slice(-3).map(c=>c.topic))
  const answers=new Set(recent.slice(-5).map(c=>c.answers[0]))
+ const lastStyles=new Set(r.recent.slice(-2).map(i=>ballStyles[i]))
  const latest=new Set(r.ballLast)
  if(r.recent.length<12)for(const i of latest)families.add(ballCards[i].family)
  // Keep everyone in a rotation at the same level while stock lasts. Prefer
@@ -48,6 +57,7 @@ function drawBallCard(r){
     +(r.ballAvoid?.[i>>>5]&flag?128:0)+(c.family===recent.at(-1)?.family?64:0)
     +(c.topic===r.q?.topic?32:0)+(families.has(c.family)?16:0)
     +(topics.has(c.topic)?8:0)+(answers.has(c.answers[0])?4:0)
+    +(lastStyles.has(ballStyles[i])?2:0)
    if(cost>best)continue
    if(cost<best){best=cost;pool.length=0}
    pool.push(i)

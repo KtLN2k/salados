@@ -49,4 +49,13 @@ for(const block of situations.trim().split(/^\[/m).slice(1)){
   take({topic,family:'scene-'+theme,level:1+Math.floor(i/5),prompt,answers})
  })
 }
+// Preserve the first 3500 positional IDs. Each challenge is a fixed four-part
+// puzzle (prompt, correct answer and two distractors). Shuffle only at deal.
+for(const volume of ['challenges1','challenges2']){
+ const rows=readFileSync(new URL('ball/'+volume+'.txt',import.meta.url),'utf8')
+ for(const line of rows.trim().split('\n')){
+  const [stage,topic,family,prompt,...answers]=line.split('|')
+  take({topic,family,level:Number(stage),prompt,answers})
+ }
+}
 export default result

@@ -277,5 +277,22 @@ time=r.autoAt
 r=await request(1,'sync',r)
 assert.equal(r.q.id,'sea')
 assert.equal(roomBody().legacyRace,true)
-assert.equal(roomBody().bankVersion,7)
+assert.equal(roomBody().bankVersion,8)
 console.log('Running v6 round keeps the remaining deck and skips the retired prompt')
+
+// A tab from the 1,200-prompt release can only validate its original bank.
+const v7=roomBody()
+v7.bankVersion=7
+delete v7.editionRace
+delete v7.legacyRace
+v7.deck=['sf233f1e35201','marketfruit']
+DB.prepare('UPDATE rooms SET body=? WHERE code=?').bind(JSON.stringify(v7),r.code).run()
+time=r.end
+await request(0,'sync',r)
+r=await request(1,'sync',r)
+time=r.autoAt
+r=await request(1,'sync',r)
+assert.equal(r.q.id,'marketfruit')
+assert.equal(roomBody().editionRace,true)
+assert.equal(roomBody().bankVersion,8)
+console.log('Running v7 race preserves the unplayed, supported queue')

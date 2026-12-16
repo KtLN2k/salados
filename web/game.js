@@ -243,7 +243,7 @@ if(!openSettingsRoute()){
  if(!new URLSearchParams(location.search).has('room')&&location.hash!=='#leaders')launchSalados()
 }
 actions.dictionary=()=>{
- const total=new Set(activeQuestions.flatMap(t=>t.entries.map(e=>e.key))).size
+ const total=answerCount
  modal('מאגר התשובות','<div class="lookup"><p>'+total.toLocaleString('en-US')+' תשובות שונות · '+activeQuestions.length.toLocaleString('en-US')+' שאלות פתוחות</p><input id="lookup" type="search" maxlength="50" aria-label="חיפוש תשובה" autocomplete="off" placeholder="למשל אננס או שמן גזר"><select id="scope" aria-label="בחירת נושא"><option value="">כל הנושאים</option>'+activeQuestions.slice().sort((a,b)=>a.prompt.localeCompare(b.prompt,'he')).map(t=>'<option value="'+t.id+'">'+t.prompt+'</option>').join('')+'</select><div class="findings" aria-live="polite"></div><p class="note"></p></div>'+btn('סגירה','close','check'))
  const input=$('#lookup'),scope=$('#scope'),out=$('.findings')
  let limit=20

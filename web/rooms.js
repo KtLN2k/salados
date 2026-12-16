@@ -8,7 +8,7 @@ function tabToken(code,value){
   return sessionStorage.getItem('race-'+code)
  }catch{return null}
 }
-const raceMemory=Math.min(360,Math.floor(activeQuestions.length/2))
+const raceMemory=Math.min(1200,Math.floor(activeQuestions.length/2))
 const recentPrompts=()=>{
  const history=load('recent-duels',[])
  return Array.isArray(history)?history.map(id=>questionIndex.get(id)?.redirect||id).filter(id=>typeof id==='string'&&playable(questionIndex.get(id))).slice(-raceMemory):[]
@@ -17,11 +17,11 @@ function raceHistory(){
  const recent=recentPrompts()
  return {recent:recent.slice(-14),raceSeen:packHistory(recent.map(id=>activeQuestions.indexOf(questionIndex.get(id))),activeQuestions.length)}
 }
-const ballCardCount=3500
+const ballCardCount=7000
 const ballSizeText=ballCardCount.toLocaleString('en-US')+' שאלות'
 function ballHistory(){
  const list=load('last-ball-v3',[])
- return Array.isArray(list)?list.filter(n=>Number.isInteger(n)&&n>=0&&n<ballCardCount).slice(-1200):[]
+ return Array.isArray(list)?list.filter(n=>Number.isInteger(n)&&n>=0&&n<ballCardCount).slice(-2800):[]
 }
 function priorBallCards(){
  const seen=ballHistory()
@@ -278,7 +278,7 @@ function renderRoom(r,action=''){
   save('recent-duels',[...recent.filter(id=>id!==r.q.id).slice(1-raceMemory),r.q.id])
  }
  if(!net.display&&r.ball&&Number.isInteger(r.q?.card)&&r.q.card!==oldState?.q?.card){
-  save('last-ball-v3',[...ballHistory().filter(i=>i!==r.q.card).slice(-1199),r.q.card])
+  save('last-ball-v3',[...ballHistory().filter(i=>i!==r.q.card).slice(-2799),r.q.card])
  }
  if(r.ball&&r.phase!=='lobby')return lastBallClient.renderBall(r,oldState,action)
  const me=mySeat(r)

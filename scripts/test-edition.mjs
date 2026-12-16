@@ -7,13 +7,27 @@ import cards from '../tools/ball.js'
 const source=f=>readFileSync(f,'utf8')
 const api=source('worker/index.js').split('function addPlayer')[0]
 const ctx=runInNewContext([source('web/bank.js'),source('web/players.js'),source('worker/ball.js'),api,
- '({activeQuestions,questionIndex,priorQuestions,legacyIDs,readRaceHistory,packHistory,noteRaceHistory,drawBallCard,resolve,evaluateAnswer,racePoints,tally})'
+ '({activeQuestions,answerCount,questionIndex,priorQuestions,legacyIDs,readRaceHistory,packHistory,noteRaceHistory,noteBallHistory,drawBallCard,resolve,evaluateAnswer,racePoints,tally})'
 ].join('\n;\n'),{ballCards:cards})
 const {activeQuestions:all,questionIndex:byId}=ctx
 const hash=s=>createHash('sha256').update(s).digest('hex')
 assert.equal(hash(ctx.priorQuestions.map(t=>t.id).join(',')),'4c68491f5aaed3a815c800981a21dcea8658eed64df2db62f1161a3718e89567')
 assert.equal(hash(JSON.stringify(cards.slice(0,3000))),'301ccf768d7496927e03777f941d339262a407247d0bb5b21618d290b8bb2753')
-assert.equal(all.length,1200)
+assert.equal(hash(all.slice(0,1200).map(t=>t.id).join(',')),'d136278dcb99a1cc3c96fc9435ecaa070e9d874a5af0a3296ee5104b603aefe7')
+assert.equal(hash(JSON.stringify(cards.slice(0,3500))),'31cb9f619427bcf8ae969783f735323121dea9d0b4eb4cf91b61e6fe6ea44a9c')
+assert(all.length>=3000)
+const latest=[0,1199,1200,all.length-1]
+assert.deepEqual(Array.from(ctx.readRaceHistory(ctx.packHistory(latest,all.length))),latest)
+for(const n of [3000,3500,7000]){
+ const room={},seen=[0,32,n-1]
+ ctx.noteBallHistory(room,{ballSeen:ctx.packHistory(seen,n)})
+ for(const i of seen)assert(room.ballAvoid[i>>>5]&(1<<(i&31)))
+ assert.equal(room.ballAvoid[0],1)
+}
+const v7={}
+ctx.noteRaceHistory(v7,{raceSeen:ctx.packHistory([0,1050,1199],1200)})
+assert.equal(v7.editionRace,true)
+assert.deepEqual(Array.from(ctx.readRaceHistory(v7.raceSeen)),[0,1050,1199])
 assert.equal(new Set(all.map(t=>t.main)).size,all.length)
 assert.equal(ctx.legacyIDs.size,1094)
 const oldMask=ctx.packHistory([0,1020,1094],1095)
@@ -39,11 +53,22 @@ for(const line of lines){
 assert(ctx.priorQuestions.every(q=>ids.has(q.id)))
 const direct=all.flatMap(t=>t.entries)
 const tiers=Array.from({length:6},(_,i)=>direct.filter(e=>e.i===i).length)
-assert(direct.length>=45000&&new Set(direct.map(e=>e.key)).size>=19000)
+assert(direct.length>=90694&&new Set(direct.map(e=>e.key)).size>=38256)
 assert(tiers[5]<direct.length*.07&&tiers[4]+tiers[5]<direct.length*.17)
+assert.equal(ctx.answerCount,new Set(direct.map(e=>e.key)).size)
+const accepted=new Set(all.flatMap(t=>Array.from(t.map.keys())))
+assert(accepted.size>=55412&&all.reduce((n,t)=>n+t.map.size,0)>=171698)
+console.log('Distinct concepts',new Set(direct.map(e=>e.key)).size,'mappings',direct.length,'distinct keys',accepted.size)
 for(const t of all){
+ for(const other of t.near||[]){
+  assert.notEqual(other,t.id)
+  assert(byId.get(other)?.near.includes(t.id))
+ }
  assert(t.rows.every(row=>row.length>=2))
- if(!t.prefix)continue
+ if(!t.prefix){
+  for(const entry of t.entries)for(const form of entry.forms)assert.equal(ctx.resolve(t,form,false),entry,t.id+' '+form)
+  continue
+ }
  for(const e of t.entries)for(const word of e.forms){
   const full=t.prefix.startsWith('-')?word+' '+t.prefix.slice(1):t.prefix+' '+word
   assert.equal(ctx.resolve(t,full,false)?.key,e.key,full)
@@ -51,6 +76,15 @@ for(const t of all){
 }
 const score=(id,w)=>ctx.evaluateAnswer(byId.get(id),w,16500,false,false)
 for(const [id,base,...alternates] of [
+ ['sfafa35c98c5c','להטעין טלפון','טלפון','פלאפון','אני מטעין את הטלפון'],
+ ['sc8845eab550e','תור לרופא שיניים','רופא שיניים'],
+ ['sa93611a61fb2','מעצב','מעצבת','מעצבות','designer'],
+ ['sf233f1e35201','שלולית','בשלולית','שלוליות'],
+ ['sf233f1e35201','מראה','ראי','mirror'],
+ ['seb12d2f2d73e','סופר','סופרת','סופרים','author'],
+ ['s72548a53269a','סופר','מרכול','supermarket'],
+ ['s49f75f4fc4be','שחמט','משחקת בשחמט','בשחמט'],
+ ['s076915a005fe','אוטובוס','אוטובוסים','bus','ראיתי שם אוטובוס'],
  ['meals','כריך שוקולד','לחמנייה עם שוקולד','פרוסת לחם עם שוקולד','לחם עם ממרח שוקולד'],
  ['meals','כריך טונה','סנדוויץ׳ טונה','סנדוויץ׳ עם טונה','בגט עם טונה'],
  ['meals','פסטה ברוטב עגבניות','מקרוני ברוטב עגבניות','פסטה עם רוטב עגבניות'],
@@ -96,6 +130,11 @@ assert.notEqual(score('animals','כלבים').key,score('animals','כלבי ים
 assert(score('marketfruit','תפוח').rank<score('marketfruit','יוזו').rank)
 assert(score('coffee','קפה').rank<score('coffee','תה אולונג').rank)
 for(const [id,...invalid] of [
+ ['seb12d2f2d73e','מרכול','סופרמרקט','supermarket'],
+ ['s72548a53269a','author','סופרת','writer'],
+ ['sf233f1e35201','כף צמיג','כפית סוכר','שוקולד','מראה או כפית'],
+ ['sc8845eab550e','רופא שיניים או מסיבה','רופא שיניים וכיסא'],
+ ['s49f75f4fc4be','אני לא משחק בשחמט','שחמט ומזלג'],
  ['meals','לחמנייה עם שוקולד או סלט','לחם עם ברגים','כריך טונה וארון','לחם עם שוקולד וברגים'],
  ['trades','תלמיד'],['cities','vulture'],['q9403dcbb512c','melon','מלונים'],['q3dafe907acd1','book'],
  ['q1e5420fa4ae6','onion'],['q14de5da3a243','תביא לי חשבון או קינוח בבקשה'],

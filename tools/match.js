@@ -25,21 +25,32 @@ function satisfiesLetters(t,s){
  const w=plain(s).replace(/[^א-ת]/g,'')
  return kind==='length'?w.length===x:kind==='start'?w.startsWith(x):kind==='end'?w.endsWith(x):w.replace(/[ךםןףץ]/g,c=>'כמנפצ'['ךםןףץ'.indexOf(c)]).includes(x)
 }
-const lexicon=new Set()
-for(const topic of catalog){
- topic.map=new Map()
- topic.entries=[]
+// Keep all known forms available for cross-topic typo rejection from the
+// first answer. Expand the lookup maps only for topics actually played.
+// Enumerable getters preserve the room's per-round {...topic,adjust} copy.
+const lexicon=new Set(knownForms.split(' '))
+function answerIndex(topic){
+ if(topic.indexed)return topic.indexed
+ const map=new Map(),entries=[]
  topic.rows.forEach((row,i)=>row.forEach(word=>{
   const key=normalize(word),forms=topic.spellings?[word,...(topic.spellings[word]||[])]:[word,...(aliases[word]||'').split(',').filter(Boolean)]
   const entry={word,i,key,forms}
-  topic.entries.push(entry)
+  entries.push(entry)
   for(const form of forms){
-   const n=normalize(form)
-   if(topic.map.has(n)&&topic.map.get(n)!==entry)throw Error('Ambiguous: '+topic.id+' '+form)
-   topic.map.set(n,entry);lexicon.add(n)
+   const n=form===word?key:normalize(form)
+   if(map.has(n)&&map.get(n)!==entry)throw Error('Ambiguous: '+topic.id+' '+form)
+   map.set(n,entry)
   }
  }))
+ const indexed={map,entries}
+ Object.defineProperty(topic,'indexed',{value:indexed})
+ return indexed
 }
+const answerProperties={
+ map:{enumerable:true,get(){return answerIndex(this).map}},
+ entries:{enumerable:true,get(){return answerIndex(this).entries}}
+}
+for(const topic of catalog)Object.defineProperties(topic,answerProperties)
 const starters={
  market:/^(?:(?:אני |אנחנו )?(?:קניתי בשוק|קניתי|קנינו|נקנה|אקנה|קונים|לקנות|אפשר לקנות|מוכרים בשוק|מוכרים|יש בשוק) )?(?:את )?(?:(?:חצי |שני )?(?:קילו|קילוגרם|קילוגרמים|שקית|סלסלה|ארגז|חבילה|צרור|בקבוק) (?:של )?)?/,
  beach:/^(?:אני |אנחנו )?(?:לוקח|לוקחת|לוקחים|אקח|לקחתי|לקחנו|לקחת|מביא|מביאה|מביאים|הבאתי|הבאנו|אביא|אורז|ארזתי|שמים בתיק) (?:איתי |איתנו )?(?:לים |לחוף |לקמפינג |לטיול )?(?:את )?/
@@ -68,7 +79,20 @@ function formsFor(s,topic){
    variants.add(p.replace(/^(?:אני|אנחנו|אפשר|אוהב|אוהבת|כדאי|אני אוהב|אני אוהבת) /,''))
   // Only allow the preposition requested by this question. The rest of
   // the phrase still has to match a complete answer in this topic.
-  if(/^(?:איפה |באיזה |באיזו |במה )/.test(topic.main))
+  if(/^(?:לאן |ליד מי |למי )/.test(topic.main)||topic.family==='finish-line'&&topic.main.endsWith(' ל…״'))
+   variants.add(p.replace(/^ל(?=[א-ת]{2})/,''))
+  if(topic.family==='finish-line'){
+   const before=plain(topic.main.split('…')[0])
+   if(before&&p.startsWith(before+' '))variants.add(p.slice(before.length+1))
+   if(before.endsWith(' ב'))variants.add(p.replace(/^ב(?=[א-ת]{2})/,''))
+  }
+  // Only remove filler words if the remaining complete phrase is listed.
+  if(topic.id.startsWith('s')&&/^s[0-9a-f]{12}$/.test(topic.id)){
+   const v=p.replace(/^(?:(?:אני|אנחנו|צריך|אפשר|כדאי|רוצה|עדיף) )?(?:(?:את|קצת|עוד) )?/,'')
+   variants.add(v)
+   variants.add(v.replace(/^(\S+) את /,'$1 '))
+  }
+  if(/^(?:איפה |באיזה |באיזו |במה |מקום ש|מקום ל)/.test(topic.main))
    variants.add(p.replace(/^ב(?=[א-ת]{2})/,''))
   if(/^(?:על מה |איפה מניחים |איפה אפשר לראות |באיזה מקום )/.test(topic.main))
    variants.add(p.replace(/^על /,''))
@@ -391,6 +415,7 @@ const familyOf=t=>t.family||t.id
 function choosePrompt(pool,recentIds,opening){
  const recent=recentIds.slice(-8).map(id=>questionIndex.get(id)).filter(Boolean)
  const families=new Set(recent.map(familyOf))
+ const related=new Set(recent.flatMap(t=>t.near||[]))
  const last=recent.at(-1)
  // Pick uniformly from eligible prompts instead of always favoring the
  // largest domains. Relax constraints only as the unseen pool runs out.
@@ -400,7 +425,7 @@ function choosePrompt(pool,recentIds,opening){
   if(!playable(t))continue
   const cost=(recent.includes(t)?128:0)+(opening&&t.broad?64:0)
    +(last?.domain===t.domain?32:0)+(lastDomains.has(t.domain)?16:0)
-   +(families.has(familyOf(t))?8:0)
+   +(families.has(familyOf(t))||related.has(t.id)?8:0)
    +(opening&&(!t.edited||t.type!=='R'||t.prefix)?4:0)
   if(cost>best)continue
   if(cost<best){best=cost;candidates=[]}

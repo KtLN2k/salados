@@ -10,14 +10,14 @@ const hist=runInNewContext(bank+';'+readFileSync('web/rooms.js','utf8').split('c
  ';({ballCardCount,ballHistory,priorBallCards,raceHistory,readHistory,packHistory,save,activeQuestions})',{
   localStorage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)}
  })
-assert(hist.activeQuestions.length>=1000)
-assert(hist.activeQuestions.reduce((s,t)=>s+t.entries.length,0)>=32000)
-const longest=hist.activeQuestions.map(t=>t.id).sort((a,b)=>a.length-b.length).slice(-360)
+assert(hist.activeQuestions.length>=3000)
+assert(hist.activeQuestions.reduce((s,t)=>s+t.entries.length,0)>=90694)
+const longest=hist.activeQuestions.map(t=>t.id).sort((a,b)=>a.length-b.length).slice(-1200)
 hist.save('recent-duels',longest)
-hist.save('last-ball-v3',Array.from({length:1200},(_,i)=>i*2))
+hist.save('last-ball-v3',Array.from({length:2800},(_,i)=>i*2))
 const fullJoin={action:'join',code:'123456',token:crypto.randomUUID(),name:'בדיקת הצטרפות',tone:314,fruit:6,look:123,profile:crypto.randomUUID(),ball:false,length:20,limit:20,teams:false,unique:true,...hist.raceHistory(),...hist.priorBallCards()}
-assert(JSON.stringify(fullJoin).length<=1600)
-assert.equal(hist.readHistory(fullJoin.raceSeen,hist.activeQuestions.length).length,360)
+assert(JSON.stringify(fullJoin).length<=2800)
+assert.equal(hist.readHistory(fullJoin.raceSeen,hist.activeQuestions.length).length,1200)
 assert.deepEqual([...hist.readHistory(fullJoin.ballSeen,cards.length)],[...hist.ballHistory()])
 assert.equal(hist.readHistory('!'.repeat(500),3000).length,0)
 const DB=dbForPreview()
@@ -32,12 +32,13 @@ async function request(i,action,state={},opts={},expected=200){
  return data
 }
 const raw=async r=>JSON.parse((await DB.prepare('SELECT body FROM rooms WHERE code=?').bind(r.code).first()).body)
-assert.equal(cards.length,3500)
+assert.equal(cards.length,7000)
 assert.equal(hist.ballCardCount,cards.length)
-assert(cards.slice(3000).every(c=>c.family.startsWith('scene-')))
+assert(cards.slice(3000,3500).every(c=>c.family.startsWith('scene-')))
 assert(cards.slice(0,3000).every((c,i)=>c.level===1+Math.floor(i/600)))
 assert(new Set(cards.map(c=>c.family)).size>=150)
-for(let level=1;level<=5;level++)assert.equal(cards.filter(c=>c.level===level).length,700)
+assert(cards.slice(3500).every(c=>![c.prompt,...c.answers].some(x=>/[~_|]/.test(x))))
+for(let level=1;level<=5;level++)assert.equal(cards.filter(c=>c.level===level).length,1400)
 assert(new Set(cards.map(c=>c.topic)).size>=10)
 for(const c of cards){
  if(c.topic==='סדרות'){
