@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
+const code=['web/bank.js','web/progress.js'].map(path=>readFileSync(path,'utf8')).join('\n;\n')
+const memory=new Map()
+const open=()=>runInNewContext(code+';({activeQuestions,questionIndex,evaluateAnswer,resolve,tally,choosePrompt,dailyDeck,discovered})',{
+ localStorage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)}
+})
+const ctx=open(),all=ctx.activeQuestions,find=id=>ctx.questionIndex.get(id)
+const answer=(id,s)=>ctx.evaluateAnswer(find(id),s,13000,false,false)
+const same=[
+ ['q0bfac6debe67','פדל','דוושות','pedal'],
+ ['q0bfac6debe67','גלגל','גלגלים','Wheel'],
+ ['q0bfac6debe67','ברקס','בלמים','brake'],
+ ['q8cae98a49d0a','פינג פונג','טניס שולחן','table tennis'],
+ ['q9c56d8a53d3e','סיסמה','סיסמא','Password'],
+ ['q1bb7fe8ae881','השתקה','מיוט','Mute'],
+ ['qb71fea71589c','תפוח אדמה','תפוחי אדמה','תפוד'],
+ ['q2c5f848137ad','נענע','עלי נענע'],
+ ['q934ac00e2621','טיגריס','טייגר','tiger'],
+ ['photoPrint','היפוך','להפוך'],
+ ['meals','מפרום','מַפְרוּם','mafrum'],
+ ['meals','לחם','לחמים','bread'],
+ ['meals','במבה','BAMBA'],
+ ['meals','גבינה','גבינות','cheese'],
+ ['meals','פסטה ברגים','פסטה בורג'],
+ ['meals','סנדוויץ׳ עם טונה','כריך טונה'],
+ ['meals','טוסט עם עגבניות וגבינה','טוסט גבינה ועגבנייה'],
+ ['meals','בורקס במילוי של תרד וגבינות','בורקס גבינה ותרד'],
+ ['meals','פיצה עם פטריות וזיתים','פיצה זית + פטרייה'],
+ ['coffee','שייק תותים ובננה','שייק בננות ותות'],
+ ['coffee','מיץ גזר ותפוח','מיץ תפוחים וגזר סחוט'],
+ ['coffee','הפוך','הפוך גדול על חלב שיבולת שועל בלי סוכר','הזמנתי קפה הפוך קטן בבקשה'],
+ ['coffee','אמריקנו','אמריקאנו','americano'],
+ ['coffeepeople','בריסטה','בריסטא','BARISTA'],
+ ['coffeepeople','מלצר','מלצריות','waitress'],
+ ['marketfruit','אננס','קניתי בשוק אננסים','pineapple'],
+ ['marketfruit','תות','תותי שדה','strawberries'],
+ ['skin','שמן גזר','שמן שיזוף עם גזר','carrot oil'],
+ ['trades','נהג אוטובוס','נהגת אוטובוס','bus driver'],
+ ['trades','מהנדסת תוכנה','מהנדס תוכנה','software engineer'],
+ ['q35888c443dd6','קרם פטיסייר','פטיסייר'],
+ ['q35888c443dd6','אגוזי מלך','אגוז מלך','walnuts'],
+ ['q35888c443dd6','אוכמניות','אוכמנייה','blueberries'],
+ ['q21c41d5aed02','לעצור בתחנה הבאה','תעצור בתחנה הבאה בבקשה'],
+ ['q62a28ff2d96f','להצמיד','לנעוץ','pin'],
+ ['qbe1b0f52b6f8','טוויטר','אקס','X'],
+ ['q1d7d30b14f47','בלוטות׳','בלוטוס','bluetooth'],
+ ['seaBag','מגבת','מגבות חוף','מגבת ים','beach towel'],
+ ['cafeTable','כוס','המלצר הביא לנו כוסות'],
+ ['storePhone','אפליקציה','מחקתי את האפליקציות','יישומים','apps'],
+ ['storePhone','צילום מסך','צילומי מסך','screenshots'],
+ ['schoolBell','פקקים','נתקעתי בפקק','היו פקקים'],
+ ['keyboardShortcut','העתקה','להעתיק','Ctrl+C','Cmd+C'],
+ ['muteCall','לשתף מסך','שיתוף מסך','share screen'],
+ ['photoPrint','חיתוך','לחתוך','crop'],
+ ['trainStop','רציף','מספר הרציף','platform'],
+ ['sports','כדור נוצה','בדמינטון','badminton']
+]
+for(const [id,first,...rest] of same){
+ const a=answer(id,first)
+ assert(a,id+' '+first)
+ for(const word of rest){
+  const b=answer(id,word)
+  assert(b,id+' '+word)
+  assert.equal(a.key,b.key,id+' '+word)
+  assert.equal(a.score,b.score,id+' '+word)
+  assert(ctx.tally([[a],[b]]).every(r=>r.score===0))
+ }
+}
+const invalid={
+ q0bfac6debe67:['רכב','כביש','נהג','פדלים וגלגל'],
+ q1bb7fe8ae881:['פופקורן','ספה'],
+ q8cae98a49d0a:['כדורגל','שחייה'],
+ qb71fea71589c:['תבנית','מזלג'],
+ q934ac00e2621:['פיל','לווייתן'],
+ q9c56d8a53d3e:['תמר','חציל'],
+ meals:['מפררום','ברגים','כתום','פרפרים','פפיונים','צדפים','מחשב','פסטה עם מחשב','פיצה עם זיתים ונעליים','טוסט גבינה ועגבנייה וטלפון','לחם ומפרום','בורקס עם גבינה וחצץ','טוסט טוסט גבינה','לא לחם'],
+ coffee:['בריסטה','קפה עם מלפפון ונעליים','הפוך קטן על חלב מקלדת','מיץ תפוח ומברשת','שייק תות ומחשב','קפוצ׳ינו עם בורג'],
+ coffeepeople:['קפוצ׳ינו','אמריקנו','אספרסו'],
+ marketfruit:['תפוח אדמה','תות עם חול','מלפפון','תפוח ובננה'],
+ skin:['שמן מנוע','קרם פטיסייר','שמן של מכונית'],
+ storePhone:['מטען','מחקתי את המטען','מחקתי תמונה וחולצה'],
+ seaBag:['קפה','אפליקציות'],cafeTable:['מלצר','בריסטה'],fridgeDoor:['מגנט'],
+ schoolBell:['תפוז'],keyboardShortcut:['Ctrl+QWQ'],treeFruit:['תות שדה','אבטיח'],
+ q35888c443dd6:['קרם הגנה','פיסטוק וחצץ'],q1d7d30b14f47:['טלוויזיה']
+}
+for(const [id,list] of Object.entries(invalid))for(const s of list)assert.equal(answer(id,s),null,id+' '+s)
+assert.equal(answer('meals','לחם').rank,0)
+assert.equal(answer('meals','טוסט').rank,0)
+assert(answer('meals','מפרום').rank>answer('meals','לחם').rank)
+assert.equal(answer('skin','שמן גזר').rank,4)
+assert.equal(answer('marketfruit','אננס').rank,2)
+assert.equal(answer('meals','פיצה עם פטריות וזיתים').rank,Math.min(answer('pizza','פטריות').rank,answer('pizza','זיתים').rank))
+const learned=ctx.evaluateAnswer(find('meals'),'בורקס במילוי תרד וגבינה',10000,true,false)
+assert(learned.fresh)
+const again=open()
+assert.equal(again.resolve(again.questionIndex.get('meals'),'בורקס גבינות ותרד',false).key,learned.key)
+assert.equal(again.discovered.length,1)
+const lexical=all.filter(t=>t.lex)
+assert.equal(lexical.length,175)
+const four=lexical.find(t=>t.sourceId==='meals'&&t.lex[0]==='length'&&t.lex[1]===4)
+assert(answer(four.id,'טוסט'))
+for(const s of ['לחם','טוסט1','טוסטים','toast','טוסטים קרים'])assert(!answer(four.id,s))
+for(const t of lexical)for(const e of t.entries){
+ const parent=find(t.sourceId),anchor=ctx.resolve(parent,e.word,false)
+ assert(anchor,t.id+' '+e.word)
+ for(const form of e.forms)assert.equal(ctx.resolve(parent,form,false)?.key,anchor.key,form)
+}
+for(let i=0;i<80;i++)assert(!ctx.choosePrompt(all,[],true).broad)
+const deploymentDay=Date.UTC(2026,11,15)/86400000
+assert.equal(ctx.dailyDeck(deploymentDay).map(t=>t.id).join(','),'meals,trades,lex573d5c4bbe9c,capitalsasia,qbe1b0f52b6f8,clocks,link7e423ba160b0')
+for(let d=1;d<=366;d++)assert(!ctx.dailyDeck(deploymentDay+d)[0].broad)
+console.log('Recognition:',same.length,'equivalence groups,',Object.values(invalid).flat().length,'exclusions, letter scopes, verified replay, tier bounds and daily continuity passed')

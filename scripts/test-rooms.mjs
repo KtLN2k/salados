@@ -1,0 +1,176 @@
+import {strict as assert} from 'node:assert'
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
+import {dbForPreview} from './sqlite.mjs'
+import worker from '../dist/server/index.js'
+const questions=runInNewContext(readFileSync('web/bank.js','utf8')+';questionIndex')
+const DB=dbForPreview()
+const tokens=Array.from({length:15},()=>crypto.randomUUID())
+let time=Date.now()
+Date.now=()=>time
+async function request(i,action,state={},opts={},expected=200){
+ const resp=await worker.fetch(new Request('https://example.org/api/room',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:tokens[i],action,name:'שחקן '+i,code:state.code,turn:state.turn,...opts})}),{DB})
+ const data=await resp.json()
+ assert.equal(resp.status,expected,action+' '+i+' '+(data.error||''))
+ assert(!tokens.some(token=>JSON.stringify(data).includes(token)))
+ return data
+}
+let r=await request(0,'create',{}, {limit:10,length:0})
+await request(0,'start',r,{},400)
+await request(2,'join',r,{name:'שחקן 0'},400)
+const all=Array.from({length:10},(_,i)=>i)
+await Promise.all(all.slice(1).map(i=>request(i,'join',r)))
+r=await request(0,'sync',r)
+assert.equal(r.players.length,10)
+assert.equal(new Set(r.players.map(p=>p.tone)).size,10)
+await request(11,'join',r,{},400)
+await request(12,'sync',r,{},401)
+await request(7,'start',r,{},403)
+r=await request(0,'start',r)
+assert.equal(r.q,null)
+assert.equal(r.end-r.start,25000)
+await request(11,'join',r,{},400)
+await request(0,'answer',r,{word:'test'},409)
+time+=4100
+r=await request(0,'sync',r)
+assert(r.q)
+const t=questions.get(r.q.id)
+const row=t.rows[r.q.mode==='old'?0:5],fallback=t.rows[r.q.mode==='old'?1:4][0]
+await request(0,'answer',r,{word:row[0],score:999999})
+const other=await request(1,'sync',r)
+assert.equal(other.mine.length,0)
+assert(!other.players.some(p=>p.result||p.answers||p.word))
+assert(!JSON.stringify(other.mine).includes(row[0]))
+await request(0,'answer',r,{word:fallback},409)
+await request(1,'answer',r,{word:'   '},400)
+const miss=await request(1,'answer',r,{word:'ZZZZZZZZZZZ'})
+assert(!miss.players[1].done&&miss.note)
+assert.deepEqual(miss.mine,[])
+const anotherMiss=await request(1,'answer',r,{word:'גגגגגגגגגג'})
+assert(!anotherMiss.players[1].done&&anotherMiss.note)
+const accepted=await request(1,'answer',r,{word:fallback})
+assert(accepted.players[1].done)
+assert.deepEqual(accepted.mine,[{locked:true}])
+await request(1,'answer',r,{word:row[1]},409)
+const reconnect=await request(1,'sync',r)
+assert(reconnect.players[1].done)
+assert(!JSON.stringify(reconnect).includes('ZZZZZZZZZZZ'))
+const attempt=await Promise.allSettled([request(2,'answer',r,{word:t.rows[2][0]}),request(2,'answer',r,{word:t.rows[2][0]})])
+assert.equal(attempt.filter(x=>x.status==='fulfilled').length,1)
+assert.match(attempt.find(x=>x.status==='rejected').reason.message,/הסיבוב סגור/)
+await Promise.all(all.slice(3).map(i=>request(i,'answer',r,{word:t.rows[2][0]})))
+r=await request(0,'sync',r)
+assert.equal(r.phase,'results')
+assert.equal(r.players[0].result.word,row[0])
+assert(r.players[0].total>=600&&r.players[0].total<=650)
+assert.equal(r.players[1].result.word,fallback)
+assert(r.players[1].total>=500&&r.players[1].total<=550)
+assert(r.players[2].result.cancelled.length===1)
+assert(r.players.slice(2).every(p=>p.total===0))
+const turn=r.turn
+await request(2,'next',r,{},403)
+r=await request(0,'next',r)
+await request(1,'answer',r,{word:'abc',turn},409)
+const sum=r.players[0].total
+assert.equal(r.end-r.start,25000)
+time=r.start+20000
+const extra=await request(0,'sync',r)
+assert.equal(extra.phase,'play')
+assert.equal(extra.end-time,5000)
+time=r.end-1
+assert.equal((await request(0,'sync',r)).phase,'play')
+time=r.end
+const ended=await Promise.all(all.map(i=>request(i,'sync',r)))
+assert(ended.every(e=>e.phase==='results'&&e.players[0].total===sum))
+await request(0,'leave',r)
+r=await request(1,'sync',r)
+assert.equal(r.host,r.me)
+r=await request(1,'final',r);assert.equal(r.phase,'final')
+r=await request(1,'again',r);assert.equal(r.phase,'lobby')
+assert.equal(r.players.length,9);assert(r.players.every(p=>!p.total))
+console.log('10 independent seats, join/submit races, host migration, timing, secrecy, duplicates, endless and replay passed')
+for(const length of [5,10,20]){
+ r=await request(0,'create',{}, {limit:2,length,unique:false})
+ await request(1,'join',r)
+ await request(2,'join',r,{},400)
+ const seen=new Set()
+ for(let i=0;i<length;i++){
+  r=await request(0,i?'next':'start',r)
+  assert.equal(r.end-r.start,25000)
+  time+=4010
+  r=await request(0,'sync',r)
+  assert(!seen.has(r.q.id));seen.add(r.q.id)
+  const word=questions.get(r.q.id).rows[0][0]
+  const x=await request(0,'answer',r,{word})
+  assert.deepEqual(x.mine,[{locked:true}])
+  const reconnect=await request(0,'sync',r)
+  assert(reconnect.players[0].done)
+  await request(0,"answer",r,{word},409)
+  const last=await request(1,'answer',r,{word})
+  assert.equal(last.phase,'results')
+  assert(last.players.every(p=>p.result.score<=650))
+  time=r.end+1
+  r=await request(0,'answer',r,{word})
+  assert.equal(r.phase,'results');assert.equal(r.number,i+1)
+  assert.equal(r.players[0].total,r.players[1].total)
+  assert(r.players.every(p=>p.result.score>0))
+ }
+ await request(0,'next',r,{},409)
+ r=await request(0,'final',r);assert.equal(r.phase,'final')
+}
+r=await request(0,'create')
+await request(1,'join',r)
+time+=41000
+r=await request(1,'sync',r);assert.equal(r.host,r.me)
+time+=10801000
+await request(1,'sync',r,{},404)
+console.log('Head-to-head, 5/10/20 questions, countdown, reconnect, late answers, shared scores, expiry and recovery passed')
+
+// Projector, team membership and roster use the same API as a phone.
+r=await request(0,'create',{}, {teams:true,fruit:6,unique:false})
+const view=r.displayKey
+assert(view)
+for(const i of [1,2,3]){
+ const peer=await request(i,'join',r,{fruit:i===3?999:i})
+ assert.equal(peer.displayKey,undefined)
+ if(i!==3)await request(0,'start',r,{},400)
+}
+const screen=state=>request(12,'display',state,{token:view})
+const lobby=await screen(r)
+assert.equal(lobby.players.length,4)
+assert.deepEqual(lobby.players.map(p=>p.fruit),[6,1,2,0])
+assert.equal(lobby.displayKey,undefined)
+await request(12,'start',r,{token:view},403)
+await request(12,'display',r,{},403)
+r=await request(0,'start',r)
+assert.equal((await screen(r)).q,null)
+assert.equal(r.end-r.start,25000)
+assert.deepEqual(r.players.map(p=>p.team),[0,1,0,1])
+time=r.start+21000
+r=await request(0,'sync',r)
+const activeTopic=questions.get(r.q.id)
+const common=activeTopic.rows[0][0]
+await request(0,'answer',r,{word:common})
+const partial=await screen(r)
+assert.equal(partial.phase,'play')
+assert.equal(partial.end-time,4000)
+assert(partial.players[0].done)
+assert(!partial.players.some(p=>p.result||p.answers||p.token))
+assert(!partial.mine.length)
+await Promise.all([1,2,3].map(i=>request(i,'answer',r,{word:common})))
+r=await screen(r)
+assert.equal(r.phase,'results')
+assert(r.players.every(p=>p.result.word===common&&p.total===r.players[0].total))
+assert.equal(r.players.length,4)
+assert(r.players.every(p=>p.result.speed===(activeTopic.type==='H'?4:8)))
+const query='SELECT uses FROM question_counts WHERE topic=? AND answer_key=?'
+const before=DB.prepare(query).bind(activeTopic.id,'@total').first().uses
+await Promise.all(Array.from({length:12},(_,i)=>request(i%4,'sync',r)))
+assert.equal(DB.prepare(query).bind(activeTopic.id,'@total').first().uses,before)
+assert.equal((await request(0,'sync',r)).myXP,(1+r.players[0].result.rank)*10)
+await request(3,'leave',r)
+await request(0,'next',r,{},409)
+r=await request(0,'final',r)
+assert.equal((await screen(r)).phase,'final')
+assert.equal((await request(0,'again',r)).players.length,3)
+console.log('Balanced teams, equal points across fruit, spectator isolation and once-only aggregation passed')

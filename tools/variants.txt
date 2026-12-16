@@ -1,0 +1,614 @@
+# Scope | verified equivalents. A Hebrew form must already match in this topic.
+@general|תפוח,תפוחים,תפוח עץ,תפוחי עץ,apple,apples
+@general|תות,תותים,תות שדה,תותי שדה,strawberry,strawberries
+@general|תות עץ,תותי עץ,mulberry
+@general|אוכמניות,אוכמנייה,blueberries,blueberry
+@general|חמוצית,חמוציות,cranberry,cranberries
+@general|אבטיח,אבטיחים,watermelon,watermelons
+@general|ענבים,ענב,grape,grapes
+@general|דובדבן,דובדבנים,cherry,cherries
+@general|בננה,בננות,banana,bananas
+@general|תפוז,תפוזים,oranges
+@general|אננס,אננסים,pineapple,pineapples
+@general|אפרסק,אפרסקים,peach,peaches
+@general|נקטרינה,נקטרינות,nectarine
+@general|משמש,משמשים,מישמש,מישמשים,apricot,apricots
+@general|תאנה,תאנים,fig,figs
+@general|אגס,אגסים,pear,pears
+@general|קלמנטינה,קלמנטינות,clementine
+@general|לימון,לימונים,lemons
+@general|ליים,לימון ירוק,lime
+@general|רימון,רימונים,pomegranate
+@general|אפרסמון,אפרסמונים,persimmon
+@general|שזיף,שזיפים,plum,plums
+@general|אבוקדו,אבוקדואים,avocado,avocados
+@general|פומלה,פומלו,pomelo
+@general|גויאבה,גויאבות,גואבה,guava
+@general|פיטאיה,פיטיה,פיטאייה,פרי הדרקון,dragonfruit
+@general|פסיפלורה,פסיפלורות,שעונית,passionfruit
+@general|תפוז סיני,תפוזים סיניים,קומקוואט,קומקווט,kumquat
+@general|שסק,שסקים,loquat
+@general|פפאיה,פפאיות,papaya
+@general|אשכולית,אשכוליות,grapefruit
+@general|פטל,raspberries,raspberry
+@general|סברס,סברסים,פרי הצבר,פרי צבר,פרי קקטוס
+@general|קוקוס,אגוז קוקוס,אגוזי קוקוס,coconut
+@general|ליצ׳י,lychee
+@general|זית,זיתים,olive,olives
+@general|זית ירוק,זיתים ירוקים,green olives
+@general|זית שחור,זיתים שחורים,black olives
+@general|שקד,שקדים,almond,almonds
+@general|אגוז,אגוזים,nut,nuts
+@general|אגוז מלך,אגוזי מלך,walnut,walnuts
+@general|אגוז לוז,אגוזי לוז,לוז,לוזים,hazelnut,hazelnuts
+@general|פקאן,אגוז פקאן,אגוזי פקאן,פקאנים,pecan,pecans
+@general|בוטן,בוטנים,peanut,peanuts
+@general|פיסטוק,פיסטוקים,pistachio,pistachios
+@general|קשיו,אגוז קשיו,אגוזי קשיו,cashew,cashews
+@general|גרעין חמנייה,גרעיני חמנייה,גרעיני חמניות,גרעינים שחורים
+@general|מקדמיה,אגוז מקדמיה,אגוזי מקדמיה
+@general|אגוז ברזיל,אגוזי ברזיל
+@general|בטטה,בטטות,sweet potato,sweet potatoes
+@general|תפוח אדמה,תפוחי אדמה,תפו״א,תפוא,potato,potatoes
+@general|עגבנייה,עגבניות,tomato,tomatoes
+@general|עגבניית שרי,עגבניות שרי,עגבניית צ׳רי,cherry tomatoes,cherry tomato
+@general|מלפפון,מלפפונים,cucumber,cucumbers
+@general|מלפפון חמוץ,מלפפונים חמוצים,מלפפון כבוש,מלפפונים כבושים,pickle,pickles
+@general|בצל,בצלים,onions
+@general|בצל ירוק,בצלים ירוקים,green onion,scallion
+@general|בצל סגול,בצלים סגולים,red onion
+@general|חציל,חצילים,eggplant,aubergine
+@general|קישוא,קישואים
+@general|קולרבי,קולורבי,kohlrabi
+@general|כוסברה,כוסברא,כוסברה טרייה,cilantro,coriander
+@general|זנגביל,ג׳ינג׳ר,גינגר,ginger
+@general|נענע,נענה,mint
+@general|בזיליקום,ריחן,עלי בזיליקום,basil
+@general|ארוגולה,רוקולה,רוקט,עלי רוקט,arugula
+@general|שורש סלרי,סלרי שורש
+@general|שום,שיני שום,שן שום,garlic
+@general|פלפל חריף,פלפלים חריפים,hot pepper
+@general|פטרייה,פטריות,mushroom,mushrooms
+@general|פטריית שמפיניון,פטריות שמפיניון,שמפיניון,שמפניון
+@general|פטריית שיטאקי,פטריות שיטאקי,שיטאקי
+@general|גזר,גזרים,carrot,carrots
+@general|צנונית,צנוניות,radish
+@general|ברוקולי,broccoli
+@general|כרובית,כרוביות,cauliflower
+@general|תירס,גרגירי תירס,corn
+@general|שעועית,שעועיות,bean,beans
+@general|עדש,עדשים,lentils
+@general|ביצה,ביצים,egg,eggs
+@general|ביצה קשה,ביצים קשות,hard boiled egg
+@general|חלב שיבולת שועל,חלב שיבולת,חלב שיבולת-שועל,oat milk
+@general|חלב שקדים,משקה שקדים,almond milk
+@general|חלב סויה,משקה סויה,soy milk,soya milk
+@general|יוגורט,יוגורטים,yogurt,yoghurt
+@general|גבינה,גבינות,cheese
+@general|גבינת שמנת,גבינה שמנת,cream cheese
+@general|קוטג׳,גבינת קוטג׳,cottage cheese
+@general|גבינת עיזים,גבינת עזים,גבינה עיזים,גבינה מעזים,goat cheese
+@general|בולגרית,גבינה בולגרית
+@general|פרמזן,פרמז׳ן,פרמזנו,גבינת פרמזן,parmesan
+@general|חלומי,גבינת חלומי,halloumi
+@general|צ׳דר,גבינת צ׳דר,cheddar
+@general|ריקוטה,גבינת ריקוטה,ricotta
+@general|מוצרלה,גבינת מוצרלה,מוצרלה מגורדת,mozzarella
+@general|פטה,גבינת פטה,גבינה פטה,feta
+@general|טחינה,tahini
+@general|אורז,rice
+@general|זעתר,זעטר
+@general|חומוס,hummus,houmous
+@general|שמנת מתוקה,שמנת להקצפה
+@general|קצפת,whipped cream
+@general|וניל,vanilla
+@general|שוקולד,שוקולדים,chocolate
+@general|שוקולד לבן,white chocolate
+@general|דבש,honey
+@general|ריבה,ריבות,jam
+@general|ריבת חלב,דולסה דה לצ׳ה,dulce de leche
+@general|שוקולד צ׳יפס,שוקולדציפס,שבבי שוקולד,chocolate chips
+@general|ביסקוויט,ביסקוויטים,ביסקויט,ביסקויטים,בסקוויטים,biscuit,biscuits
+@general|עוגייה,עוגיות,cookie,cookies
+@general|סוכרייה,סוכריות,candy,candies
+@general|עוגה,עוגות,cake,cakes
+@general|גלידה,גלידות,ice cream
+@general|לחם,לחמים,bread
+@general|לחמנייה,לחמניות,bun,buns
+@general|פיתה,פיתות,pita,pitta
+@general|פיצה,פיצות,pizza
+@general|חביתה,חביתות,omelet,omelette
+@general|קציצה,קציצות
+@general|נקניקייה,נקניקיות,hot dog
+@general|פנקייק,פנקייקים,פנקיק,פנקיקים,pancake,pancakes
+@general|כריך,כריכים,סנדוויץ׳,סנדויץ׳,סנדוויצ׳ים,סנדביץ׳,סנדביצ׳ים,sandwich,sandwiches
+@general|צ׳יפס,צ׳יפסים,fries,french fries
+@general|קרואסון,קרואסונים,קוראסון,קרואסון חמאה,croissant
+@general|סופגנייה,סופגניות
+@general|טונה,טונה בשימורים,tuna
+@general|שניצל,שניצלים,schnitzel
+@general|חלווה,חלבה,halva
+@general|עוגת שוקולד,עוגות שוקולד,chocolate cake
+@general|גרנולה,granola
+@general|חמאת בוטנים,peanut butter
+@general|קינמון,קנמון,cinnamon
+@general|שיבולת שועל,שבולת שועל,קוואקר,קוואקר שיבולת שועל,oats
+@general|מלח,מלח שולחן,salt
+@general|מייפל,סירופ מייפל,מיפל,maple syrup
+@general|פירות יער,פרי יער,berries
+@general|כוס,כוסות,cup,cups
+@general|קנקן,קנקנים,pitcher
+@general|צלחת,צלחות,plate,plates
+@general|מזלג,מזלגות,fork,forks
+@general|כף,כפות,spoon,spoons
+@general|כפית,כפיות,teaspoon,teaspoons
+@general|ספל,ספלים,mug,mugs
+@general|קערה,קערות,bowl,bowls
+@general|מפית,מפיות,מפית נייר,מפיות נייר,napkin,napkins
+@general|סכו״ם,סכום,סט סכו״ם,cutlery
+@general|שקית,שקיות,plastic bag,plastic bags
+@general|צנצנת,צנצנות,jar,jars
+@general|עיפרון,עפרון,עפרונות,עיפרונות,pencil,pencils
+@general|עט,עטים,pen,pens
+@general|טוש,טושים,marker,markers
+@general|מחברת,מחברות,notebook,notebooks
+@general|מחק,מחקים,eraser
+@general|מספריים,scissors
+@general|מחדד,מחדדים,sharpener
+@general|כיסא,כסא,כיסאות,כסאות,chair,chairs
+@general|שולחן,שולחנות,table,tables
+@general|מגבת,מגבות,towel,towels
+@general|סדין,סדינים,sheet,sheets
+@general|שמיכה,שמיכות,blanket,blankets
+@general|כרית,כריות,pillow,pillows
+@general|חולצה,חולצות,shirt,shirts
+@general|שמלה,שמלות,dress,dresses
+@general|גרב,גרביים,גרבים,sock,socks
+@general|נעל,נעליים,נעלים,shoe,shoes
+@general|סנדל,סנדלים,sandal,sandals
+@general|כפכף,כפכפים,כפכפי אצבע,כפכפי ים,flip flops
+@general|בגד ים,בגדי ים,swimsuit,swimwear
+@general|בגד,בגדים,clothes
+@general|מכנס,מכנסיים,מכנסים,pants,trousers
+@general|כובע,כובעים,hat,hats
+@general|כפפה,כפפות,glove,gloves
+@general|עגיל,עגילים,earring,earrings
+@general|מפתח,מפתחות,keys,key
+@general|שעון,שעונים,watch,watches
+@general|שעון מעורר,שעונים מעוררים,alarm clock
+@general|מזוודה,מזוודות,suitcase,suitcases
+@general|ארנק,ארנקים,wallet,wallets
+@general|תיק גב,תיקי גב,backpack
+@general|תעודת זהות,תז,תעודות זהות,תעודת זיהוי,id card
+@general|כרטיס אשראי,כרטיסי אשראי,אשראי,credit card
+@general|רישיון נהיגה,רשיון נהיגה,רישיון נהג
+@general|מטבע,מטבעות,coin,coins
+@general|מפתח לרכב,מפתחות לרכב,מפתחות של האוטו,מפתח של האוטו,מפתח של הרכב,מפתח לאוטו,מפתחות רכב
+@general|טלפון,פלאפון,טלפון נייד,נייד,טלפון סלולרי,סמארטפון,סלולרי,טלפונים,מכשיר סלולרי,phone,mobile phone,cellphone,smartphone
+@general|מטען,מטען לטלפון,מטען לפלאפון,charger,phone charger
+@general|מחשב,מחשבים,computer,computers
+@general|מחשב נייד,לפטופ,לאפטופ,מחשבים ניידים,laptop,laptops
+@general|מקלדת,מקלדות,keyboard,keyboards
+@general|אוזניות,אוזנייה,אוזניות אלחוטיות,אוזניות בלוטות׳,headphones,earbuds,headset
+@general|רמקול,רמקולים,ספיקר,רמקול בלוטות׳,speaker,speakers
+@general|איירפודס,אייר פודס,airpods,air pods
+@general|מיקרופון,מיקרופונים,mic,microphone
+@general|שלט,שלטים
+@general|מסך,מסכים,screen,screens
+@general|מצלמה,מצלמות,camera,cameras
+@general|מנורה,מנורות,lamp,lamps
+@general|סוללה,סוללות,בטריה,בטריות,battery,batteries
+@general|טלוויזיה,טלויזיה,tv,television
+@general|תמונה,תמונות,צילום,צילומים,picture,pictures,photo,photos
+@general|סרטון,סרטונים,וידאו,וידיאו,סרטוני וידאו,סרטוני וידיאו,video,videos
+@general|משחק,משחקים,game,games
+@general|וואטסאפ,ואטסאפ,ווצאפ,וואצאפ,ווטסאפ,ווטצאפ,whatsapp,whats app
+@general|אינסטגרם,אינסטוש,instagram
+@general|טיקטוק,טיק טוק,tiktok
+@general|פייסבוק,facebook
+@general|יוטיוב,יו טיוב,youtube
+@general|זום,zoom
+@general|חיה,חיות,בעל חיים,בעלי חיים,animal,animals
+@general|כלב,כלבים,כלבה,כלבות,dog,dogs
+@general|חתול,חתולה,חתולים,חתולות,cat,cats
+@general|דג,דגים,fish
+@general|אריה,אריות,לביאה,lion,lions
+@general|פרה,פרות,cow,cows
+@general|קוף,קופים,monkey,monkeys
+@general|ציפור,ציפורים,bird,birds
+@general|פרפר,פרפרים,butterfly,butterflies
+@general|נמלה,נמלים,ant,ants
+@general|דבורה,דבורים,bee,bees
+@general|יתוש,יתושים,mosquito,mosquitoes
+@general|ברווז,ברווזים,ברוז,ברווזה,duck,ducks
+@general|פרח,פרחים,flower,flowers
+@general|עלה,עלים,leaf,leaves
+@general|עץ,עצים,tree,trees
+@general|אבן,אבנים,stone,stones
+@general|חלון,חלונות,window,windows
+@general|דלת,דלתות,door,doors
+@general|נר,נרות,candle,candles
+@general|בלון,בלונים,balloon,balloons
+@general|צעצוע,צעצועים,toy,toys
+@general|קלף,קלפים,card,cards
+@general|ספר,ספרים,book,books
+@general|דף,דפים,page,pages
+@general|אוטו,מכונית,מכוניות,רכב,רכבים,car,cars
+@general|אופניים,אופנים,bicycle,bike
+@general|אוטובוס,אוטובוסים,bus,buses
+@general|כלי נגינה,כלי מוזיקה,musical instrument
+@general|גיטרה,גיטרות,guitar,guitars
+@general|תוף,תופים,drums,drum
+@general|כינור,כנור,כינורות,violin
+@general|פסנתר,פסנתרים,piano,pianos
+@general|קלידים,מקלדת מוזיקלית,keyboard instrument
+@general|כדורגל,פוטבול אירופי,soccer,association football
+@general|כדורסל,basketball
+@general|טניס,tennis
+@general|שחייה,שחיה,swimming
+@general|כדורעף,volleyball
+@general|כדוריד,handball
+@general|ג׳ודו,judo
+@general|גלישת גלים,גלישה על גלים,surfing
+@people|בריסטה,בריסטא,בריסטות,barista,baristas
+@people|מלצר,מלצרית,מלצרים,מלצריות,waiter,waitress,server
+@people|מארח,מארחת,מארחים,מארחות,host,hostess
+@people|ברמן,ברמנית,ברמנים,ברמניות,ברטנדר,bartender
+@people|טבח,טבחית,טבחים,טבחיות,cook
+@people|קונדיטור,קונדיטורית,קונדיטורים,שף קונדיטור,pastry chef
+@people|שף,שפית,שפים,שפיות,chef
+@people|שוטף כלים,שוטפת כלים,שוטפי כלים,שוטפות כלים
+@people|מנהל,מנהלת,מנהלים,מנהלות,manager
+@people|מנהל מסעדה,מנהלת מסעדה,מנהל המסעדה,מנהל של מסעדה
+@people|אחראי משמרת,אחראית משמרת,אחמ״ש,אחמשית,מנהל משמרת,מנהלת משמרת
+@people|מנהל מטבח,מנהלת מטבח
+@people|מוזג יין,מוזגת יין
+@people|מוכר,מוכרת,מוכרים,מוכרות,seller
+@people|קופאי,קופאית,קופאים,קופאיות,cashier
+@people|אופה,אופים,אופות,baker
+@people|מנקה,מנקים,מנקות,עובד ניקיון,עובדת ניקיון,cleaner
+@people|שליח,שליחה,שליחים,שליחות,courier
+@people|מאבטח,מאבטחת,מאבטחים,מאבטחות,security guard
+@people|שומר,שומרת,שומרים,שומרות,guard
+@people|רופא,רופאה,רופאים,רופאות,doctor
+@people|רופא ילדים,רופאת ילדים,רופאי ילדים,רופאות ילדים,pediatrician
+@people|רופא שיניים,רופאת שיניים,רופאי שיניים,רופאות שיניים,dentist
+@people|רופא משפחה,רופאת משפחה,רופאי משפחה
+@people|רופא עור,רופאת עור,דרמטולוג,דרמטולוגית,dermatologist
+@people|רופא עיניים,רופאת עיניים,רופאי עיניים
+@people|אח,אחות,אחים,אחיות,אח מוסמך,אחות מוסמכת,nurse
+@people|רוקח,רוקחת,רוקחים,רוקחות,pharmacist
+@people|מנתח,מנתחת,מנתחים,מנתחות,כירורג,כירורגית,surgeon
+@people|וטרינר,וטרינרית,וטרינרים,רופא חיות,רופאת חיות,vet,veterinarian
+@people|נהג,נהגת,נהגים,נהגות,driver
+@people|נהג אוטובוס,נהגת אוטובוס,נהגי אוטובוס,bus driver
+@people|נהג מונית,נהגת מונית,נהגי מוניות,taxi driver
+@people|פקח,פקחית,פקחים,פקחיות
+@people|נהג רכבת,נהגת רכבת,נהג קטר,נהגת קטר
+@people|דייל,דיילת,דיילים,דיילות,flight attendant
+@people|טייס,טייסת,טייסים,טייסות,pilot
+@people|עורך דין,עורכת דין,עורכי דין,עורכות דין,עו״ד,lawyer
+@people|רואה חשבון,רואת חשבון,רו״ח,רואי חשבון,accountant
+@people|מורה,מורים,מורות,teacher
+@people|גננת,גנן ילדים,גננות
+@people|מתכנת,מתכנתת,מתכנתים,מתכנתות,programmer
+@people|מפתח תוכנה,מפתחת תוכנה,מפתחי תוכנה,software developer
+@people|מהנדס תוכנה,מהנדסת תוכנה,מהנדסי תוכנה,software engineer
+@people|מהנדס,מהנדסת,מהנדסים,מהנדסות,engineer
+@people|אדריכל,אדריכלית,אדריכלים,ארכיטקט,ארכיטקטית,architect
+@people|מגיש,מגישה,מגישים,מגישות
+@people|מנחה,מנחים,מנחות
+@people|שופט,שופטת,שופטים,שופטות,referee
+@people|מאמן,מאמנת,מאמנים,מאמנות,coach
+@people|מאמן כושר,מאמנת כושר,מאמני כושר,מדריך כושר,מדריכת כושר
+@people|כדורגלן,כדורגלנית,שחקן כדורגל,שחקנית כדורגל
+@people|זמר,זמרת,זמרים,זמרות,singer
+@people|נגן,נגנית,נגנים,נגניות
+@people|שחקן,שחקנית,שחקנים,שחקניות,actor,actress
+@people|רקדן,רקדנית,רקדנים,רקדניות,dancer
+@people|צלם,צלמת,צלמים,צלמות,photographer
+@people|במאי,במאית,במאים,במאיות,director
+@people|מפיק,מפיקה,מפיקים,מפיקות,producer
+@people|מעצב,מעצבת,מעצבים,מעצבות,designer
+@people|מעצב גרפי,מעצבת גרפית,graphic designer
+@people|גרפיקאי,גרפיקאית
+@people|מאפר,מאפרת,מאפרים,מאפרות,makeup artist
+@people|תסריטאי,תסריטאית,תסריטאים,תסריטאיות,screenwriter
+@people|סופר,סופרת,סופרים,סופרות,author,writer
+@people|עורך,עורכת,עורכים,עורכות,editor
+@people|מתרגם,מתרגמת,מתרגמים,מתרגמות,translator
+@people|מאייר,מאיירת,מאיירים,מאיירות,illustrator
+@people|קוסם,קוסמת,קוסמים,magician
+@people|סטנדאפיסט,סטנדאפיסטית,סטנדאפיסטים
+@people|מוזיקאי,מוסיקאי,מוזיקאית,מוסיקאית,מוזיקאים,musician
+@people|מורה לנהיגה,מורת נהיגה,מורי נהיגה
+@people|ספר,ספרית,ספרים,מעצב שיער,מעצבת שיער,hairdresser,barber
+@people|תקליטן,תקליטנית,דיג׳יי,די ג׳יי,dj
+@people|גיטריסט,גיטריסטית,גיטריסטים,guitarist
+film|מתכנת,מתכנתת,מתכנתים,programmer
+tech|מתכנת,מתכנתת,מתכנתים,programmer
+film|מהנדס תוכנה,מהנדסת תוכנה,software engineer
+tech|מהנדס תוכנה,מהנדסת תוכנה,software engineer
+film|מפתח תוכנה,מפתחת תוכנה,מפתחי תוכנה,software developer
+tech|מפתח תוכנה,מפתחת תוכנה,מפתחי תוכנה,software developer
+film|מפיק,מפיקה,מפיקים,מפיקות,producer
+tech|מפיק,מפיקה,מפיקים,מפיקות,producer
+film|צלם,צלמת,צלמים,צלמות,photographer
+tech|צלם,צלמת,צלמים,צלמות,photographer
+film|שחקן,שחקנית,שחקנים,שחקניות,actor,actress
+tech|שחקן,שחקנית,שחקנים,שחקניות,actor,actress
+film|במאי,במאית,במאים,במאיות,director
+tech|במאי,במאית,במאים,במאיות,director
+film|תסריטאי,תסריטאית,תסריטאים,תסריטאיות,screenwriter
+tech|תסריטאי,תסריטאית,תסריטאים,תסריטאיות,screenwriter
+film|עורך,עורכת,עורכים,עורכות,editor
+tech|עורך,עורכת,עורכים,עורכות,editor
+meals|מלאווח,מלוואח,מלווח,מלאוח,מלוח תימני
+meals|פסטה בורג,פסטה ברגים,פסטה בצורת ברגים
+meals|פסטה פרפרים,פסטה פפיונים,פרפלה
+meals|גולש,גולאש
+meals|חמין,צ׳ולנט,טשולנט
+meals|פלאפל,falafel
+meals|המבורגר,המבורגרים,בורגר,burger,hamburger
+meals|שווארמה,שוארמה,shawarma
+meals|עוגת בננה,עוגת בננות
+meals|לחם מלא,לחם חיטה מלאה,לחם מקמח מלא
+meals|מרק מיסו,מיסו
+meals|במבה,bamba
+meals|ביסלי,bisli
+meals|מפרום,מפרומה,מפרומא,mafrum
+meals|קובה,קובות,קובה עיראקי,kubbeh
+meals|פסטה,pasta
+meals|סושי,sushi
+meals|ביצה מקושקשת,ביצים מקושקשות,מקושקשת
+meals|סלט,סלט ירקות,salad
+meals|חזה עוף,חזה עוף על האש,chicken breast
+meals|בורקס,בורקסים,bourekas
+meals|תפוחי אדמה בתנור,תפוח אדמה בתנור
+meals|צ׳יפס,טוגנים
+meals|קרם בוואריה,בוואריה
+meals|לחם מטוגן,פרנץ׳ טוסט
+meals|וופל,ופל,וופלים,wafer
+coffee|הפוך,קפה הפוך,הפוך על חלב,הפוך רגיל
+coffee|קפוצ׳ינו,קפוצ׳יניו,cappuccino,capuccino
+coffee|אמריקנו,אמריקאנו,americano
+coffee|אמריקנו קר,אמריקאנו קר,אייס אמריקנו,אייס אמריקאנו,iced americano
+coffee|קפה קר,קפה על קרח,iced coffee
+coffee|אייס קפה,אייסקפה,קפה ברד,ice coffee
+coffee|קפה נמס,נס קפה,נס,nescafe,instant coffee
+coffee|קפה שחור,קפה טורקי,קפה בוץ,קפה תורכי,בוץ,black coffee,turkish coffee
+coffee|קפה נטול קפאין,נטול קפאין,נטול,קפה נטול,decaf
+coffee|לאטה,לאטה קפה,קפה לאטה,לאטה חם,latte,caffe latte
+coffee|אספרסו,אספרסו רגיל,espresso
+coffee|אספרסו קצר,אספרסו קטן,short espresso
+coffee|אספרסו כפול,דופיו,דאבל אספרסו,double espresso,doppio
+coffee|אספרסו ארוך,לונגו,אספרסו גדול,lungo,long espresso
+coffee|מקיאטו,מקייאטו,אספרסו מקיאטו,macchiato
+coffee|קולד ברו,קולד ברואו,cold brew
+coffee|פלאט וייט,פלאט ווייט,flat white
+coffee|קורטדו,cortado
+coffee|אפוגטו,אפוגאטו,affogato
+coffee|קפה פילטר,פילטר,filter coffee
+coffee|ריסטרטו,ristretto
+coffee|שייק,שייק פירות,סמודי,smoothie,shake
+coffee|מילקשייק,milkshake
+coffee|תה קר,אייס תה,אייס טי,ice tea,iced tea
+coffee|תה נענע,תה עם נענע,תה ונענע,mint tea
+coffee|תה ירוק,green tea
+coffee|תה שחור,black tea
+coffee|מאצ׳ה,matcha
+coffee|שוקולד חם,שוקו חם,hot chocolate,hot cocoa
+coffee|מים,כוס מים,מים קרים,כוס מים קרים,water
+coffee|מיץ תפוזים,מיץ תפוז,תפוזים סחוט,תפוזים סחוטים,orange juice
+coffee|מיץ רימונים,מיץ רימון,pomegranate juice
+coffee|מיץ תפוחים,מיץ תפוח,apple juice
+coffee|קולה זירו,קוקה קולה זירו,זירו,coke zero
+coffee|קולה,קוקה קולה,קוקה קולה רגילה,coca cola,cola,coke
+coffee|סודה,מים מוגזים,soda,sparkling water
+coffee|לימונדה,lemonade
+coffee|לימונענע,לימונדה עם נענע,לימוננה
+skin|קרם הגנה,קרם הגנה מהשמש,קרם הגנה נגד השמש,מקדם הגנה,מסנן קרינה,קרם שמש,קרם נגד שמש,קרם נגד שיזוף,קרם הגנה 50,מקדם הגנה 50,spf 50,sunscreen,sunblock
+skin|שמן גזר,שמן גזר לשיזוף,שמן שיזוף גזר,שמן שיזוף עם גזר,carrot oil
+skin|שמן שיזוף,שמן לשיזוף,tanning oil
+skin|קרם שיזוף,קרם לשיזוף
+skin|ספריי הגנה,תרסיס הגנה,ספריי קרם הגנה,ספריי הגנה מהשמש
+skin|אלוורה,אלו ורה,אלוורה ג׳ל,ג׳ל אלוורה,ג׳ל אלו ורה,aloe vera
+skin|קרם אחרי שיזוף,אפטר סאן,קרם לאחר שיזוף,after sun
+seaBag|מגבת,מגבת חוף,מגבת ים,מגבות ים,מגבות חוף,המגבת שלי,beach towel
+seaBag|בגד ים,בגדי ים,בגד ים שלם,בגד הים,בגדי הים
+seaBag|מכנסיים,מכנסי ים,מכנסיים קצרים
+seaBag|תיק ים,תיק חוף,תיק לים,תיק של הים,תיק החוף,beach bag
+seaBag|כובע,כובע שמש,כובע ים
+seaBag|מחצלת,מחצלות,מחצלת ים,מחצלת חוף
+seaBag|כיסא חוף,כיסא ים,כיסאות ים,כסאות חוף
+seaBag|נעלי מים,נעלי ים,נעלי חוף
+storePhone|אפליקציות,אפליקציה,אפליקציות ישנות,יישום,יישומים,אפליקציות שלא בשימוש,אפליקציות מיותרות,apps,app,applications
+storePhone|תמונות,תמונות ישנות,תמונות מהגלריה,תמונות מהווטסאפ
+storePhone|סרטונים,סרטונים ישנים,סרטוני ווטסאפ,סרטוני וואטסאפ
+storePhone|קובץ,קבצים,קבצים גדולים,קבצים מיותרים,קבצים ישנים,file,files
+storePhone|שיר,שירים,song,songs
+storePhone|הודעה,הודעות,הודעות ישנות,סמס,מסרונים,sms,messages
+storePhone|צילום מסך,צילומי מסך,סקרינשוט,סקרינשוטים,screenshot,screenshots
+storePhone|מטמון,זיכרון מטמון,קאש,זיכרון זמני,cache
+storePhone|צ׳אט,צ׳אטים,שיחות,שיחות וואטסאפ,שיחות ווטסאפ,צ׳אטים בוואטסאפ,chats
+storePhone|הקלטה,הקלטות,recordings
+storePhone|הודעה קולית,הודעות קוליות,הקלטות קוליות,voice messages
+storePhone|מסמך,מסמכים,document,documents
+storePhone|גיבוי,גיבויים,backup,backups
+storePhone|מייל,מיילים,דואר אלקטרוני,אימייל,אימיילים,email,emails
+storePhone|הורדה,הורדות,תיקיית הורדות,downloads
+storePhone|איש קשר,אנשי קשר,מספרי טלפון,contacts
+plug|שעון,שעון חכם,אפל ווטש,אפל וואטש,apple watch,smart watch
+plug|שלט,שלט רחוק,remote
+plug|בקר משחק,שלט משחק,בקר משחקים,ג׳ויסטיק,controller,gamepad
+plug|תג איתור,איירטאג,אייר טאג,airtag
+plug|רכב,מערכת של הרכב,הרדיו ברכב,מערכת ברכב,מולטימדיה ברכב
+q21c41d5aed02|לעצור,עצור,תעצור,תעצור בבקשה,אפשר לעצור
+q21c41d5aed02|לפתוח דלת,לפתוח את הדלת,פתח דלת,תפתח דלת,תפתח את הדלת,פתח את הדלת,אפשר לפתוח את הדלת
+q21c41d5aed02|לפתוח מאחורה,לפתוח דלת אחורית,דלת אחורית,תפתח מאחורה,תפתח מאחור,פתח מאחור,פתח מאחורה
+q21c41d5aed02|לעצור פה,תעצור פה,עצור פה,תעצור כאן,עצור כאן
+q21c41d5aed02|להפעיל מזגן,להדליק את המזגן,להדליק מזגן,תדליק מזגן,תפעיל מזגן,תפעיל את המזגן
+q21c41d5aed02|לכבות מזגן,לכבות את המזגן,תכבה מזגן,תכבה את המזגן
+q21c41d5aed02|לחכות,חכה,חכה שנייה,תחכה,תחכה רגע,לחכות רגע
+q21c41d5aed02|להוריד אותי,תוריד אותי,תוריד אותי פה
+q70355b968f0e|רשימה,רשימת קניות,הרשימה
+q70355b968f0e|שקית בד,שקית רב פעמית,שקיות רב פעמיות
+q70355b968f0e|תו קנייה,תווי קנייה,תו קניה,תווי קניה,תלושים
+q70355b968f0e|קוד,קוד סודי,קוד אשראי,קוד של האשראי
+q70355b968f0e|מועדון,כרטיס מועדון,כרטיס חבר,כרטיס חבר מועדון
+schoolBell|פקק,פקקים,היה פקק,היו פקקים,נתקעתי בפקק,נתקעתי בפקקים,היו מלא פקקים,עומס תנועה,היה עומס בכביש
+schoolBell|לא התעוררתי,לא קמתי,לא קמתי בזמן,קמתי מאוחר,התעוררתי מאוחר,לא התעוררתי בזמן,ישנתי עד מאוחר
+schoolBell|לא שמעתי את השעון,לא שמעתי שעון מעורר,לא שמעתי את השעון המעורר
+schoolBell|השעון לא צלצל,השעון לא עבד,השעון המעורר לא צלצל,השעון המעורר לא עבד
+schoolBell|פספסתי את האוטובוס,פספסתי אוטובוס,איחרתי לאוטובוס,פיספסתי את האוטובוס,האוטובוס ברח לי
+schoolBell|ההסעה איחרה,ההסעה הגיעה מאוחר
+schoolBell|לא היה אוטובוס,האוטובוס לא בא,האוטובוס לא הגיע
+schoolBell|הייתי בשירותים,שירותים,הייתי בשרותים,הלכתי לשירותים
+schoolBell|רופא,תור לרופא,הייתי אצל הרופא,הייתי אצל רופא
+schoolBell|גשם,ירד גשם,היה גשם
+schoolBell|פנצ׳ר,היה פנצ׳ר,היה לי פנצ׳ר,תקר
+schoolBell|כאב בטן,כאבה לי הבטן,כאבי בטן
+muteCall|משתיקים,להשתיק,השתקה,השתק,להשתיק את המיקרופון,השתקת מיקרופון,לכבות מיקרופון,לכבות את המיקרופון,מיוט,לשים על מיוט,mute
+muteCall|מצלמה,לכבות מצלמה,לכבות את המצלמה,כיבוי מצלמה,להדליק מצלמה,להפעיל מצלמה,פותחים מצלמה,סוגרים מצלמה
+muteCall|צ׳אט,לכתוב בצ׳אט,לפתוח צ׳אט,chat
+muteCall|שיתוף מסך,לשתף,לשתף מסך,לשתף את המסך,משתפים מסך,שיתוף,screen share,share screen
+muteCall|מחליפים רקע,להחליף רקע,לשנות רקע,שינוי רקע,החלפת רקע
+muteCall|מרימים יד,להרים יד,הרמת יד,להצביע,הצבעה
+muteCall|מקליטים,להקליט,הקלטה,להקליט את השיחה,הקלטת שיחה
+muteCall|שולחים הודעה,לשלוח הודעה,שליחת הודעה
+muteCall|מנופפים,לנופף,לעשות שלום
+muteCall|שולחים אימוג׳י,לשלוח אימוג׳י,אימוג׳י,אימוג׳ים
+muteCall|מציגים מצגת,מצגת,להציג מצגת,לשתף מצגת
+muteCall|מטשטשים רקע,לטשטש רקע,טשטוש רקע
+photoPrint|פילטר,מסנן,שמים פילטר,להוסיף פילטר,לשים פילטר,מוסיפים פילטר,הוספת פילטר,פילטרים,filter
+photoPrint|עריכה,עורכים,לערוך,עורך,עורכת,לערוך אותה,edit
+photoPrint|חיתוך,חותכים,לחתוך,לגזור,גזירה,קרופ,crop
+photoPrint|תיוג,לתייג,מתייגים,מתייגים חברים,לתייג חברים,tag
+photoPrint|כיתוב,הוספת כיתוב,לכתוב כיתוב,כותבים טקסט,להוסיף טקסט,להוסיף כיתוב
+photoPrint|טשטוש,לטשטש,מטשטשים,blur
+photoPrint|סיבוב,לסובב,מסובבים,rotate
+photoPrint|ריטוש,רטוש,פוטושופ,לעשות פוטושופ,לרטש,רטאצ׳
+photoPrint|הבהרה,להבהיר,מבהירים,בהירות
+photoPrint|מסגרת,לשים מסגרת,להוסיף מסגרת
+photoPrint|הסרת רקע,להסיר רקע,להוריד רקע
+keyboardShortcut|העתקה,העתק,להעתיק,מעתיקים,copy,ctrl c,cmd c,control c,command c
+keyboardShortcut|הדבקה,הדבק,להדביק,מדביקים,paste,ctrl v,cmd v,control v,command v
+keyboardShortcut|גזירה,גזור,לגזור,גוזרים,cut,ctrl x,cmd x
+keyboardShortcut|שמירה,שמור,לשמור,שומרים,save,ctrl s,cmd s
+keyboardShortcut|ביטול,בטל,ביטול פעולה,לבטל,לבטל פעולה,לחזור אחורה,undo,ctrl z,cmd z
+keyboardShortcut|בחירת הכול,בחר הכל,לבחור הכל,לסמן הכל,סימון הכל,בחירת הכל,ctrl a,cmd a,select all
+keyboardShortcut|חיפוש,לחפש,חפש,למצוא,חיפוש בדף,ctrl f,cmd f,find,search
+keyboardShortcut|הדפסה,להדפיס,הדפס,ctrl p,cmd p,print
+keyboardShortcut|צילום מסך,לצלם מסך,צילום של המסך,סקרינשוט,print screen,prtsc,screenshot
+keyboardShortcut|מחיקה,למחוק,מחק,delete,del
+keyboardShortcut|החלפת שפה,שינוי שפה,לשנות שפה,להחליף שפה,מעבר שפה,alt shift
+keyboardShortcut|רענון,ריענון,לרענן,רענן,refresh,f5,ctrl r,cmd r
+keyboardShortcut|פתיחת לשונית,לשונית חדשה,פתיחת טאב,טאב חדש,לפתוח טאב,ctrl t,cmd t,new tab
+keyboardShortcut|סגירת לשונית,סגירת טאב,לסגור טאב,ctrl w,cmd w
+keyboardShortcut|סגירת חלון,לסגור חלון,יציאה,alt f4
+keyboardShortcut|מעבר בין חלונות,לעבור בין חלונות,החלפת חלונות,alt tab,cmd tab
+keyboardShortcut|הדגשה,להדגיש,בולד,מודגש,bold,ctrl b,cmd b
+keyboardShortcut|הקטנה,להקטין,זום אאוט,zoom out
+keyboardShortcut|הגדלה,להגדיל,זום אין,zoom in
+keyboardShortcut|ביצוע חוזר,ביטול ביטול,redo,ctrl y
+q62a28ff2d96f|למחוק,מחיקה,מחק,למחוק הודעה,מוחקים,delete
+q62a28ff2d96f|לשלוח,שליחה,שלח,שולחים,send
+q62a28ff2d96f|לערוך,עריכה,ערוך,עורכים,edit
+q62a28ff2d96f|להעביר,העברה,העבר,להעביר הלאה,להעביר לחבר,forward
+q62a28ff2d96f|להגיב,תגובה,להוסיף תגובה,לשים תגובה,להגיב באימוג׳י,להוסיף אימוג׳י,ריאקשן,react
+q62a28ff2d96f|לענות,להשיב,מענה,השב,תשובה,reply
+q62a28ff2d96f|לקרוא,קריאה,קרא,read
+q62a28ff2d96f|להעתיק,העתקה,העתק,copy
+q62a28ff2d96f|לשתף,שיתוף,שתף,share
+q62a28ff2d96f|להצמיד,לנעוץ,נעיצה,הצמדה,להצמיד הודעה,להצמיד בצ׳אט,pin
+q62a28ff2d96f|לסמן בכוכב,לככב,לשים כוכב,כוכב,לסמן בכוכבית,לסמן כמועדפת,star
+q62a28ff2d96f|לעשות לייק,לייק,לתת לייק,לשים לייק,like
+q62a28ff2d96f|לשמור,שמירה,שמור,save
+q62a28ff2d96f|לתרגם,תרגום,translate
+q62a28ff2d96f|לצטט,ציטוט,quote
+q62a28ff2d96f|לדווח,דיווח,report
+q62a28ff2d96f|למחוק לכולם,מחיקה לכולם,מחק לכולם,למחוק אצל כולם,לבטל שליחה
+q1d7d30b14f47|וייפיי,וויפי,ויי פיי,ווי פיי,ויפי,ווי פי,וויי פיי,רשת אלחוטית,wifi,wi-fi
+qa355ead2acb7|וייפיי,וויפי,ויי פיי,ווי פיי,ויפי,ווי פי,וויי פיי,רשת אלחוטית,wifi,wi-fi
+q1d7d30b14f47|בלוטוס,בלוטות׳,בלוטות,בלוטוס׳,bluetooth,bt
+qa355ead2acb7|בלוטוס,בלוטות׳,בלוטות,בלוטוס׳,bluetooth,bt
+q1d7d30b14f47|מיקום,שירותי מיקום,ג׳י פי אס,גיפיאס,gps,location
+qa355ead2acb7|מיקום,שירותי מיקום,ג׳י פי אס,גיפיאס,gps,location
+q1d7d30b14f47|נתונים סלולריים,נתונים,אינטרנט סלולרי,גלישה סלולרית,דאטה,mobile data
+qa355ead2acb7|נתונים סלולריים,נתונים,אינטרנט סלולרי,גלישה סלולרית,דאטה,mobile data
+q1d7d30b14f47|נקודה חמה,נקודת גישה אישית,נקודת גישה,הוטספוט,שיתוף אינטרנט,hotspot
+qa355ead2acb7|נקודה חמה,נקודת גישה אישית,נקודת גישה,הוטספוט,שיתוף אינטרנט,hotspot
+q1d7d30b14f47|אפליקציות ברקע,יישומים ברקע,אפליקציות פתוחות,תוכנות ברקע
+qa355ead2acb7|אפליקציות ברקע,יישומים ברקע,אפליקציות פתוחות,תוכנות ברקע
+q1d7d30b14f47|אחוזים,אחוזי סוללה,אחוז סוללה,אחוזים של הסוללה
+qa355ead2acb7|אחוזים,אחוזי סוללה,אחוז סוללה,אחוזים של הסוללה
+q1d7d30b14f47|שעה,שעון,זמן,השעה,clock,time
+qa355ead2acb7|שעה,שעון,זמן,השעה,clock,time
+qbe1b0f52b6f8|אקס,טוויטר,טויטר,רשת אקס,x,twitter
+qbe1b0f52b6f8|אינסטגרם,אינסטה,instagram,insta,ig
+qbe1b0f52b6f8|סנאפצ׳ט,סנאפצ׳אט,snapchat,snap
+qbe1b0f52b6f8|לינקדאין,לינקדין,לינקד אין,linkedin
+qbe1b0f52b6f8|טלגרם,telegram
+qbe1b0f52b6f8|רדיט,reddit
+qbe1b0f52b6f8|דיסקורד,discord
+qbe1b0f52b6f8|טאמבלר,טמבלר,tumblr
+qbe1b0f52b6f8|ת׳רדס,תרדס,threads
+qbe1b0f52b6f8|טוויץ׳,twitch
+qbe1b0f52b6f8|בלוסקיי,בלו סקיי,bluesky,bsky
+qbe1b0f52b6f8|פינטרסט,pinterest
+seaBag|בגד ים,בגד רחצה,בגד ים לילדים
+seaBag|מכנסיים,מכנס קצר
+seaBag|שמלת חוף,שמלת ים
+falafelBar|סלט,סלט ירקות,סלט קצוץ,סלט ישראלי
+falafelBar|סחוג,זחוג
+fairBooth|צמר גפן מתוק,שערות סבתא,cotton candy
+q8207da2ba204|אוזן המן,אוזני המן,אזני המן,אזני-המן
+meals|אוזן המן,אוזני המן,אזני המן,אזני-המן
+q8207da2ba204|וופלים,וופל,ופל,ופלים
+kitchenware|מיקסר,מערבל,מערבל מזון,mixer
+kitchenpower|מיקסר,מערבל,מערבל מזון,mixer
+kitchenware|בלנדר,בלנדר חשמלי,blender
+kitchenpower|בלנדר,בלנדר חשמלי,blender
+kitchenware|קומקום,קומקום חשמלי,kettle
+kitchenpower|קומקום,קומקום חשמלי,kettle
+kitchenware|בר מים,תמי 4,תמי ארבע,מתקן מים
+kitchenpower|בר מים,תמי 4,תמי ארבע,מתקן מים
+kitchenware|מיקרוגל,מיקרו,microwave
+kitchenpower|מיקרוגל,מיקרו,microwave
+kitchenware|מדיח,מדיח כלים,dishwasher
+kitchenpower|מדיח,מדיח כלים,dishwasher
+meals|פנה,פסטה פנה
+meals|פרי,פירות,fruit,fruits
+meals|טוסט,טוסטים,toast
+meals|בקר,בשר בקר,beef
+meals|קציצה,קציצות,קציצות בשר
+sports|כדורשת,כדור רשת
+sports|אתלטיקה,אתלטיקה קלה,athletics
+sports|פינג פונג,טניס שולחן,טניס שולחני,table tennis,ping pong
+sports|פוטבול,פוטבול אמריקאי,american football
+sports|היאבקות,האבקות,wrestling
+sports|התעמלות,ג׳ימנסטיקה,gymnastics
+trades|גננת,גננת בגן ילדים
+trades|אינסטלטור,שרברב,plumber
+trades|נגר,נגרית,נגרים,carpenter
+trades|כבאי,כבאית,לוחם אש,לוחמת אש,firefighter
+trades|שוטר,שוטרת,שוטרים,שוטרות,police officer
+trades|חשמלאי,חשמלאית,חשמלאים,electrician
+trades|צייר,ציירת,ציירים,ציירות,painter
+trades|חקלאי,חקלאית,חקלאים,farmer
+trades|שדרן רדיו,שדרנית רדיו
+trades|נהג משאית,נהגת משאית
+trades|איש מכירות,אשת מכירות,אנשי מכירות,נציג מכירות,נציגת מכירות
+fridgeDoor|סויה,רוטב סויה,soy sauce
+fridgeDoor|צ׳ילי,רוטב צ׳ילי,צ׳ילי מתוק
+trainStop|רציף,מספר רציף,מספר הרציף,רציפים,platform
+trainStop|שעה,זמן,שעת יציאה,זמן יציאה,שעת היציאה
+trainStop|איחור,איחורים,עיכוב,עיכובים
+trainStop|יעד,תחנה סופית,תחנת יעד,יעד הנסיעה
+trainStop|תחנה,שם תחנה,שם התחנה
+busStop|מספר קו,מספרי קווים,מספרי אוטובוסים,מספר הקו,מספר אוטובוס,קווים,קו אוטובוס
+busStop|שלט,שלטים,שלט התחנה
+busStop|פח,פח אשפה,פח זבל
+busStop|סככה,סככת המתנה,סככת צל
+busStop|לוח זמנים,לוחות זמנים,לו״ז,זמני הגעה,זמני אוטובוסים
+busStop|ספסל,ספסלים,ספסל ישיבה,bench

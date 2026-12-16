@@ -1,0 +1,342 @@
+const ranks=['COMMON','UNCOMMON','RARE','EPIC','LEGENDARY','ULTIMATE']
+const rand=n=>Math.floor(Math.random()*n)
+function shuffle(items){
+ const a=items.slice()
+ for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}
+ return a
+}
+const load=(k,f)=>{try{return JSON.parse(localStorage.getItem('salados-'+k))??f}catch{return f}}
+const save=(k,v)=>{try{localStorage.setItem('salados-'+k,JSON.stringify(v))}catch{}}
+const ROUND_SECONDS=25, ROUND_MS=ROUND_SECONDS*1000
+function plain(s){
+ return s.replace(/^C\+\+$/i,'סי פלוס פלוס').replace(/^C#$/i,'סי שארפ').normalize('NFKD').toLowerCase().replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7'׳״"’]/g,'').replace(/[^א-תa-z0-9]+/g,' ').trim()
+}
+function normalize(s){
+ const p=plain(s)
+ if(p==='כובע ים')return 'כובע-ים'
+ if(p==='בגד ים'||p==='בגדי ים')return 'בגד-ים'
+ return p.replace(/ /g,'').replace(/[ךםןףץ]/g,c=>'כמנפצ'['ךםןףץ'.indexOf(c)]).replace(/יי/g,'י').replace(/וו/g,'ו')
+}
+function satisfiesLetters(t,s){
+ if(!t.lex)return true
+ const [kind,x]=t.lex
+ if(/[a-z0-9]/i.test(s))return false
+ const w=plain(s).replace(/[^א-ת]/g,'')
+ return kind==='length'?w.length===x:kind==='start'?w.startsWith(x):kind==='end'?w.endsWith(x):w.replace(/[ךםןףץ]/g,c=>'כמנפצ'['ךםןףץ'.indexOf(c)]).includes(x)
+}
+const lexicon=new Set()
+for(const topic of catalog){
+ topic.map=new Map()
+ topic.entries=[]
+ topic.rows.forEach((row,i)=>row.forEach(word=>{
+  const key=normalize(word),forms=topic.spellings?[word,...(topic.spellings[word]||[])]:[word,...(aliases[word]||'').split(',').filter(Boolean)]
+  const entry={word,i,key,forms}
+  topic.entries.push(entry)
+  for(const form of forms){
+   const n=normalize(form)
+   if(topic.map.has(n)&&topic.map.get(n)!==entry)throw Error('Ambiguous: '+topic.id+' '+form)
+   topic.map.set(n,entry);lexicon.add(n)
+  }
+ }))
+}
+const starters={
+ market:/^(?:(?:אני |אנחנו )?(?:קניתי בשוק|קניתי|קנינו|נקנה|אקנה|קונים|לקנות|אפשר לקנות|מוכרים בשוק|מוכרים|יש בשוק) )?(?:את )?(?:(?:חצי |שני )?(?:קילו|קילוגרם|קילוגרמים|שקית|סלסלה|ארגז|חבילה|צרור|בקבוק) (?:של )?)?/,
+ beach:/^(?:אני |אנחנו )?(?:לוקח|לוקחת|לוקחים|אקח|לקחתי|לקחנו|לקחת|מביא|מביאה|מביאים|הבאתי|הבאנו|אביא|אורז|ארזתי|שמים בתיק) (?:איתי |איתנו )?(?:לים |לחוף |לקמפינג |לטיול )?(?:את )?/
+}
+starters.seaBag=starters.camp=starters.skin=starters.dive=starters.beach
+starters.marketfruit=starters.produce=starters.market
+starters.coffee=/^(?:(?:אני )?(?:שותה|אשתה|מזמין|מזמינה|הזמנתי|אפשר לקבל|תביא לי|תביאי לי) )?(?:כוס של |כוס )?/
+starters.cafeTable=/^(?:המלצר |המלצרית )?(?:מביא|מביאה|מגיש|מגישה|הביא|הביאה) (?:לנו |לי )?(?:את )?/
+starters.storePhone=/^(?:אני )?(?:מוחק|מוחקת|מחקתי|למחוק|מוחקים|מסיר|מסירה|מסירים) (?:את |לי )?/
+starters.meals=/^(?:אני )?(?:אוכל|אוכלת|אכלתי|הכנתי|בישלתי|מנה של|צלחת של) /
+function formsFor(s,topic){
+ const p=plain(s),variants=new Set([p])
+ if(starters[topic.id])variants.add(p.replace(starters[topic.id],''))
+ if(topic.id==='beach'||topic.id==='camp'){
+  for(const v of variants)variants.add(v.replace(/ (לים|לחוף|לקמפינג|לטיול)$/,''))
+ }
+ if(['school','cafe','station','garage','kitchen','wedding','zoo'].includes(topic.id))
+  variants.add(p.replace(/^(?:יש|מצאתי|ראיתי|אפשר למצוא|רואים) (?:שם )?(?:את )?/,''))
+ const keys=new Set()
+ for(const v of variants){
+  if(!v)continue
+  const stripped=v.replace(/(^| )ה(?=[א-ת]{2})/g,'$1')
+  for(const text of new Set([v,stripped])){
+   const k=normalize(text)
+   keys.add(k)
+   if(lexicon.has(k))continue
+   // Inflect the head of the compound only. Never discard an unknown qualifier.
+   const [head,...tail]=text.split(' '),suffix=tail.length?' '+tail.join(' '):''
+   if(head.length>=4&&/(ים|ות)$/.test(head)){
+    const stem=head.slice(0,-2)
+    for(const ending of ['','ה','ת','י','ית'])keys.add(normalize(stem+ending+suffix))
+   }
+   if(head.length>3&&head.endsWith('י')&&tail.length)keys.add(normalize(head.slice(0,-1)+suffix))
+   if(['trades','jobs','school','oldjob','weddingstaff','medicalstaff','coffeepeople','engineering','tech','auto','stationstaff','doctor','film'].includes(topic.id)){
+    for(const end of ['ית','ת','ה'])if(head.endsWith(end)&&head.length-end.length>=3)keys.add(normalize(head.slice(0,-end.length)+suffix))
+   }
+   if(/^סנדוויץ |^סנדויץ |^כריך עם /.test(text))keys.add(normalize(text.replace(/^(סנדוויץ|סנדויץ|כריך) (עם )?/,'כריך ')))
+  }
+ }
+ return [...keys].filter(Boolean)
+}
+function resolve(topic,s,typos=true){
+ if(!satisfiesLetters(topic,s))return null
+ if(topic.lex){const entry=topic.map.get(normalize(s));return entry?.forms.some(f=>plain(s)===plain(f))?entry:null}
+ if(!topic.prefix){
+  const direct=topic.map.get(normalize(s))
+  if(direct)return direct
+  s=s.replace(/^\s*(?:התשובה שלי היא|התשובה שלי|אני בוחר|אני בוחרת|אני אומר|אני אומרת)\s+/,'')
+ }
+ if(topic.id==='q36cb54ceb5fb')s=plain(s).replace(/^(גבינה|גבינת) /,'')
+ if(topic.id==='q3ce6755fbd0a')s=plain(s).replace(/^(?:נהר|נחל) /,'').replace(/^ה(?=[א-ת]{3})/,'')
+ if(topic.id==='q8d49c3b15fa0'&&!topic.map.has(normalize(s)))s=plain(s).replace(/^הר /,'')
+ if(topic.id==='qea829663165e'){
+  const v=plain(s)
+  for(const p of [v,'ים '+v,'הים '+v,'הים ה'+v,'האוקיינוס '+v,'האוקיינוס ה'+v])if(topic.map.has(normalize(p)))return topic.map.get(normalize(p))
+ }
+
+ if(topic.prefix){
+  const p=plain(s),tail=topic.prefix.startsWith('-'),part=tail?topic.prefix.slice(1):topic.prefix
+  if(tail&&p.endsWith(' '+part))s=p.slice(0,-part.length-1)
+  if(!tail&&p.startsWith(part+' '))s=p.slice(part.length+1)
+ }
+ if(topic.id==='coffee'){
+  let base=plain(s).replace(starters.coffee,'').replace(/ בבקשה$/,'')
+  // Peel only complete ordering modifiers. Keep the most specific drink.
+  for(let i=0;i<5;i++){
+   const drink=topic.map.get(normalize(base))
+   if(drink)return drink
+   const shorter=base.replace(/ (?:קטן|קטנה|בינוני|בינונית|גדול|גדולה|חזק|חלש|טייק אווי|לקחת|סחוט טרי|סחוט|סחוטה|(?:עם|בלי|ללא) (?:סוכר|קצף|קרח|חלב)|(?:על |עם )?(?:בסיס )?(?:חלב )?(?:שיבולת שועל|סויה|שקדים|אורז|חלב))$/,'')
+   if(!shorter||shorter===base)break
+   base=shorter
+  }
+  s=base
+ }
+ if(topic.id==='q21c41d5aed02')s=plain(s).replace(/^בבקשה /,'').replace(/ בבקשה$/,'')
+ if(composable.has(topic.id)||topic.id==='meals'||topic.id==='coffee')s=s.replace(/([א-ת])\s*\+\s*(?=[א-ת])/g,'$1 עם ')
+ const direct=topic.map.get(normalize(s))
+ if(direct)return direct
+ const keys=formsFor(s,topic)
+ for(const k of keys)if(topic.map.has(k))return topic.map.get(k)
+ const inferred=infer(topic,s)
+ if(inferred)return inferred
+ if(composable.has(topic.id)&&/ ו[א-ת]{2}| עם /.test(plain(s)))return null
+ if(topic.prefix||['states','aleph','seaBorder','cities','basket'].includes(topic.id)||!typos||keys.some(k=>lexicon.has(k)))return null
+ const n=keys[0]
+ if(!n||n.length<5||/\d|^(לא |בלי |אין )/.test(plain(s)))return null
+ let match=null
+ for(const [term,v] of topic.map){
+  if(v.derived)continue
+  if(Math.abs(n.length-term.length)>1||term.length<5||term[0]!==n[0])continue
+  let j=0;while(j<n.length&&n[j]===term[j])j++
+  if(n.slice(j+1)===term.slice(j+1)||n.slice(j+1)===term.slice(j)||n.slice(j)===term.slice(j+1)||(n[j]===term[j+1]&&n[j+1]===term[j]&&n.slice(j+2)===term.slice(j+2))){
+   if(match&&match!==v)return null
+   match=v
+  }
+ }
+ return match
+}
+const activeQuestions=catalog.filter(t=>!t.reference)
+const questionIndex=new Map(catalog.map(t=>[t.id,t]))
+const leaders={
+ ice:/^(?:גלידת|גלידה בטעם|גלידה|טעם) /,
+ soup:/^מרק /,salads:/^סלט /,cakes:/^עוגת /,pizza:/^(?:פיצה עם|פיצה|תוספת) /,
+ shake:/^(?:שייק פירות עם|שייק עם|שייק פירות|שייק) /,juice:/^מיץ /,jams:/^(?:ריבת|קונפיטורת) /,pita:/^(?:פיתה עם|פיתה|בפיתה) /,
+ engineering:/^(?:הנדסת|הנדסה|מהנדס|מהנדסת) /,doctor:/^(?:רופא|רופאת|רופאה|רפואת) /,class:/^(?:שיעור ב|שיעור|לימודי) /
+}
+const composable=new Set(['pizza','shake','ice','saladveg','soup','salads','cakes','jams','pita','juice'])
+for(const t of catalog)if(t.mix)composable.add(t.id)
+const prefixFor={salads:'סלט ',cakes:'עוגת ',soup:'מרק '}
+function fragment(t,s){
+ const value=plain(s).replace(leaders[t.id]||/(?!)/,'')
+ const prefix=prefixFor[t.id]||''
+ for(const option of [value,prefix+value])for(const k of formsFor(option,t)){
+  const entry=t.map.get(k)
+  if(entry&&!entry.derived)return entry
+ }
+ return null
+}
+// One-way inclusions. A brass instrument is also a musical instrument.
+// A general instrument need not be brass. Never infer historical dates here.
+const subsets={animals:['sea','fish','reptile','birds','cats','bugs','monkeys','desert','farm'],produce:['marketfruit','roots'],kitchenware:['kitchenhand','kitchenpower'],sports:['ball','water','winter','run'],music:['winds','strings','drums','oldmusic'],sea:['oceanfish'],fish:['oceanfish']}
+// Proof by context: derive a dish or drink only if the entire filling or
+// flavour resolves within the exact child question. No recursive free text.
+const contextRoutes=[
+ ['coffee','מיץ','juice'],['coffee','שייק','shake'],
+ ['meals','בורקס','q5d7a3c309068'],['meals','רביולי','q1222380e7378'],
+ ['meals','פיצה','pizza'],['meals','טוסט','mix98fd2e85256a'],
+ ['meals','כריך','mix396bd69531d1'],['meals','טורטייה','mix3548d3858b51'],
+ ['meals','חביתה','q4a7f98d6c931'],['meals','גלידת','ice'],
+ ['meals','סושי','q0f805903b8a4'],['meals','מרק','soup'],
+ ['meals','פסטה','pasta'],['meals','עוגת','cakes'],['meals','סלט','salads'],
+ ['meals','המבורגר','mix1fbe40960b73'],['meals','פנקייק','q353b8f47c5a7'],
+ ['meals','פיתה','pita'],['meals','שווארמה','qb6af6baf13d2']
+].map(([root,label,id])=>{
+ const child=questionIndex.get(id)
+ if(!child)throw Error('Missing typed category '+id)
+ return {root,label,child}
+})
+function scopedDish(t,s){
+ const p=plain(s).replace(/^סנדו+י[ץצ] /,'כריך ').replace(/^גלידה (?:בטעם )?/,'גלידת ').replace(/^טורטיה /,'טורטייה ')
+ for(const {root,label,child} of contextRoutes){
+  if((root!==t.id&&child.id!==t.id)||!p.startsWith(label+' '))continue
+  const value=p.slice(label.length+1).replace(/^(?:עם|במילוי|בתוספת|בטעם) (?:של )?/,'')
+  if(value.startsWith(label+' '))continue
+  const v=fragment(child,value)||combine(child,value)
+  if(!v)continue
+  if(child.id===t.id)return v
+  const word=v.word.startsWith(label+' ')?v.word:label+' '+v.word,key=normalize(word)
+  const canonical=t.map.get(key)
+  if(canonical)return canonical
+  return {key,word,i:Math.min(4,v.i+(v.derived?0:1)),derived:true,source:child.id,forms:[word]}
+ }
+ return null
+}
+function infer(t,s){
+ const dish=scopedDish(t,s)
+ if(dish)return dish
+ if(subsets[t.id]?.length){
+  for(const id of subsets[t.id]){
+   const child=questionIndex.get(id)
+   const entry=child.map.get(normalize(s))
+   if(!entry||entry.derived)continue
+   return {...entry,i:Math.min(4,entry.i+1),derived:true,source:id}
+  }
+ }
+
+ // Validate all parts of a new compound. Neither a novel spelling nor
+ // a rare modifier alone can create a high tier.
+ if(!leaders[t.id]&&!composable.has(t.id))return null
+ let p=plain(s)
+ if(leaders[t.id])p=p.replace(leaders[t.id],'')
+ const simple=fragment(t,p)
+ if(simple)return simple
+ return combine(t,p)
+}
+function combine(t,p){
+ if(!composable.has(t.id))return null
+ // A second ingredient can itself start with vav (e.g. וניל). Test each
+ // possible boundary and accept only a fully validated split.
+ let found
+ for(const m of p.matchAll(/ ו(?=[א-ת]{2})| עם | בתוספת | פלוס /g)){
+  const left=p.slice(0,m.index),right=p.slice(m.index+m[0].length)
+  if(left.length<2||right.length<2)continue
+  const a=fragment(t,left),b=fragment(t,right)
+  if(!a||!b)continue
+  if(found&&!(found.includes(a)&&found.includes(b)))return null
+  found=[a,b]
+ }
+ if(!found)return null
+ if(found[0]===found[1])return found[0]
+ found.sort((a,b)=>a.key<b.key?-1:1)
+ const i=Math.min(...found.map(x=>x.i))
+ const prefix=prefixFor[t.id]
+ const word=found.map((v,j)=>j&&prefix&&v.word.startsWith(prefix)?v.word.slice(prefix.length):v.word).join(' ו')
+ const existing=t.map.get(normalize(word))
+ if(existing)return existing
+ const reverse=t.map.get(normalize(found[1].word+' ו'+found[0].word))
+ if(reverse)return reverse
+ return {word,i,key:found.map(v=>v.key).join('+'),derived:true,forms:[word]}
+}
+// Save only combinations whose two canonical components validate on every launch.
+const discovered=[]
+function remember(t,entry,saveNow=true){
+ const root=questionIndex.get(t.id)
+ if(!entry?.derived||root.map.has(normalize(entry.word))||discovered.length>=350)return
+ if(infer(root,entry.word)?.key!==entry.key)return
+ root.map.set(normalize(entry.word),entry)
+ root.entries.push(entry)
+ discovered.push([t.id,entry.word])
+ if(saveNow)save('combinations-v1',discovered)
+}
+const oldDiscoveries=load('combinations-v1',[])
+if(Array.isArray(oldDiscoveries))for(const row of oldDiscoveries.slice(0,350)){
+ if(!Array.isArray(row))continue
+ const [id,w]=row,t=questionIndex.get(id)
+ if(t&&typeof w==='string'&&w.length<=60)remember(t,infer(t,w),false)
+}
+// The same mix applies to a local game and to an online room. Choose only
+// among unseen prompts. Keep large subjects moving throughout a full cycle.
+const familyOf=t=>t.family||t.id
+function choosePrompt(pool,recentIds,opening){
+ const recent=recentIds.slice(-8).map(id=>questionIndex.get(id)).filter(Boolean)
+ const families=new Set(recent.map(familyOf))
+ const last=recent.at(-1)
+ // Balance the remaining deck so that word puzzles do not accumulate at its tail.
+ let left=0
+ const balance=Object.create(null)
+ for(const t of pool){
+  if(t.lex)left++
+  balance[t.domain]=(balance[t.domain]||0)+1
+ }
+ const pressure=left>0&&left>=(pool.length-left)*.82
+ const gapSince=recent.slice().reverse().findIndex(t=>t.lex)
+ const wantLetters=left>0&&recent.length>0&&gapSince!==0&&(
+  pressure||(gapSince<0?Math.random()<Math.min(1,.32*recent.length):gapSince>=3||Math.random()<Math.min(1,(left/(pool.length-left||1))*(gapSince===1?.33:1.6))))
+ const recentKinds=recent.slice(-4).filter(t=>t.lex).map(t=>t.lex[0])
+ const recency=new Map(recent.map((t,i)=>[t.domain,recent.length-i]))
+ const editedGap=recent.slice(-3).every(t=>!t.edited)
+ const jitter=Object.fromEntries(Object.keys(balance).map(k=>[k,Math.random()*36]))
+ let best,min=Infinity
+ for(const t of pool){
+  const gap=recency.get(t.domain)||9
+  const cost=(recent.includes(t)?10000:0)+(t.lex&&gapSince===0?2200:0)+(Boolean(t.lex)!==wantLetters?(pressure?1400:86):0)+(t.lex&&recentKinds.includes(t.lex[0])?18:0)+(gap===1?500:gap<=4?125:0)+(families.has(familyOf(t))?150:0)
+   +Math.max(0,5-gap)*14+(gap<=7?5:0)+(last?.edited&&t.edited?7:0)
+   +(opening&&t.broad?320:0)+(opening&&!recent.length&&!t.edited?180:0)+(opening&&(t.lex||t.prefix)?85:0)+(opening&&['tech','science','time'].includes(t.domain)?45:0)
+   +(opening&&['basket','states','bands','seaBorder','infield','coffeepeople','coffee'].includes(t.id)?35:0)
+   +((!recent.length||editedGap)&&t.edited?-13:0)
+   -Math.min(60,160*balance[t.domain]/pool.length)+jitter[t.domain]+Math.random()*24
+  if(cost<min){best=t;min=cost}
+ }
+ return best
+}
+function makeDeck(n){
+ const ids=new Set(activeQuestions.map(t=>t.id))
+ const saved=load('question-cycle-v2',[])
+ const seen=new Set(Array.isArray(saved)?saved.filter(k=>ids.has(k)):[])
+ const prev=load('previous-deck',[])
+ const previous=Array.isArray(prev)?prev.filter(k=>ids.has(k)):[]
+ const deck=[]
+ while(deck.length<n){
+  if(seen.size>=ids.size)seen.clear()
+  const pool=activeQuestions.filter(t=>!seen.has(t.id)&&!deck.includes(t))
+  const fresh=pool.filter(t=>!previous.includes(t.id))
+  const next=choosePrompt(fresh.length?fresh:pool,[...previous,...deck.map(t=>t.id)],deck.length===0)
+  seen.add(next.id);deck.push(next)
+ }
+ save('question-cycle-v2',[...seen])
+ save('previous-deck',deck.map(t=>t.id))
+ return deck.map(t=>({...t,mode:t.type==='T'?(rand(2)?'old':'new'):t.type==='H'?'history':'rare'}))
+}
+function effectiveRank(t,entry){
+ if(t.mode==='old')return 5-entry.i
+ if(t.type!=='R'||!t.adjust||!Object.hasOwn(t.adjust,entry.key))return entry.i
+ return Math.min(5,Math.max(0,entry.i+Math.sign(t.adjust[entry.key])))
+}
+function exampleBands(t){
+ const rows=Array.from({length:6},()=>[])
+ for(const entry of t.entries)if(!entry.derived)rows[effectiveRank(t,entry)].push(entry.word)
+ return rows
+}
+function evaluateAnswer(t,s,left,learn=true,typos=true,durationMs=ROUND_MS){
+ const match=resolve(t,s,typos)
+ if(!match)return null
+ const fresh=!!match.derived&&!questionIndex.get(t.id).map.has(normalize(match.word))
+ if(learn)remember(t,match)
+ const rank=effectiveRank(t,match)
+ const detail=t.meta?.[match.key],ageBonus=detail?5*detail.age:0
+ const speed=Math.ceil((detail?25:50)*Math.max(0,Math.min(1,left/durationMs)))
+ return {...match,rank,fresh:fresh&&t.map.has(normalize(match.word)),ageBonus,speed,rarity:detail?.rarity,score:100*(rank+1)+ageBonus+speed}
+}
+function tally(sets){
+ // Even a stale client or pre-upgrade room can never use a backup answer.
+ const picks=sets.map(set=>set[0])
+ return picks.map(a=>{
+  const zero={score:0,rank:-1,cancelled:[]}
+  if(!a)return {...zero,word:'נגמר הזמן'}
+  if(picks.filter(other=>other&&other.key===a.key).length>1)
+   return {...zero,word:'כפילות',cancelled:[a.word]}
+  return {...a,cancelled:[]}
+ })
+}

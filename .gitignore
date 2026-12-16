@@ -1,0 +1,22 @@
+dist/
+node_modules/
+.local/
+
+# Game dictionaries built from tools/
+web/bank.js
+web/ziko-data.js
+
+# Local hosting, environment and player data
+.openai/
+.wrangler/
+wrangler.jsonc
+wrangler.json
+wrangler.toml
+.env
+.env.*
+.dev.vars*
+*.db
+*.db-*
+*.sqlite*
+*.log
+.DS_Store

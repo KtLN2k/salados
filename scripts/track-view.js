@@ -1,0 +1,26 @@
+// Local geometry fixture. No room, network, or stored game results.
+{
+ const names=['קיווי זריז','בן','תות בר','מנגו טורבו','ליים חצוף','ארז','יאיר','שירה','אגס ירוק','דורון','אריאל','אבוקדו','אורי','מאיה','גלית','איתי','רוני','דן','שני','תפוז קופץ']
+ const opts=new URLSearchParams(location.search)
+ const count=Number(opts.get('n'))||20
+ const question=questionIndex.get('coffee')
+ const players=names.slice(0,count).map((name,i)=>{
+  const rank=[3,5,4,2,1,0][i%6],score=rank*100+136
+  return {name,online:true,id:i+1,fruit:i%8,tone:tones[i%10],total:1722+(i*73%180)+score*.5,result:{word:question.rows[rank][0],rank,score,speed:36,cancelled:[]}}
+ })
+ const r={me:2,host:2,phase:'results',number:5,length:10,turn:'demo',players,start:Date.now()-23000,end:Date.now(),revealed:Date.now()+500,now:Date.now(),q:{id:question.id,mode:'rare'}}
+ scheduleSync=()=>{}
+ actions.netNext=()=>location.reload()
+ // Dev-only frozen pose for side-by-side checks at a known race instant.
+ if(opts.has('pose')){
+  const t=Math.min(1,Math.max(0,Number(opts.get('pose'))||0))
+  for(const p of players)p.total=2400+Math.round((1-raceEase(t))*p.result.score)
+  const realNow=performance.now(),time=Date.now()
+  r.revealed=time-350-2600*t
+  Date.now=()=>time
+  performance.now=()=>realNow
+  window.requestAnimationFrame=()=>0
+ }
+ net={state:r}
+ renderRoom(r)
+}

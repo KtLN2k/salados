@@ -1,0 +1,24 @@
+import {readFileSync as read,writeFileSync as write,mkdirSync,readdirSync} from 'node:fs'
+import {execFileSync} from 'node:child_process'
+execFileSync(process.execPath,['tools/build.cjs'])
+execFileSync(process.execPath,['tools/ziko-build.cjs'])
+const types={js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',html:'text/html; charset=utf-8',svg:'image/svg+xml',ttf:'font/ttf',png:'image/png',webmanifest:'application/manifest+json',txt:'text/plain; charset=utf-8'}
+const assets={}
+// Publish each room asset with its matching arena code. A partly refreshed
+// HTML document must never leave the room picker without its dependencies.
+const pairs={'rooms.js':'ball.js','rooms.css':'ball.css'}
+for(const file of readdirSync('web')){
+ if(Object.values(pairs).includes(file))continue
+ const type=types[file.split('.').at(-1)]
+ if(!type)throw Error(file)
+ let body=read('web/'+file)
+ if(file==='index.html')body=Buffer.from(body.toString().replace('<script src="ball.js"></script>','').replace('<link rel="stylesheet" href="ball.css">',''))
+ if(pairs[file]){
+  const other=read('web/'+pairs[file])
+  body=Buffer.concat(file==='rooms.js'?[other,Buffer.from('\n;\n'),body]:[body,Buffer.from('\n'),other])
+ }
+ assets['/'+file]=[type,body.toString('base64')]
+}
+mkdirSync('dist/server',{recursive:true})
+const source=['web/bank.js','web/players.js','web/ziko-data.js','web/ziko-engine.js','worker/learning.js','tools/ball.js','worker/ball.js','worker/board.js','worker/duel.js','worker/index.js'].map(f=>read(f,'utf8')).join('\n;\n')
+write('dist/server/index.js','const files='+JSON.stringify(assets)+';\n'+source)

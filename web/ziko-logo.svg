@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 570 226">
+ <defs>
+ <g id="letters" stroke-linejoin="round">
+ <path d="M28 47L176 32L166 81L88 151L161 139L150 188L5 202L13 154L91 82L19 97Z"/>
+ <path d="M188 83L241 75L234 189L178 193Z"/>
+ <path d="M260 31L317 26L310 88L360 17L421 27L351 110L403 181L337 191L303 132L299 185L247 189Z"/>
+ <path fill-rule="evenodd" d="M484 26C586 26 571 206 469 198C359 189 384 25 484 26ZM481 78C452 74 442 146 471 147C502 151 511 81 481 78Z"/>
+ <path d="M214 1L226 23L254 25L234 45L238 71L214 59L190 70L196 44L177 24L203 22Z"/>
+ </g>
+ </defs>
+ <g transform="translate(3 9)" fill="#172344" stroke="#162442"><use href="#letters" transform="translate(0 9)" stroke-width="14"/><use href="#letters" fill="#ff8a3d" stroke-width="12"/><use href="#letters" transform="translate(0 -3)" fill="#ffcf37" stroke-width="9"/>
+ <path fill="#ff5260" stroke-width="8" stroke-linejoin="round" d="M214 -2L226 20L254 22L234 42L238 68L214 56L190 67L196 41L177 21L203 19Z"/>
+ <path fill="none" stroke="#fff59a" stroke-linecap="round" stroke-width="8" d="M39 55L136 45M199 91L219 88M276 41L271 81M427 81Q443 46 478 40M69 169L110 159"/>
+ <path fill="none" stroke="white" stroke-linecap="round" stroke-width="5" d="M201 29L210 28L214 20"/>
+ </g>
+</svg>

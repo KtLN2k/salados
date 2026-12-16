@@ -1,0 +1,240 @@
+const $=q=>document.querySelector(q),main=$('main'),dialog=$('dialog'),footer=$('footer')
+const icons={
+sound:'<path d="M2 9H6L12 4V20L6 15H2Z" fill="currentColor"/><path d="M16 8Q20 12 16 16M19 4Q27 12 19 20"/>',
+mute:'<path d="M2 9H6L12 4V20L6 15H2Z" fill="currentColor"/><path d="M16 9L22 15M16 15L22 9"/>',
+play:'<path d="M5 3 21 12 5 21Z" fill="currentColor"/>',
+friends:'<circle cx="9" cy="7" r="3.6"/><path d="M2 21V18Q2 14 9 14T16 18V21ZM15 4Q21 7 15 11M18 14Q23 15 22 21"/>',
+x:'<path d="M5 5 19 19M5 19 19 5"/>',
+check:'<path stroke-width="3.5" d="M3 11 10 18 21 5"/>',
+trophy:'<path d="M6 3H18V7Q18 15 12 15Q6 15 6 7ZM6 5H2Q2 12 8 12M18 5H22Q22 12 16 12M12 15V21M7 21H17"/>',
+0:'<path fill="currentColor" d="M3 7H21L16 17H-1Z"/>',
+1:'<path d="M1 18 8 6H14L7 18ZM12 18 19 6H24L18 18Z" fill="currentColor"/>',
+2:'<path d="M1 9 6 3H18L23 9 12 21ZM1 9H23M7 9 12 21 17 9 12 3Z" stroke-width="1.6"/>',
+3:'<path d="M13 1 2 14H10L8 23 22 9H14L18 1Z" fill="currentColor"/>',
+4:'<path d="M1 5 7 11 12 3 17 11 23 5 20 18H4Z" fill="currentColor"/><path d="M5 21H19"/>',
+5:'<path d="M12 0 14 7 21 3 17 10 24 12 17 14 21 21 14 17 12 24 10 17 3 21 7 14 0 12 7 10 3 3 10 7Z" fill="currentColor"/>'
+}
+const mark='<svg viewBox="0 0 68 48" fill="currentColor" aria-hidden="true"><path d="M1 16 29 13 23 19H1ZM5 24H25L22 29H3ZM11 34H33L30 38Z"/><path d="M44 13C15 0 12 53 39 44Q65 49 65 23Q65 6 44 13M44 11Q32 13 28 2Q42 1 44 11M44 11Q49-1 62 1Q60 11 44 11"/><path stroke="#c0fa34" stroke-width="4" d="M41 21 39 28M53 21 51 28M37 32Q44 40 52 32" fill="none"/></svg>'
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" fill="none">'+icons[k]+'</svg>'
+const esc=s=>s.replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const btn=(label,action,k='',cls='btn')=>'<button type="button" class="'+cls+'" data-act="'+action+'"><b>'+(k!==''?icon(k):'')+label+'</b></button>'
+const tag=s=>'<div class="eyebrow">'+s+'</div>'
+const colors=['#eae7de','#b8f984','#65dcff','#c1aaff','#ffc659','#c0fa34']
+const rank=i=>'<b class="rank" style="--accent:'+colors[i]+'">'+icon(i)+ranks[i]+'</b>'
+const tape=ranks.map((_,i)=>rank(i)).join('')
+const runImg=actor(validFruit(load('fruit',0)),'run')
+const actions={}
+let game=null,frame,clock=null
+function header(){
+ const muted=soundPrefs.muted
+ const sound='<button class="sound" aria-label="'+(muted?'הפעלת צלילים':'השתקה')+'" data-act="sound">'+icon(muted?'mute':'sound')+'</button>'
+ const replay=document.body.classList.contains('home')&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+ const markButton='<button aria-label="'+(replay?'הפעלת הפתיח של סלאדוס':'סלאדוס, תפריט ראשי')+'" class="mini" data-act="'+(replay?'intro':'exit')+'">'+mark+'<img src="brand.svg" alt=""></button>'
+ const stat='<button class="record" data-act="profile" aria-label="בחירת כינוי ודמות">'+portrait(soloFruit)+'<span>'+(onlineName?labelName(onlineName):'הכינוי שלי')+'</span></button>'
+ if($('#preferences')){
+  $('header').innerHTML=markButton+'<div class="tools">'+btn('חזרה למשחק','exit','back','back-menu')+'</div>'
+  return
+ }
+ const gear=document.body.classList.contains('home')?'<a class="gear" href="#settings" aria-label="הגדרות" title="הגדרות">'+icon('gear')+'<span>הגדרות</span></a>':''
+ $('header').innerHTML=markButton+'<div class="tools">'+(!game?stat+btn('איך משחקים?','rules','',''):(game.done?'':btn('יציאה','exit','x','exit')))+sound+gear+'</div>'
+}
+function show(html,bg='#bcaaff',home=false){
+ cancelAnimationFrame(frame);clock=null
+ document.body.className=home?'home':''
+ document.body.style.setProperty('--bg',bg)
+ main.innerHTML=home?html:'<section class="panel">'+html+'</section>'
+ header()
+ footer.innerHTML=home?'<div class="tape">'+tape+'</div><div aria-hidden="true" class="tape">'+tape+'</div>':''
+ activeViewport.refresh()
+ scorePlayer.scene(!!$('#entry,.starting,.display-room'))
+ window.scrollTo(0,0)
+}
+function home(){
+ document.title='SALADOS • סלאדוס'
+ game=null
+ show('<section class="hero"><div class="art"><img src="runner.svg" alt="תפוח עם משקפי שמש מזנק קדימה"></div><div class="copy"><h1><img class="wordmark" src="brand.svg" alt="SALADOS"></h1><div class="subtitle">כמה נדיר הראש שלך?</div><p>'+ROUND_SECONDS+' שניות. תשובה נכונה אחת. מי יגיע רחוק יותר?</p><div class="actions">'+btn('ראש בראש','seek','play')+btn('חדר פרטי','multi','friends','btn alt')+'</div>'+'<div class="match-note">אונליין · יריב אקראי או חברים בקוד</div>'+btn('יש לי קוד חדר','joinCode','friends','join-shortcut')+'</div><section id="hall" aria-label="טבלת מובילים"></section></section>','#bcaaff',true)
+ if(typeof startHall==='function')startHall()
+}
+function modal(title,content){
+ dialog.innerHTML='<h2 id="heading">'+title+'</h2>'+content
+ if(!dialog.open)dialog.showModal()
+}
+actions.intro=()=>{play([285,395,550],.09,'clicks');launchSalados()}
+actions.rules=()=>modal('איך משחקים?','<div class="rules"><p><b>ראש בראש אונליין.</b> המשחק מחפש יריב אמיתי. הכינוי שבחרתם יופיע מול היריב ובטבלה הציבורית. משחקים שבע שאלות, גם אם שניכם כתבתם את אותה התשובה. בין השאלות עוברים אוטומטית.</p><p><b>'+ROUND_SECONDS+' שניות לכל שאלה במרוץ.</b> התשובה המתאימה הראשונה ננעלת מיד. אם המילה לא מתאימה, אפשר לנסות שוב כל עוד נשאר זמן. בלי תשובה מתאימה מקבלים אפס.</p><p><b>שימו לב ליעד.</b> חפשו תשובה נדירה, עתיקה או מודרנית. בסיבוב ״עתיק ונדיר״ הדרגה משלבת נדירות ותקופה. ככל שהתשובה עתיקה יותר, מקבלים גם בונוס ותק.</p><p><b>100 נקודות לכל דרגה</b> ועוד עד 50 על מהירות. ב״עתיק ונדיר״ הבונוס מתחלק בין ותק למהירות, עד 25 לכל אחד. כל נקודה שווה מטר על המסלול. המרחק מצטבר משאלה לשאלה. המצלמה עוקבת אחריכם. לחצו על שם בטבלה כדי לבדוק את התוצאה שלו. האפקטים מסמנים את הדרגה בלבד.</p><p><b>טבלת המובילים.</b> נספרים רק משחקי ראש בראש שהסתיימו מול יריב אקראי. השיא היומי והסכום היומי מתאפסים בחצות בישראל. שיא כל הזמנים הוא התוצאה הטובה ביותר במשחק אחד. משחקים חוזרים הם ידידותיים.</p><p><b>עם חברים</b> עד 20 משתתפים במרוץ, עד 10 בקבוצות ובכדור אחרון. כל אחד משחק מהמכשיר שלו. המארח שולח קוד או קישור. הדרגות בחדרים מתעדכנות לפי שכיחות של תשובות נכונות במשחקים קודמים. במצב כפילויות, כל מי ששלח את אותה תשובה מקבל אפס בסיבוב הזה. הניקוד המצטבר קובע מי מנצח.</p><p><b>כדור אחרון.</b> בחדר עם חברים הכדור עובר פעם אחת לכל שחקן בסדר אקראי. רק מי שקיבל את הכדור בוחר תשובה. טעות או סוף הזמן מובילים להדחה. בכל סבב יורדת שנייה, מ־10 עד 5. מי שנשאר אחרון מנצח.</p><p><b>ניסיון אישי.</b> בסיום משחק מקבלים 10 נקודות ניסיון לכל דרגה של תשובה שזכתה בניקוד. בכל 500 עולים רמה. הרמה נשמרת במכשיר ואינה משנה את הניקוד.</p></div><div class="levels">'+tape+'</div>'+btn('הבנתי','close','check')+'<br>'+btn('חיפוש במאגר התשובות','dictionary','','link'))
+actions.sound=()=>{
+ adjustSound('muted',!soundPrefs.muted)
+ const focused=document.activeElement?.matches('.sound')
+ header()
+ if(focused)$('.sound').focus({preventScroll:true})
+ play([420,630],.08,'clicks')
+}
+actions.exit=()=>{
+ if($('#preferences'))return leaveSettings()
+ if($('#seeking'))return actions.cancelSeek()
+ if(game?.online)return onlineExit()
+ home()
+}
+actions.close=()=>{
+ dialog.close();main.style.visibility=''
+ if(clock?.pause){clock.end+=performance.now()-clock.pause;clock.pause=0;tick();$('#entry')?.focus({preventScroll:true})}
+}
+dialog.addEventListener('cancel',e=>{e.preventDefault();actions.close()})
+const laneTag=(id,tone)=>'<span class="lane-tag" style="--lane:'+validTone(tone)+'deg">'+portrait(id)+'</span>'
+const labelName=(v)=>'<bdi>'+esc(v||'אורח')+'</bdi>'
+let onlineName=load('public-name','')
+if(!validAlias(onlineName))onlineName=''
+let soloFruit=validFruit(load('fruit',0)),draftFruit=soloFruit
+actions.pick=i=>{draftFruit=validFruit(i);refreshFruit();play([360+32*i,535+19*i],.06,'clicks')}
+actions.audition=()=>audition()
+actions.pose=i=>{audition(i);dialog.querySelector('[aria-pressed=true]').focus({preventScroll:true});if(i===5)play([440,664,880,1320],.08)}
+let soloName=cleanName(load('player','')),soloTone=validTone(load('tone',0))
+let draftName=soloName,draftTone=soloTone
+const dice='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 3H21V22H2Z"/><path d="M6 7H8M15 7H17M10.5 12.5H12.5M6 18H8M15 18H17" stroke-width="3.3"/></svg>'
+function nameSlot(i=0){
+ const prompt='שם או כינוי',target='',current=draftName
+ return '<div class="name-slot"><button data-act="audition" class="skin-btn" title="אנימציות" aria-label="צפייה באנימציות">'+portrait(draftFruit)+'</button><input class="player" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="14" enterkeyhint="done" value="'+esc(current||'')+'" aria-label="'+prompt+'" placeholder="'+prompt+'"><button type="button" class="dice" aria-label="הגרלת כינוי'+target+'" title="הגרלת כינוי" data-act="nick:'+i+'">'+dice+'</button></div>'
+}
+function readNames(){if($('.player'))draftName=cleanName($('.player').value)}
+main.addEventListener('input',e=>{
+ if(!e.target.matches('.player'))return
+ readNames();$('#err').textContent=''
+ document.querySelectorAll('.player').forEach(el=>el.removeAttribute('aria-invalid'))
+})
+main.addEventListener('keydown',e=>{
+ if(!e.target.matches('.player')||e.key!=='Enter'||e.isComposing)return
+ e.preventDefault()
+ const names=[...document.querySelectorAll('.player')],next=names[names.indexOf(e.target)+1]
+ if(next)next.focus({preventScroll:true})
+ else if($('#alias-screen')){e.target.blur();actions.keepAlias()}
+ else{e.target.blur();if($('#net-setup')){if($('#room-code')&&$('#room-code').value.length!==6)$('#room-code').focus({preventScroll:true});else actions.netGo()}}
+})
+actions.nick=i=>{
+ readNames()
+ const names=[draftName].map(nameKey)
+ const el=document.querySelectorAll('.player')[i]
+ el.value=shuffle(nicknames).find(s=>!names.includes(nameKey(s)))
+ el.dispatchEvent(new Event('input',{bubbles:true}))
+ play([440,750],.08,'clicks')
+}
+const modeName={history:'עתיק ונדיר',old:'הכי עתיק',new:'הכי מודרני',rare:'הכי נדיר'}
+function begin(){
+ const {topic,who,players,i,durationMs}=game
+ show('<div class="meta"><button class="compact-exit" aria-label="יציאה" data-act="exit">'+icon('x')+'</button><b class="identity">'+actor(game.fruits[who],'idle','badge',game.skins[who])+(game.teams?teamMark(game.teams[who]):'')+players[who]+'</b><span class="question-count" dir="ltr">'+(i+1)+' / '+game.limitLabel+'</span><div class="timer" dir="ltr"><span id="sec">'+(durationMs/1000).toFixed(1)+'</span>s</div></div><div class="line"><div></div></div>'+tag(modeName[topic.mode])+'<h1>'+esc(topic.main||topic.prompt)+(topic.rule?'<small class="prompt-note">('+esc(topic.rule)+')</small>':'')+'</h1><form autocomplete="off"><input id="entry" lang="he" autocomplete="off" autocorrect="off" inputmode="text" enterkeyhint="send" autocapitalize="off" aria-label="התשובה שלך" placeholder="מקלידים תשובה..." maxlength="50" spellcheck="false"><button aria-label="שליחה">'+icon('check')+'</button></form><div class="status" role="status" id="status">התשובה הנכונה הראשונה ננעלת</div>','#fffdf1')
+ $('form').addEventListener('submit',e=>{e.preventDefault();submit()})
+ $('#entry').addEventListener('compositionstart',()=>{if(clock)clock.composing=true})
+ $('#entry').addEventListener('compositionend',()=>{if(clock)clock.composing=false})
+ $('#entry').focus({preventScroll:true})
+ activeViewport.queue()
+ clock={end:performance.now()+onlineRemaining(),prev:durationMs/1000};tick()
+}
+function tick(){
+ if(!clock||clock.pause)return
+ const t=Math.max(0,clock.end-performance.now()),sec=Math.ceil(t/1000)
+ $('#sec').textContent=(Math.ceil(t/100)/10).toFixed(1)
+ $('.line div').style.transform='scaleX('+Math.min(1,t/game.durationMs)+')'
+ if(sec!==clock.prev){clock.prev=sec;if(sec<=4){scorePlayer.hush();$('.line').classList.add('hot');if(sec)play([260],.08,'countdown')}}
+ if(!t)return finish()
+ frame=requestAnimationFrame(tick)
+}
+function tryAgain(message){
+ if(!clock||!$('#entry'))return
+ clock.locked=false
+ const field=$('#entry'),status=$('#status')
+ field.disabled=false;$('form button').disabled=false
+ status.innerHTML=actor(game.fruits[game.who],'wrong','miss')+'<span>'+esc(message)+'</span>'
+ status.className='status retry'
+ field.focus({preventScroll:true});field.select()
+ field.oninput=()=>{status.textContent='התשובה הנכונה הראשונה ננעלת';status.className='status';field.oninput=null}
+ play([200,135])
+}
+function submit(){
+ if(!clock||clock.pause||clock.locked||clock.composing)return
+ const t=Math.max(0,clock.end-performance.now())
+ if(!t)return finish()
+ const field=$('#entry'),word=field.value.trim()
+ if(!word)return
+ // Check the same index locally so a miss never closes a phone keyboard.
+ const match=resolve(game.topic,word,false)
+ if(!match){
+  const guess=resolve(game.topic,word)
+  return tryAgain(guess?'התכוונת ל״'+guess.word+'״? נסו שוב':'אין התאמה לשאלה · נסו מילה אחרת')
+ }
+ clock.locked=true
+ field.disabled=true
+ $('form button').disabled=true
+ field.blur()
+ return onlineAnswer(word)
+}
+function finish(){onlineTimeout()}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]')
+ if(!b||b.disabled)return
+ const [action,value]=b.dataset.act.split(':')
+ if(action!=='sound'&&!b.closest('#preferences'))play([320],.08,'clicks')
+ actions[action]?.(Number(value))
+})
+function race(){
+ game.log.push({topic:game.topic,results:game.onlineResults})
+ showClimb(net.state)
+}
+actions.ladder=()=>{
+ const {topic,results}=game.log.at(-1)
+ const high=results.slice().sort((a,b)=>b.score-a.score)[0]
+ const tiers=exampleBands(topic)
+ const sample=ranks.map((_,i)=>{
+  const row=tiers[i]
+  const winner=high.rank===i
+  const answer=winner?high.word:row[rand(row.length)]
+  return '<div class="rung '+(winner?'picked':'')+'"><b>'+ (winner?icon('trophy')+' ':'')+esc(answer)+'</b>'+rank(i)+'<b>'+100*(i+1)+'</b></div>'
+ }).reverse().join('')
+ modal('סולם הדרגות','<p>'+topic.prompt+'</p><p><b>'+modeName[topic.mode]+'</b> · דוגמה מכל דרגה</p><div class="ladder">'+sample+'</div><p>'+(high.score?'התשובה המובילה · '+100*(high.rank+1)+' בסיס'+(topic.mode==='history'?' · '+high.ageBonus+' ותק':'')+' · '+high.speed+' מהירות':'עד 50 נקודות בונוס לסיבוב')+'</p>'+btn('חזרה למרוץ','close','check'))
+}
+function burst(){
+ for(let i=0;i<28;i++){
+  const b=document.createElement('i');b.className='burst'
+  b.style.background=[...colors,'#141311'][rand(7)]
+  const left=i%2,dx=(left?1:-1)*(15+rand(65))
+  b.style.left=left?'0':'100%';document.body.append(b)
+  const a=b.animate([{transform:'translate(0,0)'},{transform:'translate('+dx*.6+'vw,-'+(25+rand(42))+'vh) rotate(390deg)',offset:.42},{transform:'translate('+dx+'vw,40vh) rotate(760deg)'}],{duration:940+rand(660),delay:rand(140)})
+  a.onfinish=()=>b.remove()
+ }
+}
+installSettings()
+scorePlayer.install()
+if(!openSettingsRoute()){
+ home()
+ if(!new URLSearchParams(location.search).has('room'))launchSalados()
+}
+actions.dictionary=()=>{
+ const total=new Set(activeQuestions.flatMap(t=>t.entries.map(e=>e.key))).size
+ modal('מאגר התשובות','<div class="lookup"><p>'+total.toLocaleString('en-US')+' תשובות שונות · '+activeQuestions.length+' קטגוריות</p><input id="lookup" type="search" maxlength="50" aria-label="חיפוש תשובה" autocomplete="off" placeholder="למשל אננס או שמן גזר"><select id="scope" aria-label="בחירת נושא"><option value="">כל הנושאים</option>'+activeQuestions.slice().sort((a,b)=>a.prompt.localeCompare(b.prompt,'he')).map(t=>'<option value="'+t.id+'">'+t.prompt+'</option>').join('')+'</select><div class="findings" aria-live="polite"></div><p class="note"></p></div>'+btn('סגירה','close','check'))
+ const input=$('#lookup'),scope=$('#scope'),out=$('.findings')
+ let limit=20
+ function refresh(){
+  const q=input.value.trim(),k=normalize(q)
+  const topics=activeQuestions.filter(t=>!scope.value||scope.value===t.id)
+  const exact=[],related=[]
+  if(!q&&!scope.value){
+   out.innerHTML='<div class="examples">'+['אננס','שמן גזר','בריסטה'].map(w=>'<button>'+w+'</button>').join('')+'</div>'
+   out.querySelectorAll('button').forEach(b=>b.onclick=()=>{input.value=b.textContent;refresh()})
+   $('.lookup .note').textContent='בחרו נושא לעיון בכל התשובות שלו, או חפשו מילה כדי להשוות בין נושאים.'
+   return
+  }
+  for(const t of topics){
+   const entry=q?resolve(t,q,false):null
+   if(entry)exact.push([t,entry])
+   for(const e of t.entries)if(e!==entry&&(!q||(k&&e.forms.some(f=>normalize(f).includes(k)))))related.push([t,e])
+  }
+  const render=([t,e])=>'<article><div><b>'+esc(e.word)+'</b>'+(scope.value?'':'<small>'+esc(t.prompt)+'</small>')+(e.derived?'<small>'+(t.map.has(normalize(e.word))?'נשמר במכשיר':'צירוף מזוהה')+'</small>':'')+(t.meta?'<small>בונוס ותק · '+5*t.meta[e.key].age+'</small>':'')+(e.forms.length>1?'<small>גם '+e.forms.slice(1).map(esc).join(' · ')+'</small>':'')+'</div><div>'+(t.type==='T'?'<small>עתיק</small>'+rank(5-e.i)+'<small>מודרני</small>':'')+rank(e.i)+'</div></article>'
+  const shown=related.slice(0,limit)
+  out.innerHTML=(q?'<h3>'+(exact.length===1?'התאמה בקטגוריה אחת':exact.length?'התאמה ב־'+exact.length+' קטגוריות':'אין התאמה ישירה')+'</h3>':'')+exact.map(render).join('')+(related.length?'<h3>'+(q?'תשובות קרובות':'תשובות בנושא')+' · '+related.length+'</h3>':'')+shown.map(render).join('')+(shown.length<related.length?'<button class="link more">עוד תשובות</button>':'')
+  const more=out.querySelector('.more')
+  if(more)more.onclick=()=>{limit+=30;refresh()}
+  $('.lookup .note').textContent='דרגות הבסיס מוצגות לפי נושא. בחדרים השכיחות יכולה לשנות דרגה אחת. בשאלות זמן הסדר מתהפך לפי היעד.'
+ }
+ let lookupTimer
+ scope.onchange=()=>{limit=20;clearTimeout(lookupTimer);refresh()}
+ input.oninput=()=>{limit=20;clearTimeout(lookupTimer);lookupTimer=setTimeout(()=>{if(input.isConnected)refresh()},125)}
+ refresh()
+ dialog.scrollTop=0
+}

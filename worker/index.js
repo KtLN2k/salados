@@ -1,0 +1,260 @@
+// Server clock, validation, deduplication and totals are authoritative.
+// Each room update compares the revision it read before committing to D1.
+const TTL=3*60*60*1000, STALE=40000
+const reply=(data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store'}})
+const problem=(error,status=400)=>reply({error},status)
+const alive=r=>r.players.filter(p=>!p.out)
+const numericCode=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000)
+function addPlayer(r,b,now){
+ const name=r.kids?Ziko.runners[b.fruit]+' '+(r.seq+1):cleanName(b.name)
+ if(!nameKey(name)||!/[\p{Letter}\p{Number}]/u.test(name))return 'צריך כינוי עם אות או מספר'
+ if(r.phase!=='lobby')return 'המשחק כבר התחיל'
+ if(r.players.length>=r.limit)return 'החדר מלא'
+ if(r.players.some(p=>nameKey(p.name)===nameKey(name)))return 'הכינוי תפוס בחדר. נסו כינוי אחר'
+ const available=(r.limit>10?[...tones,19,42,61,91,126,162,193,234,287,346]:tones).filter(t=>!r.players.some(p=>p.tone===t))
+ const tone=available.includes(b.tone)?b.tone:available[0]
+ const id=++r.seq
+ r.players.push({token:b.token,id,name,tone,fruit:validFruit(b.fruit),total:0,answers:[],last:now,done:false})
+ if(!r.host)r.host=id
+}
+async function next(r,now,db){
+ if(r.kids){
+  if(!r.number)r.deck=Ziko.deck(r.kids.grade,r.kids.subject,r.recent)
+  r.q=r.deck.shift()
+  r.recent=[...r.recent.slice(-199),r.q.id]
+  r.number++;r.phase='play';r.turn=crypto.randomUUID()
+  r.start=Date.now()+3000;r.end=r.start+Ziko.ms
+  for(const p of r.players){p.done=!!p.out;p.answers=[];p.misses=0;delete p.result}
+  return
+ }
+ if(![4,5].includes(r.bankVersion)||(!r.number&&r.bankVersion!==5)){
+  r.bankVersion=5
+  r.recent=r.q?[r.q.id]:[]
+  r.deck=activeQuestions.filter(t=>t.id!==r.q?.id&&!(r.duel&&r.avoid?.includes(t.id))).map(t=>t.id)
+  delete r.avoid
+ }
+ if(!r.deck.length)r.deck=activeQuestions.map(t=>t.id)
+ const t=choosePrompt(r.deck.map(id=>questionIndex.get(id)),r.recent,!r.number)
+ r.deck.splice(r.deck.indexOf(t.id),1)
+ r.recent=[...r.recent.slice(-7),t.id]
+ r.number++;r.phase='play';r.turn=crypto.randomUUID()
+ r.q={id:t.id,mode:t.type==='T'?(rand(2)?'new':'old'):t.type==='H'?'history':'rare'}
+ r.q.adjust=await calibrate(db,t)
+ r.start=Date.now()+4000;r.end=r.start+ROUND_MS
+ for(const p of r.players){p.done=!!p.out;p.answers=[];delete p.result}
+}
+function settle(r,now){
+ if(r.phase!=='play'||now<r.end&&!alive(r).every(p=>p.done))return false
+ if(r.kids){
+  for(const p of r.players){
+   p.result=p.answers[0]||{word:'',score:0,rare:0}
+   p.total+=p.result.score
+   p.streak=p.result.score?(p.streak||0)+1:0
+   p.done=true;p.answers=[]
+  }
+  r.phase='results';r.revealed=now
+  return true
+ }
+ const sets=r.players.map(p=>p.out?[]:p.answers)
+ r.samples=sets.flatMap(set=>set.length?[set[0].key]:[])
+ const results=r.unique?tally(sets):sets.map(a=>tally([a])[0])
+ r.players.forEach((p,i)=>{
+  if(r.duel&&results[i].score>(p.best?.score||0)){
+   const {word,rank,score}=results[i]
+   p.best={word,rank,score}
+  }
+  p.result=results[i];p.xp=(p.xp||0)+10*(results[i].rank+1);p.total+=results[i].score;p.answers=[];p.done=true
+ })
+ r.phase='results';r.revealed=now
+ return true
+}
+function maintain(r,now){
+ let changed=r.ball?tickBall(r,now):settle(r,now)
+ const host=alive(r).find(p=>p.id===r.host)
+ if(!host||now-host.last>STALE){
+  const replacement=alive(r).find(p=>now-p.last<STALE)
+  if(replacement&&r.host!==replacement.id){r.host=replacement.id;changed=true}
+ }
+ if(r.phase==='lobby'){
+  const left=r.players.filter(p=>now-p.last<90000)
+  if(left.length!==r.players.length){r.players=left;changed=true}
+ }
+ return changed
+}
+function snapshot(r,p,rev,now,note){
+ const questionOpen=r.phase!=='lobby'&&(r.phase!=='play'||now>=r.start)
+ const revealed=['results','final'].includes(r.phase)
+ let q=questionOpen?r.q:null
+ if(r.ball&&q&&!revealed){const {correct,...prompt}=q;q=prompt}
+ if(r.kids&&q&&!revealed){
+  const {id,gap,answer,valid,why,group,...prompt}=q
+  q={...prompt,multiple:!!valid}
+ }
+ return {code:r.code,rev,now,duel:r.duel,reason:r.reason,ranked:r.ranked,replay:r.replay,scoreDay:r.phase==='final'?r.scored:undefined,autoAt:r.duel&&r.phase==='results'?r.revealed+REVIEW:undefined,ball:r.ball&&publicBall(r.ball),kids:r.kids,teams:!!r.teams,displayKey:r.host===p.id?r.displayKey:undefined,me:p.id,host:r.host,limit:r.limit,length:r.length,phase:r.phase,unique:r.unique,
+  number:r.number,turn:r.turn,start:r.start,end:r.end,q,note,revealed:revealed?r.revealed:undefined,
+  myStreak:r.kids?p.streak||0:undefined,myMisses:r.kids?p.misses||0:undefined,
+  myXP:revealed?p.xp||0:undefined,mine:p.answers.length?[{locked:true}]:[],players:r.players.map(x=>({id:x.id,team:x.team,name:x.name,tone:x.tone,fruit:validFruit(x.fruit),total:x.total,
+   out:!!x.out,knocked:r.ball?!!x.knocked:undefined,online:!x.out&&now-x.last<STALE,done:x.done,best:r.duel&&r.phase==='final'?x.best:undefined,result:revealed?x.result:undefined}))}
+}
+async function rooms(req,db,kids=false){
+ if(req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/json'))return problem('בקשה לא תקינה')
+ if((req.headers.get('sec-fetch-site')||'same-origin')==='cross-site')return problem('בקשה לא תקינה',403)
+ const raw=await req.text()
+ if(raw.length>1400)return problem('בקשה ארוכה מדי')
+ let b
+ try{b=JSON.parse(raw)}catch{return problem('בקשה לא תקינה')}
+ if(!b||typeof b.token!=='string'||!/^[-a-f0-9]{36}$/.test(b.token))return problem('פרטי הכניסה חסרים',401)
+ if(kids){
+  b.fruit=[0,1,2,3].includes(b.fruit)?b.fruit:0
+  b.teams=false;b.unique=false;b.limit=10
+ }
+ const now=Date.now(),act=b.action
+ if(!kids&&['pulse','board'].includes(act))return lobbyInfo(db,b,await boardPlayer(b.token),now)
+ if(!kids&&['find','cancelSearch'].includes(act))return findDuel(db,b,now,await boardPlayer(b.profile))
+ if(act==='create'){
+  const r={displayKey:crypto.randomUUID(),teams:b.teams===true&&b.limit!==2,host:0,seq:0,phase:'lobby',number:0,players:[],deck:[],recent:[],
+   limit:b.limit===2?2:b.limit===20&&b.teams!==true?20:10,length:[0,5,10,20].includes(b.length)?b.length:10,unique:b.unique!==false,turn:crypto.randomUUID()}
+  if(kids){
+   if(!Number.isInteger(b.grade)||b.grade<1||b.grade>6||typeof b.subject!=='string'||!Object.hasOwn(Ziko.subjects,b.subject))return problem('בחרו כיתה ומסלול')
+   r.kids={grade:b.grade,subject:b.subject}
+   r.length=Ziko.rounds
+   delete r.displayKey
+  }
+  if(b.ball===true&&!kids){resetBall(r);r.limit=10;r.length=0;r.teams=false;r.unique=false}
+  const err=addPlayer(r,b,now)
+  if(err)return problem(err)
+  await db.prepare('DELETE FROM rooms WHERE code IN (SELECT code FROM rooms WHERE expires < ? LIMIT 50)').bind(now).run()
+  for(let i=0;i<6;i++){
+   r.code=numericCode()
+   const insert=await db.prepare('INSERT OR IGNORE INTO rooms (code,rev,body,expires) VALUES (?,1,?,?)').bind(r.code,JSON.stringify(r),now+TTL).run()
+   if(insert.meta.changes)return reply(snapshot(r,r.players[0],1,Date.now()))
+  }
+  return problem('לא הצלחנו לפתוח חדר. נסו שוב',503)
+ }
+ if(!/^\d{6}$/.test(b.code))return problem('קוד החדר כולל שש ספרות')
+ for(let retry=0;retry<32;retry++){
+  const row=await db.prepare('SELECT body,rev FROM rooms WHERE code=? AND expires>?').bind(b.code,now).first()
+  if(!row)return problem('החדר לא נמצא או שהקוד פג',404)
+  const r=JSON.parse(row.body)
+  if(!!r.kids!==kids)return problem('אין חדר כזה במשחק הזה',404)
+  // A presentation link never acquires a seat, renews a room or authorizes a move.
+  if(act==='display'){
+   if(!r.displayKey||b.token!==r.displayKey)return problem('קישור הצפייה אינו תקף',403)
+   return reply(snapshot(r,{id:-1,answers:[]},row.rev,Date.now()))
+  }
+  if(b.token===r.displayKey)return problem('קישור לצפייה בלבד',403)
+  let me=r.players.find(x=>x.token===b.token),dirty=false,note
+  if(r.duel&&(!me||!['sync','answer','leave',...replayActions].includes(act)))return problem('הדו־קרב שמור לשני המשתתפים',403)
+  if(!me&&act==='join'){
+   maintain(r,now)
+   const err=addPlayer(r,b,now)
+   if(err)return problem(err)
+   me=r.players.at(-1);dirty=true
+  }
+  if(!me||me.out)return problem('כבר יצאת מהחדר הזה',401)
+  if(!r.duel&&(now-me.last>10500||act!=='sync')){me.last=Math.max(now,me.last);dirty=true}
+  const expired=r.duel?await progressDuel(r,me,now,db,b):maintain(r,now)
+  if(r.duel&&(r.phase!=='final'||['open','waiting'].includes(r.replay?.state))&&(now-me.last>4000||act!=='sync')){me.last=Math.max(now,me.last);dirty=true}
+  if(expired)dirty=true
+  if(r.samples&&['next','final'].includes(act))return problem('המתינו לתוצאות',409)
+  if(!['join','sync','leave'].includes(act)&&b.turn!==r.turn)return problem('הסיבוב התחלף',409)
+  if(['start','next','final','again'].includes(act)&&me.id!==r.host)return problem('רק המארח יכול לבצע את הפעולה',403)
+  if(r.ball&&['next','done','final'].includes(act))return problem('הכדור עובר אוטומטית',409)
+  if(replayActions.includes(act)){
+   if(!r.duel||r.phase!=='final'||r.reason!=='complete'||!r.replay)return problem('אין משחק חוזר זמין',409)
+   const error=replayMove(r,me,now,act)
+   if(error)return problem(error,409)
+   dirty=true
+  }else if(act==='start'){
+   if(r.phase!=='lobby'||r.players.filter(x=>now-x.last<STALE).length<2)return problem('צריך לפחות שני שחקנים מחוברים')
+   r.players=r.players.filter(x=>now-x.last<STALE)
+   if(r.teams){
+    if(r.players.length<4||r.players.length%2)return problem('צריך מספר זוגי של שחקנים מחוברים, לפחות ארבעה')
+    r.players.forEach((p,i)=>p.team=i%2)
+   }
+   if(r.ball)dealBall(r,now)
+   else await next(r,now,db)
+  }else if(r.ball&&act==='answer'){
+   if(r.phase!=='play'||now<r.start||now>=r.end)return problem('התור סגור לתשובות',409)
+   if(me.knocked||r.ball.holder!==me.id)return problem('הכדור אצל שחקן אחר',403)
+   if(!Number.isInteger(b.choice)||b.choice<0||b.choice>=r.q.choices.length)return problem('בחרו תשובה')
+   finishBall(r,now,b.choice===r.q.correct?'hit':'wrong',b.choice)
+  }else if(act==='answer'&&r.phase==='play'){
+   if(me.done||me.answers.length||now<r.start||now>=r.end)return problem('הסיבוב סגור לתשובות',409)
+   if(typeof b.word!=='string'||b.word.length>50||!b.word.trim())return problem('תשובה לא תקינה')
+   if(r.kids){
+    const hit=Ziko.check(r.q,b.word)
+    if(hit){
+     me.answers=[{...hit,score:Ziko.award(hit,r.kids.grade,r.end-now,me.streak||0,r.number-1,me.misses)}]
+     me.done=true
+     settle(r,now)
+    }else{
+     me.misses++
+     note='עוד לא. נסו שוב או קחו רמז!'
+    }
+   }else{
+    const t={...questionIndex.get(r.q.id),...r.q}
+    const answer=evaluateAnswer(t,b.word,r.end-now,false,false,r.end-r.start)
+    // Only a matching answer takes the seat out of play. The revision guards concurrent submissions.
+    if(answer){
+     const {key,word,score,rank,speed,ageBonus}=answer
+     me.answers=[{key,word,score,rank,speed,ageBonus,derived:!!answer.derived,shift:t.adjust?.[key]||0}]
+     me.done=true
+     settle(r,now)
+    }else note='אין התאמה לשאלה · נסו שוב'
+   }
+  }else if(act==='done'&&r.phase==='play'&&now>=r.start){
+   me.done=true;settle(r,now)
+  }else if(act==='leave'){
+   if(r.duel){
+    if(r.phase==='final'&&r.replay){r.replay.state='left';dirty=true}
+    if(r.phase==='results'&&r.number===r.length)r.leftAfterFinish=true
+    if(r.phase!=='final'&&!(r.phase==='results'&&r.number===r.length)){
+     me.out=true;endDuel(r,now,r.phase==='ready'?'unconfirmed':'abandoned')
+    }
+   }else{
+    if(r.phase==='lobby')r.players=r.players.filter(x=>x!==me)
+    else{me.out=true;me.done=true;me.answers=[]}
+    maintain(r,now)
+    if(!r.ball&&r.phase==='play'&&alive(r).length<2){r.end=now;settle(r,now)}
+   }
+  }else if(act==='next'){
+   if(r.phase==='results'&&alive(r).length>=2&&alive(r).filter(p=>now-p.last<STALE).length<2)return problem('מחכים לעוד שחקן מחובר')
+   if(r.phase!=='results'||(r.length&&r.number>=r.length)||alive(r).filter(p=>now-p.last<STALE).length<2||r.teams&&alive(r).length!==r.players.length)return problem('אי אפשר להמשיך לסיבוב נוסף',409)
+   await next(r,now,db)
+  }else if(act==='final'){
+   if(r.phase!=='results')return problem('אפשר לסיים בין שאלות',409)
+   r.phase='final';r.turn=crypto.randomUUID()
+  }else if(act==='again'){
+   if(r.phase!=='final')return problem('המשחק עוד לא הסתיים',409)
+   r.phase='lobby';r.number=0;r.turn=crypto.randomUUID();delete r.q
+   r.players=alive(r).filter(x=>now-x.last<STALE)
+   if(r.ball)resetBall(r)
+   for(const x of r.players){delete x.team;delete x.streak;x.total=0;x.xp=0;x.done=false;delete x.result}
+  }else if(!['join','sync','answer','done'].includes(act))return problem('פעולה לא תקינה')
+  let rev=row.rev
+  if(dirty){
+   const increments=[...countWrites(db,r,rev),...awardDuel(db,r,rev)]
+   delete r.samples
+   const update=alive(r).length?db.prepare('UPDATE rooms SET rev=rev+1,body=?,expires=? WHERE code=? AND rev=?').bind(JSON.stringify(r),now+TTL,r.code,rev):db.prepare('DELETE FROM rooms WHERE code=? AND rev=?').bind(r.code,rev)
+   const saved=increments.length?(await db.batch([...increments,update])).at(-1):await update.run()
+   if(!saved.meta.changes)continue
+   rev++
+  }
+  return reply(act==='leave'?{left:true}:snapshot(r,me,rev,Date.now(),note))
+ }
+ return problem('החדר מתעדכן, נסו שוב',503)
+}
+export default {
+ async fetch(req,env){
+  const path=new URL(req.url).pathname
+  if(path==='/api/room'||path==='/api/ziko'){
+   try{return await rooms(req,env.DB,path==='/api/ziko')}
+   catch(e){console.error('room request',e.message);return problem('תקלה בחיבור לחדר. נסו שוב',503)}
+  }
+  const asset=files[path==='/'?'/index.html':['/ziko','/ziko/'].includes(path)?'/ziko.html':path]
+  if(!asset)return new Response('Not found',{status:404})
+  const [mime,body]=asset
+  return new Response(req.method==='HEAD'?null:Uint8Array.from(atob(body),c=>c.charCodeAt(0)),{headers:{'content-type':mime,'cache-control':'no-cache','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}})
+ }
+}
