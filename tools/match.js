@@ -80,6 +80,36 @@ function formsFor(s,topic){
  }
  return [...keys].filter(Boolean)
 }
+// Recognize the whole action phrase, with an optional object from that action's
+// whitelist. No free text, generic suffix stripping or partial credit for lists.
+function cookingPhrase(t,s){
+ const text=plain(s).replace(/^(?:אני|אנחנו|צריך|אפשר|כדאי|יש|פעולת) /,'')
+ const exact=t.map.get(normalize(text))
+ if(exact)return exact
+ const words=text.split(' ')
+ for(let i=words.length-1;i>0;i--){
+  const action=words.slice(0,i).join(' ')
+  const method=t.map.get(normalize(action))||
+   (action.endsWith('ת')&&t.map.get(normalize(action.slice(0,-1)+'ה')))
+  const allowed=method&&t.objects[method.word]
+  if(!allowed)continue
+  const part=words.slice(i).join(' ').replace(/^(?:את|של) /,'')
+  if(allowed.includes(normalize(part))||allowed.includes(normalize(part.replace(/^ה(?=[א-ת]{2})/,''))))return method
+ }
+ return null
+}
+function retryText(t,s){
+ const guess=resolve(t,s,true)
+ if(guess)return 'התכוונת ל״'+guess.word+'״? נסו שוב'
+ if(t.id==='cooking'&&resolve(questionIndex.get('kitchenware'),s,false))return 'נסו לציין גם את סוג הכלי או המכשיר'
+ if(t.id==='cooking'&&resolve(questionIndex.get('chef'),s,false))return 'זו פעולה. נסו כלי או מקור חום'
+ if((t.objects||t.id==='fryFood')&&resolve(questionIndex.get('kitchenware'),s,false))
+  return t.id==='fryFood'?'זה כלי. נסו שם של מאכל':'זה כלי. נסו מה עושים איתו'
+ if(t.id==='cookHeat'&&resolve(questionIndex.get('chef'),s,false))return 'חפשו פעולה שדורשת חום'
+ if(['bakeTools','fryFood','pancakeDough','qbbceb40c36c8','q3a2af2ee5cda'].includes(t.id)&&resolve(questionIndex.get('chef'),s,false))
+  return t.id==='bakeTools'?'זו פעולה. נסו כלי אפייה':t.id==='pancakeDough'?'זו פעולה. מה נכנס לבלילה?':'זו פעולה. נסו שם של מאכל'
+ return 'אין התאמה לשאלה · נסו מילה אחרת'
+}
 function resolve(topic,s,typos=true){
  if(!satisfiesLetters(topic,s))return null
  if(topic.lex){const entry=topic.map.get(normalize(s));return entry?.forms.some(f=>plain(s)===plain(f))?entry:null}
@@ -117,6 +147,10 @@ function resolve(topic,s,typos=true){
  if(composable.has(topic.id)||topic.id==='meals'||topic.id==='coffee')s=s.replace(/([א-ת])\s*\+\s*(?=[א-ת])/g,'$1 עם ')
  const direct=topic.map.get(normalize(s))
  if(direct)return direct
+ if(topic.objects){
+  const method=cookingPhrase(topic,s)
+  if(method)return method
+ }
  const keys=formsFor(s,topic)
  for(const k of keys)if(topic.map.has(k))return topic.map.get(k)
  const inferred=infer(topic,s)
@@ -164,7 +198,7 @@ const subsets={animals:['sea','fish','reptile','birds','cats','bugs','monkeys','
 // flavour resolves within the exact child question. No recursive free text.
 const contextRoutes=[
  ['coffee','מיץ','juice'],['coffee','שייק','shake'],
- ['meals','בורקס','q5d7a3c309068'],['meals','רביולי','q1222380e7378'],
+ ['meals','בורקס','q5d7a3c309068'],['meals','בורקס','qb71fea71589c'],['meals','רביולי','q1222380e7378'],
  ['meals','פיצה','pizza'],['meals','טוסט','mix98fd2e85256a'],
  ['meals','כריך','mix396bd69531d1'],['meals','טורטייה','mix3548d3858b51'],
  ['meals','חביתה','q4a7f98d6c931'],['meals','גלידת','ice'],
@@ -241,6 +275,11 @@ function combine(t,p){
 }
 // Save only combinations whose two canonical components validate on every launch.
 const discovered=[]
+function learnRevealed(t,result){
+ if(!t||!result?.derived||!result.score||typeof result.word!=='string')return
+ const entry=resolve(t,result.word,false)
+ if(entry?.derived&&entry.key===result.key)remember(t,entry)
+}
 function remember(t,entry,saveNow=true){
  const root=questionIndex.get(t.id)
  if(!entry?.derived||root.map.has(normalize(entry.word))||discovered.length>=350)return

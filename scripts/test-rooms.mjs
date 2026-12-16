@@ -174,3 +174,36 @@ r=await request(0,'final',r)
 assert.equal((await screen(r)).phase,'final')
 assert.equal((await request(0,'again',r)).players.length,3)
 console.log('Balanced teams, equal points across fruit, spectator isolation and once-only aggregation passed')
+
+// Pin only this local fixture. Submit through the real Worker handler, including
+// retry, duplicate detection, one accepted answer and anonymous D1 counters.
+let food=await request(0,'create',{}, {limit:2,length:5,unique:true})
+await request(1,'join',food)
+const setDeck=ids=>{
+ const entry=DB.prepare('SELECT body FROM rooms WHERE code=?').bind(food.code).first()
+ const body=JSON.parse(entry.body)
+ body.bankVersion=5
+ body.deck=ids
+ DB.prepare('UPDATE rooms SET body=? WHERE code=?').bind(JSON.stringify(body),food.code).run()
+}
+const countKey=(id,key)=>DB.prepare('SELECT uses FROM question_counts WHERE topic=? AND answer_key=?').bind(id,key).first()?.uses||0
+for(const id of ['chef','cookHeat']){
+ setDeck([id])
+ food=await request(0,id==='chef'?'start':'next',food)
+ time=food.start+350
+ food=await request(0,'sync',food)
+ assert.equal(food.q.id,id)
+ const before=countKey(id,'טיגונ')
+ const wrong=await request(0,'answer',food,{word:'לטגן מקלדת'})
+ assert(wrong.note&&!wrong.players[0].done)
+ assert.equal(countKey(id,'טיגונ'),before)
+ await request(0,'answer',food,{word:'טיגון'})
+ await request(0,'answer',food,{word:'אפייה'},409)
+ food=await request(1,'answer',food,{word:'לטגן במחבת'})
+ assert.equal(food.phase,'results')
+ for(const p of food.players)assert.deepEqual(p.result.cancelled,['טיגון'])
+ await request(0,'sync',food)
+ assert.equal(countKey(id,'טיגונ'),before+2)
+ assert.equal(countKey(id,'לטגנמקלדת'),0)
+}
+console.log('Cooking actions: retry, aliases, locked answers, duplicates and D1 counts passed')

@@ -267,6 +267,7 @@ function renderRoom(r,action=''){
   if(phase==='active')begin()
   if(phase==='waiting')waiting(r)
   if(phase==='results'){
+   if(!net.display)learnRevealed(game.topic,me?.result)
    // Use the server's reveal time so a reconnect rejoins the race in progress.
    game.raceAt=performance.now()+(r.revealed||r.now)+350-Date.now()-offset
    game.onlineResults=r.players.map(p=>p.out?{score:0,rank:-1,word:'יצא מהחדר',cancelled:[]}:p.result)

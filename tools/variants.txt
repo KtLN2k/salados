@@ -612,3 +612,72 @@ busStop|פח,פח אשפה,פח זבל
 busStop|סככה,סככת המתנה,סככת צל
 busStop|לוח זמנים,לוחות זמנים,לו״ז,זמני הגעה,זמני אוטובוסים
 busStop|ספסל,ספסלים,ספסל ישיבה,bench
+# Oven and frying vocabulary. Resolve spelling locally before assigning ranks.
+bakeTools|מערוך,מרדד,מערוכים,rolling pin
+bakeTools|תנור,תנור אפייה,תנור חשמלי,oven
+bakeTools|תבנית,תבנית אפייה,תבניות,תבניות אפייה,baking pan,baking tray
+bakeTools|מיקסר,מערבל,מיקסר עומד,מיקסר חשמלי,mixer,stand mixer
+bakeTools|מערבל ידני,מיקסר יד,מיקסר ידני,hand mixer
+bakeTools|מרית,spatula
+bakeTools|מטרפה,מטרפה ידנית,whisk
+bakeTools|משקל מטבח,משקל,משקל דיגיטלי,משקל אפייה,משקל מזון,kitchen scale
+bakeTools|נפה,נפה לקמח,מנפה קמח,נפת קמח,sieve,sifter
+bakeTools|תבנית שקעים,תבנית מאפינס,תבנית קאפקייקס,תבנית למאפינס,muffin tin
+bakeTools|קלף בצק,מגרד בצק,קלף,dough scraper
+bakeTools|נייר אפייה,נייר לתנור,baking paper,parchment paper
+bakeTools|מברשת,מברשת אפייה,מברשת למריחה,pastry brush
+bakeTools|שק זילוף,שקית זילוף,שקיות זילוף,piping bag
+bakeTools|חותכן עוגיות,חותכן,קורצן,חותכנים,קורצן עוגיות,cookie cutter
+bakeTools|רשת צינון,רשת קירור,רשת לצינון,cooling rack
+bakeTools|תבנית קפיצית,תבנית קפיץ,תבנית מתפרקת
+bakeTools|כוס מדידה,כוסות מדידה,כוס מידה,measuring cup
+bakeTools|וו לישה,וו לבצק,וו בצק,קרס לישה,dough hook
+bakeTools|אבן שמוט,אבן אפייה,אבן לפיצה,pizza stone
+bakeTools|אופה לחם,מכונת לחם,מכונה לאפיית לחם,bread maker
+bakeTools|רינג,רינג אפייה,טבעת אפייה
+bakeTools|תבנית אינגליש קייק,תבנית אינגליש,אינגליש קייק,loaf pan
+bakeTools|סלסילת התפחה,סל התפחה,סלסלת התפחה,בנטון,banneton
+bakeTools|משטח סיליקון,סילפאט,סילפט,סילפאט לאפייה
+bakeTools|כפפת תנור,כפפות תנור,כפפה לתנור,כפפות לתנור
+@food|סופגנייה,סופגניות,sufganiyah,sufganiyot
+@food|דונאט,דונאטס,דונטים,דונאטס אמריקאי,donuts,donut,doughnut
+@food|ספינג׳,ספינג,ספנג׳,ספינג׳ים,סופגנייה מרוקאית,sfenj
+@food|טבעות בצל,טבעת בצל,onion rings
+@food|צ׳ורוס,צ׳ורו,צורוס,churros
+@food|טמפורה,tempura
+@food|פלאפל,כדורי פלאפל,כדור פלאפל,falafel
+@food|קרוקט,קרוקטים,קרוקט תפוחי אדמה,croquette,croquettes
+@food|עוף מטוגן,עוף בטיגון עמוק,פרייד צ׳יקן,fried chicken
+@food|טוגנים,צ׳יפס,צ׳יפסים,fries,french fries
+@food|מקלות מוצרלה,אצבעות מוצרלה,מוצרלה מטוגנת,mozzarella sticks
+@food|אגרול,אגרולים,אג רול,egg roll
+@food|קובה מטוגנת,קובה נבלוסיה,קובה נבולסיה
+@food|תפוח אדמה מטוגן,תפוחי אדמה מטוגנים,תפודים מטוגנים
+@food|תפוח אדמה בתנור,תפוח אדמה אפוי,תפוחי אדמה אפויים,תפוחי אדמה בתנור,תפודים בתנור,baked potato
+@food|פירה,מחית תפוחי אדמה,פירה תפוחי אדמה,mashed potato,mashed potatoes
+@food|אורז מוקפץ,אורז מטוגן,פרייד רייס,fried rice
+@food|אורז עם עדשים,מג׳דרה,מג׳אדרה,מג׳אדרא
+@food|מאפינס,מאפין,מאפינס אישיים,מאפינז,muffin,muffins
+@food|קאפקייקס,קאפקייק,קאפ קייק,קאפ קייקס,cupcake,cupcakes
+@food|מאפינס שוקולד,מאפין שוקולד,מאפינס עם שוקולד,chocolate muffins
+@food|מאפינס בננה,מאפין בננה,מאפינס בננות,מאפין בננות,banana muffin
+@food|מאפינס אוכמניות,מאפין אוכמניות,מאפינס עם אוכמניות,blueberry muffins
+@food|מאפינס גבינה,מאפין גבינה,מאפינס גבינות
+@food|אבקת אפייה,אבקה לאפייה,baking powder
+@food|סודה לשתייה,סודה לאפייה,אבקת סודה לשתייה,baking soda
+@food|קמח תופח,קמח עם אבקת אפייה,self raising flour
+@food|קמח שיבולת שועל,קמח שיבולת,קמח קוואקר,oat flour
+recipe|גרם,גרמים,g,gram,grams
+recipe|מיליליטר,מיליליטרים,מל,מילילטר,ml
+recipe|ליטר,ליטרים,l,liter,litre
+recipe|קילו,קילוגרמים,kg,kilogram
+recipe|כף,tbsp,tablespoon
+recipe|כפית,tsp
+recipe|מעלות,מעלות צלזיוס,מעלת צלזיוס,צלזיוס
+recipe|חצי כוס,חצי כוס מדידה,מחצית כוס,1/2 כוס
+recipe|רבע כוס,1/4 כוס
+recipe|שליש כוס,1/3 כוס
+recipe|שלושת רבעי כוס,שלושה רבעי כוס,3/4 כוס
+recipe|חצי כפית,1/2 כפית
+recipe|חצי כף,1/2 כף
+recipe|קורט,קורטוב,קמצוץ,pinch

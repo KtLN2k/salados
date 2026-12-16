@@ -201,7 +201,7 @@ async function rooms(req,db,kids=false){
      me.answers=[{key,word,score,rank,speed,ageBonus,derived:!!answer.derived,shift:t.adjust?.[key]||0}]
      me.done=true
      settle(r,now)
-    }else note='אין התאמה לשאלה · נסו שוב'
+    }else note=retryText(t,b.word)
    }
   }else if(act==='done'&&r.phase==='play'&&now>=r.start){
    me.done=true;settle(r,now)

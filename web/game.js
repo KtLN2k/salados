@@ -155,10 +155,7 @@ function submit(){
  if(!word)return
  // Check the same index locally so a miss never closes a phone keyboard.
  const match=resolve(game.topic,word,false)
- if(!match){
-  const guess=resolve(game.topic,word)
-  return tryAgain(guess?'התכוונת ל״'+guess.word+'״? נסו שוב':'אין התאמה לשאלה · נסו מילה אחרת')
- }
+ if(!match)return tryAgain(retryText(game.topic,word))
  clock.locked=true
  field.disabled=true
  $('form button').disabled=true

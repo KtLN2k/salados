@@ -3,12 +3,31 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 const code=['web/bank.js','web/progress.js'].map(path=>readFileSync(path,'utf8')).join('\n;\n')
 const memory=new Map()
-const open=()=>runInNewContext(code+';({activeQuestions,questionIndex,evaluateAnswer,resolve,tally,choosePrompt,dailyDeck,discovered})',{
+const open=()=>runInNewContext(code+';({activeQuestions,questionIndex,evaluateAnswer,resolve,tally,choosePrompt,dailyDeck,discovered,retryText,learnRevealed})',{
  localStorage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)}
 })
 const ctx=open(),all=ctx.activeQuestions,find=id=>ctx.questionIndex.get(id)
 const answer=(id,s)=>ctx.evaluateAnswer(find(id),s,13000,false,false)
 const same=[
+ ...['chef','cookHeat'].flatMap(id=>[
+  [id,'טיגון','טגון','לטגן','מטגנים','טִגּוּן','טיגון בשמן','אני מטגנת את הבצל','לטגן במחבת','טיגון של שניצל','frying'],
+  [id,'טיגון עמוק','טיגון בשמן עמוק','לטגן בשמן עמוק','deep fry'],
+  [id,'אפייה','אפיה','לאפות','אופים','אפיית לחם','אופים עוגה','לאפות בתנור','baking'],
+  [id,'אידוי','לאדות','בישול באדים','steam'],
+  [id,'בישול בוואקום','סו ויד','סו־ויד','sous vide'],
+  [id,'הרתחה','להרתיח את המים','מרתיחים מים','הרתחת מים']
+ ]),
+ ['chef','חיתוך','לחתוך ירקות','חותכים את הבצל','cutting'],
+ ['chef','הקצפה','מקציפים','הקצפת חלבונים','להקציף שמנת מתוקה'],
+ ['chef','לישה','ללוש את הבצק','לישת בצק','kneading'],
+ ['chef','טחינה','לטחון','טוחנים קפה','grind'],
+ ['bakeTools','מערוך','מערוכים','rolling pin'],
+ ['fryFood','טבעות בצל','טבעת בצל','onion rings'],
+ ['fryFood','פלאפל','כדורי פלאפל','falafel'],
+ ['qbbceb40c36c8','מאפינס','מאפין','muffins'],
+ ['q193201ec06e6','אורז מוקפץ','אורז מטוגן','fried rice'],
+ ['recipe','מיליליטר','מ״ל','ml'],
+ ['pancakeDough','אבקת אפייה','אבקת אפיה','baking powder'],
  ['q0bfac6debe67','פדל','דוושות','pedal'],
  ['q0bfac6debe67','גלגל','גלגלים','Wheel'],
  ['q0bfac6debe67','ברקס','בלמים','brake'],
@@ -69,6 +88,12 @@ for(const [id,first,...rest] of same){
  }
 }
 const invalid={
+ chef:['שמן','קמח','מחבת','טיגון ומחשב','שניצל','טיגון או אפייה','לטגן נעליים','טיגון עמוק במקלדת','טיגון של','לא טיגון','tahini'],
+ cookHeat:['ללוש','ערבוב','קירור','אני לשה בצק','בצל','מחבת','לטגן ולאפות','טיגון של מחשב'],
+ fryFood:['טיגון','לטגן','מחבת','שמן'],
+ bakeTools:['אפייה','טיגון','סוכר','עוגה'],
+ pancakeDough:['אפייה','טיגון','מחבת'],
+ qbbceb40c36c8:['טיגון','אפייה','מחבת'],
  q0bfac6debe67:['רכב','כביש','נהג','פדלים וגלגל'],
  q1bb7fe8ae881:['פופקורן','ספה'],
  q8cae98a49d0a:['כדורגל','שחייה'],
@@ -92,11 +117,26 @@ assert(answer('meals','מפרום').rank>answer('meals','לחם').rank)
 assert.equal(answer('skin','שמן גזר').rank,4)
 assert.equal(answer('marketfruit','אננס').rank,2)
 assert.equal(answer('meals','פיצה עם פטריות וזיתים').rank,Math.min(answer('pizza','פטריות').rank,answer('pizza','זיתים').rank))
+assert.match(ctx.retryText(find('cooking'),'טיגון'),/מקור חום/)
+assert.match(ctx.retryText(find('bakeTools'),'טיגון'),/כלי אפייה/)
+assert.match(ctx.retryText(find('cookHeat'),'ללוש'),/חום/)
+for(const [a,b] of [['q5d7a3c309068','qb71fea71589c'],['q9485daf1d557','qb34aded1dec5']]){
+ for(const id of [a,b])for(const word of find(id).rows.flat())assert(answer(a,word)&&answer(b,word),word)
+}
 const learned=ctx.evaluateAnswer(find('meals'),'בורקס במילוי תרד וגבינה',10000,true,false)
 assert(learned.fresh)
 const again=open()
 assert.equal(again.resolve(again.questionIndex.get('meals'),'בורקס גבינות ותרד',false).key,learned.key)
 assert.equal(again.discovered.length,1)
+const topic=find('coffee'),revealed=answer('coffee','שייק תותים ובננה')
+assert(revealed.derived)
+ctx.learnRevealed(topic,{...revealed,word:'מחשב'})
+ctx.learnRevealed(topic,{...revealed,key:'made-up'})
+ctx.learnRevealed(topic,{...revealed,score:0})
+assert.equal(ctx.discovered.length,1)
+ctx.learnRevealed(topic,revealed)
+ctx.learnRevealed(topic,revealed)
+assert.equal(open().discovered.length,2)
 const lexical=all.filter(t=>t.lex)
 assert.equal(lexical.length,175)
 const four=lexical.find(t=>t.sourceId==='meals'&&t.lex[0]==='length'&&t.lex[1]===4)

@@ -75,6 +75,22 @@ module.exports=({catalog,read,normalize,forms,satisfiesLetters})=>{
   if(t.type!=='R'||t.lex||t.prefix||!/^[1-6]$/.test(band))throw Error('Invalid topic/band '+id)
   for(const token of tokens.split(' '))model(t).add(Number(band)-1,token.replaceAll('_',' ').split('~'))
  }
+ // Only transfer action forms into questions where the exact action belongs.
+ // A method can take an object, but that object cannot score on its own.
+ const methods=lines('culinary.txt')
+ for(const id of ['chef','cookHeat']){
+  const t=get(id),m=model(t)
+  t.objects={}
+  for(const [word,aliases,objects] of methods){
+   const e=m.index.get(normalize(word))
+   if(!e){
+    if(id==='chef')throw Error('Unknown method '+word)
+    continue
+   }
+   m.merge([word,...aliases.split(',')])
+   if(objects)t.objects[e.word]=objects.split(',').map(normalize)
+  }
+ }
  // Inherit only self-contained foods. A parent's existing rank always wins.
  for(const id of ['israeliSnack','produce','legume','nuts','dairy','q193201ec06e6','q378ae47c90a3','tin']){
   for(const {word,i,list} of model(get(id)).entries){
@@ -96,6 +112,8 @@ module.exports=({catalog,read,normalize,forms,satisfiesLetters})=>{
   const m=model(t)
   const domain=t.id==='jobs'?'people':t.domain
   for(const {scope,words,keys} of rules){
+   if(t.objects&&scope.startsWith('@'))continue
+   if(t.id==='recipe'&&scope.startsWith('@')&&words[0]==='שקית')continue
    if(scope!==t.id&&scope!=='@'+domain&&!(scope==='@general'&&!['names','world','words'].includes(domain)))continue
    if(scope==='@general'&&['people','tech'].includes(domain)&&['מפתח','ספר','מלח','תמונה','עץ','שולחן'].includes(words[0])&&t.id!=='storePhone')continue
    if(scope==='@general'&&words[0]==='מטען'&&t.domain==='travel')continue
@@ -109,6 +127,20 @@ module.exports=({catalog,read,normalize,forms,satisfiesLetters})=>{
    e.revised=true
   }
   m.commit()
+ }
+ // Identical tasks imported under separate IDs should not disagree on validity.
+ // Keep the existing ID and local tier for every previously graded answer.
+ for(const [a,b] of [['q5d7a3c309068','qb71fea71589c'],['q9485daf1d557','qb34aded1dec5']]){
+  get(b).family=get(a).family||a
+  get(b).mix=true
+  for(const [target,source] of [[a,b],[b,a]]){
+   const dest=model(get(target))
+   for(const {list,i} of model(get(source)).entries){
+    if(list.some(w=>dest.index.has(normalize(w))))dest.merge(list)
+    else dest.add(Math.min(4,i),list)
+   }
+   dest.commit()
+  }
  }
  // Each letter challenge keeps its ID and original tiers for surviving words.
  // A plural can qualify independently of its singular. No English aliases here.

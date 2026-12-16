@@ -132,3 +132,16 @@ for(const t of topics.filter(t=>ctx.composable.has(t.id))){
 assert(compoundCount>30000)
 console.log('Verified two-part matches across prompts:',compoundCount)
 console.log('Playable',topics.length,'of which lexical',topics.filter(t=>t.lex).length,'direct answers',topics.reduce((n,t)=>n+t.entries.length,0),'distinct',new Set(topics.flatMap(t=>t.entries.map(x=>x.key))).size)
+
+// Repeated verified mixtures may become common, but counts alone must never
+// make an invalid answer playable or award points to an unseen phrase.
+const smoothie=bank.get('coffee')
+const blended=resolve(smoothie,'שייק תותים ובננה',false)
+assert(blended?.derived)
+for(const [key,n] of [['@total',100],['@rounds',24],[blended.key,12],['badword',13]]){
+ db.prepare('INSERT OR REPLACE INTO question_counts VALUES(?,?,?)').bind(smoothie.id,key,n).run()
+}
+const adapted={...smoothie,adjust:await calibrate(db,smoothie)}
+assert.equal(adapted.adjust[blended.key],-1)
+assert.equal(ctx.effectiveRank(adapted,blended),Math.max(0,blended.i-1))
+assert.equal(resolve(adapted,'badword',false),null)
