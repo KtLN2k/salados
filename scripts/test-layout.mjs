@@ -39,7 +39,7 @@ const context={
  location:{get hash(){return route}},history:{pushState(s,_,url){this.state=s;route=url},back(){back++;route='';events.hashchange()}},
  show:html=>{assert.match(html,/id="standings"/);page='standings'},home(){page='hall'}
 }
-const hall=runInNewContext(src('hall')+';({drawTable,updatePersonal})',context)
+const hall=runInNewContext(src('players')+';'+src('hall')+';({drawTable,updatePersonal})',context)
 actions.seeBoard()
 assert.equal(route,'#leaders')
 assert.equal(page,'standings')
@@ -50,7 +50,7 @@ assert.equal(list.innerHTML.match(/<li /g).length,20)
 assert.equal(list.innerHTML.match(/data-place="1"/g).length,2)
 assert(!list.innerHTML.includes('<test>'))
 hall.updatePersonal({mine:{place:28,score:720}})
-assert.match(position.textContent,/28.*720/)
+assert.match(position.textContent,/28.*72K/)
 actions.leaveBoard()
 assert.equal(back,1)
 assert.equal(page,'hall')

@@ -10,7 +10,8 @@ const contenders=r=>alive(r).filter(p=>!p.knocked)
 const ballLevels=Array.from({length:5},()=>[])
 ballCards.forEach((q,i)=>ballLevels[q.level-1].push(i))
 function noteBallHistory(r,b){
- const seen=readHistory(b.ballSeen,ballCards.length)
+ // Original v3 clients pack six flags per character for 3000 positions.
+ const seen=readHistory(b.ballSeen,b.ballSeen?.length===500?3000:ballCards.length)
  if(seen.length&&seen.length<=1200){
   const avoid=r.ballAvoid??=[]
   for(const i of seen)avoid[i>>>5]|=1<<(i&31)
@@ -53,7 +54,20 @@ function drawBallCard(r){
   }
   if(pool.length)break
  }
- const card=pool[rand(pool.length)]
+ // Rotate everyday situations in among trivia. Group by family before
+ // choosing, so a long series of number variants never crowds out short sets.
+ const story=i=>ballCards[i].family.startsWith('scene-')
+ const last=r.recent.slice(-2)
+ const wantStory=last.length? !last.some(story):rand(2)===0
+ const filtered=pool.filter(i=>story(i)===wantStory)
+ const baskets=new Map()
+ for(const i of filtered.length?filtered:pool){
+  const key=ballCards[i].family
+  if(!baskets.has(key))baskets.set(key,[])
+  baskets.get(key).push(i)
+ }
+ const group=Array.from(baskets.values())[rand(baskets.size)]
+ const card=group[rand(group.length)]
  r.deck[card>>>5]|=1<<(card&31);r.ballUsed++
  r.recent=[...r.recent.slice(-23),card]
  const {topic,prompt,answers:options,display,level}=ballCards[card]

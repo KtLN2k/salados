@@ -1,6 +1,7 @@
 // Build-time only. The Worker receives just the chosen cards, never the
 // authoring helpers. Within one version the order must remain stable because
 // the client sends a compact history by position (last-ball-v3).
+import {readFileSync} from 'node:fs'
 import logic from './ball/logic.cjs'
 import language from './ball/language.cjs'
 import nature from './ball/nature.cjs'
@@ -35,5 +36,17 @@ for(let level=1;level<=5;level++){
   if(before===result.length)throw Error('Missing cards for level '+level+': '+(level*600-result.length))
  }
  if(result.length!==level*600)throw Error('Check level quotas')
+}
+// Positions 0..2999 are part of the existing room and browser history.
+// Five original prompts per stage in every new theme. Never shuffle at build.
+const situations=readFileSync(new URL('ball/situations.txt',import.meta.url),'utf8')
+for(const block of situations.trim().split(/^\[/m).slice(1)){
+ const [header,...questions]=block.trim().split('\n')
+ const [topic,theme]=header.slice(0,-1).split('|')
+ if(questions.length!==25||!theme)throw Error('Expected 25 prompts for '+topic)
+ questions.forEach((line,i)=>{
+  const [prompt,...answers]=line.split('|')
+  take({topic,family:'scene-'+theme,level:1+Math.floor(i/5),prompt,answers})
+ })
 }
 export default result

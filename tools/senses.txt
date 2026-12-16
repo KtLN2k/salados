@@ -1,0 +1,9 @@
+# Topic IDs | misleading aliases of homonyms, never canonical answers
+q8a8e96d2e80a q9403dcbb512c q78f9e9fd2fbd q9cd2894b8f9f q1b078d2f7e4c qe61e84e2df8a q7f29001d8764 q845f39966d12 q8f793ba322da q42dde9fb4650 q3e60d26cce0b qac6211671962|melon,מלונים
+cities|vulture
+nameTree|pomegranate
+q965ffe9ac5c8 q705c5fee1a6c q9a74864fdf3d q8e60f393379c given|sparrow,lion,bee,eilat
+q1e5420fa4ae6 q8baa35ddae5a|onion,onions,בצלים
+q3dafe907acd1|book,books
+dairy|white
+saveContact q5b92a14fcdd9 q9c56d8a53d3e q274516f57e55 q370f2083c284 qd03c457c20db q02f49e512c5b qe23b15f02f1f qa691ea596dc7 qe61e84e2df8a q3a0583b0f7ee q47aa7eeac465 q14f76a7db3a0|סמארטפון,סמארטפונים,מכשיר סלולרי,mobile phone,cellphone,smartphone,טלפונים,פלאפונים,טלפונים ניידים,טלפונים סלולריים

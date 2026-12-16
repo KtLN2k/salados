@@ -8,7 +8,7 @@ function teamScores(r){
 function teamTotals(r){
  if(!r.teams)return ''
  const totals=teamScores(r)
- return '<div class="team-score">'+totals.map((v,i)=>'<div class="team team'+i+'">'+teamNames[i]+' <b dir="ltr">'+v+' m</b></div>').join('')+'</div>'+(r.players.some(p=>p.out)?'<p>שחקן עזב. המשחק נעצר בסוף הסיבוב כדי לשמור על קבוצות שוות.</p>':'')
+ return '<div class="team-score">'+totals.map((v,i)=>'<div class="team team'+i+'">'+teamNames[i]+' <b dir="ltr">'+racePoints(v)+'</b></div>').join('')+'</div>'+(r.players.some(p=>p.out)?'<p>שחקן עזב. המשחק נעצר בסוף הסיבוב כדי לשמור על קבוצות שוות.</p>':'')
 }
 actions.project=()=>{
  const r=net?.state

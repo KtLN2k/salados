@@ -11,19 +11,21 @@ function tabToken(code,value){
 const raceMemory=Math.min(360,Math.floor(activeQuestions.length/2))
 const recentPrompts=()=>{
  const history=load('recent-duels',[])
- return Array.isArray(history)?history.filter(id=>typeof id==='string'&&playable(questionIndex.get(id))).slice(-raceMemory):[]
+ return Array.isArray(history)?history.map(id=>questionIndex.get(id)?.redirect||id).filter(id=>typeof id==='string'&&playable(questionIndex.get(id))).slice(-raceMemory):[]
 }
 function raceHistory(){
  const recent=recentPrompts()
  return {recent:recent.slice(-14),raceSeen:packHistory(recent.map(id=>activeQuestions.indexOf(questionIndex.get(id))),activeQuestions.length)}
 }
+const ballCardCount=3500
+const ballSizeText=ballCardCount.toLocaleString('en-US')+' שאלות'
 function ballHistory(){
  const list=load('last-ball-v3',[])
- return Array.isArray(list)?list.filter(n=>Number.isInteger(n)&&n>=0&&n<3000).slice(-1200):[]
+ return Array.isArray(list)?list.filter(n=>Number.isInteger(n)&&n>=0&&n<ballCardCount).slice(-1200):[]
 }
 function priorBallCards(){
  const seen=ballHistory()
- return {ballSeen:packHistory(seen,3000),lastBall:seen.slice(-12)}
+ return {ballSeen:packHistory(seen,ballCardCount),lastBall:seen.slice(-12)}
 }
 const mySeat=r=>r.players.find(p=>p.id===r.me)
 const hosting=r=>r.me===r.host
@@ -52,7 +54,7 @@ function roomForm(){
  const choices=c.ball?'<div class="ball-rules"><b>הכדור אצלך? בוחרים תשובה אחת.</b> טעות או סוף הזמן מוציאים מהמשחק. בכל שלב הכדור מגיע לכל שחקן פעם אחת, בסדר אקראי. השאלות עולות בקושי עד רמת מומחים והזמן מתקצר מ־10 ל־5 שניות. מי שנשאר אחרון מנצח!</div>':'<div class="room-pick"><b>הרכב</b><div>'+option('זוג','netCap:2',c.limit===2)+option('עד 10','netCap:10',c.limit===10&&!c.teams)+option('עד 20','netCap:20',c.limit===20)+option('קבוצות','netCap:4',c.teams)+'</div></div>'+
  '<div class="room-pick"><b>שאלות</b><div>'+[5,10,20,0].map(n=>option(n||'<span aria-label="בלי הגבלה">∞</span>','netLength:'+n,c.length===n)).join('')+'</div></div>'+
  '<button class="unique-pick" role="switch" aria-checked="'+c.unique+'" data-act="netUnique"><span class="switch-box">'+(c.unique?icon('check'):'')+'</span><span><b>פסילת תשובות זהות</b><small>'+(c.unique?'תשובה זהה שווה אפס לכל מי ששלח אותה.':'כל שחקן מקבל ניקוד גם על תשובה משותפת.')+'</small></span></button>'
- const info=c.join?'קיבלת קוד? מזינים אותו כאן ומצטרפים.':c.ball?'2–10 שחקנים · 3,000 שאלות · 5 רמות קושי':c.teams?'שתי קבוצות שוות · 4, 6, 8 או 10 שחקנים':c.length?ROUND_SECONDS+' שניות · התשובה הנכונה הראשונה ננעלת':'משחקים עד שהמארח מסיים בין שאלות'
+ const info=c.join?'קיבלת קוד? מזינים אותו כאן ומצטרפים.':c.ball?'2–10 שחקנים · '+ballSizeText+' · 5 רמות קושי':c.teams?'שתי קבוצות שוות · 4, 6, 8 או 10 שחקנים':c.length?ROUND_SECONDS+' שניות · התשובה הנכונה הראשונה ננעלת':'משחקים עד שהמארח מסיים בין שאלות'
  show('<section id="net-setup" class="net-box"><h1>משחק עם חברים</h1>'+tabs+modes+'<p class="net-info">'+info+'</p><details class="seat-options"'+(c.expanded?' open':'')+'><summary>בחירת דמות</summary>'+castPicker()+'</details><div class="room-sheet"><label for="room-nick">הכינוי שלך</label><div class="roster single">'+nameSlot()+'</div>'+(c.join?codeBox:choices)+'</div>'+roomNotice()+'<div id="err" class="err" role="alert"></div>'+btn(c.join?'כניסה לחדר':'פתיחת חדר','netGo','play')+'</section>')
  $('.player').id='room-nick';refreshFruit()
  const details=$('.seat-options')
@@ -174,7 +176,7 @@ function roomQR(r){
  return '<svg aria-label="סריקה להצטרפות לחדר" role="img" viewBox="-4 -4 '+(n+8)+' '+(n+8)+'" shape-rendering="crispEdges"><rect x="-4" y="-4" width="'+(n+8)+'" height="'+(n+8)+'" fill="white"/><path d="'+d+'"/></svg>'
 }
 function showLobby(r){
- const rule=r.ball?'3,000 שאלות · בכל שלב הקושי עולה עד רמת מומחים · טעות או סוף הזמן מובילים להדחה':lengthText(r)+' · '+ROUND_SECONDS+' שניות · תשובה נכונה אחת · '+(r.unique?'כפילויות נפסלות':'כפילויות מותרות')
+ const rule=r.ball?ballSizeText+' · בכל שלב הקושי עולה עד רמת מומחים · טעות או סוף הזמן מובילים להדחה':lengthText(r)+' · '+ROUND_SECONDS+' שניות · תשובה נכונה אחת · '+(r.unique?'כפילויות נפסלות':'כפילויות מותרות')
  show('<section class="net-box lobby-room">'+tag(r.ball?'כדור אחרון':r.teams?'שתי קבוצות':r.limit===2?'ראש בראש':'מרוץ קבוצתי')+'<h1>'+(r.ball?'מי עולה למגרש?':'מי על קו הזינוק?')+'</h1><div class="pass"><button data-act="netQR" class="pass-qr" aria-label="הגדלת קוד הסריקה">'+roomQR(r)+'</button><div><b>קוד החדר</b><strong dir="ltr">'+r.code+'</strong><div class="pass-links">'+btn('שיתוף','netShare','','link')+btn('העתקת קישור','netCopy','','link')+'</div></div></div><div class="room-info">'+rule+'</div><div id="lineup"></div><div id="lobby-go"></div></section>')
 }
 function updateLobby(r){
@@ -261,8 +263,8 @@ function finishBoard(r){
  const top=board[0],score=teamScores(r)
  const wins=p=>r.teams?score[p.team]===Math.max(...score):p.total===top.total
  const winners=board.filter(wins)
- const standings=board.map(p=>'<div class="result finish-row '+(wins(p)?'champ':'')+'"><span class="identity"><b>'+(1+board.findIndex(x=>x.total===p.total))+'</b>'+(r.teams?teamMark(p.team):'')+laneTag(p.fruit,p.tone,p.look)+labelName(p.name)+(p.id===r.me?' · אני':'')+'</span><b>'+p.total+'</b></div>').join('')
- show('<section class="net-box"><div class="finish-title">'+winners.slice(0,3).map(p=>actor(p.fruit,p.total?'win':'loss','mini-run',p.tone,p.look)).join('')+'</div>'+tag((r.number===1?'שאלה אחת':r.number+' שאלות')+' · תוצאות החדר')+'<h1>'+(r.teams?(score[0]===score[1]?'תיקו בין הקבוצות!':'ניצחון לקבוצת '+teamNames[score[0]>score[1]?0:1]):winners.length>1?'תיקו במקום הראשון!':'מקום ראשון · '+labelName(top.name))+'</h1>'+(r.teams?teamTotals(r):'<div class="final num">'+top.total+'</div>')+progress+standings+
+ const standings=board.map(p=>'<div class="result finish-row '+(wins(p)?'champ':'')+'"><span class="identity"><b>'+(1+board.findIndex(x=>x.total===p.total))+'</b>'+(r.teams?teamMark(p.team):'')+laneTag(p.fruit,p.tone,p.look)+labelName(p.name)+(p.id===r.me?' · אני':'')+'</span><b>'+racePoints(p.total)+'</b></div>').join('')
+ show('<section class="net-box"><div class="finish-title">'+winners.slice(0,3).map(p=>actor(p.fruit,p.total?'win':'loss','mini-run',p.tone,p.look)).join('')+'</div>'+tag((r.number===1?'שאלה אחת':r.number+' שאלות')+' · תוצאות החדר')+'<h1>'+(r.teams?(score[0]===score[1]?'תיקו בין הקבוצות!':'ניצחון לקבוצת '+teamNames[score[0]>score[1]?0:1]):winners.length>1?'תיקו במקום הראשון!':'מקום ראשון · '+labelName(top.name))+'</h1>'+(r.teams?teamTotals(r):'<div class="final num">'+racePoints(top.total)+' נק׳</div>')+progress+standings+
  (hosting(r)?btn('עוד משחק בחדר','netAgain','play'):'<p class="watch">המארח יכול לפתוח משחק נוסף</p>')+'<br>'+btn(net.display?'סגירת התצוגה':'יציאה מהחדר',net.display?'exit':'netLeave','','link')+'</section>','#c0fa34')
  play([392,493,587,784,987],.15)
  if(top.total&&!matchMedia('(prefers-reduced-motion:reduce)').matches)burst()

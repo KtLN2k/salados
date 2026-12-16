@@ -50,7 +50,7 @@ module.exports=({catalog,read,normalize,forms})=>{
   if(region==='europe')pairs.push([['טורקיה','תורכיה'],['אנקרה']])
   countries.push(pairs.map(p=>p[0]));capitals.push(pairs.map(p=>p[1]))
   add('countries'+region,'world','מדינה ב'+label,countries.at(-1),{family:'countries'})
-  if(region!=='pacific')add('capitals'+region,'travel','עיר בירה ב'+label,capitals.at(-1),{family:'capitals'})
+  if(region!=='pacific')add('capitals'+region,'travel','עיר בירה של מדינה ב'+label,capitals.at(-1),{family:'capitals'})
  }
  function merge(lists){
   const seen=new Set()
@@ -119,6 +119,12 @@ module.exports=({catalog,read,normalize,forms})=>{
    add('lex'+digest(source.id+kind+arg),source.domain,main,words,{family:source.family||source.id,sourceId:source.id,lex:[kind,arg],rule:kind==='length'?'בכתיב עברי, בלי לספור רווחים':'לפי הכתיב בעברית'})
   }
   level++
+ }
+ // Append only. History masks index active questions in catalog order.
+ for(const line of lines('encounters.txt')){
+  if(line.startsWith('[')){domain=line.slice(1,-1);continue}
+  const [main,words]=line.split('|')
+  add('q'+digest(main),domain,main,parse(words))
  }
  // Collapse verified aliases already appearing as separate rows in legacy data.
  // Keep the more common rank and preserve original forms as accepted input.

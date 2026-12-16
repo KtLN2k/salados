@@ -13,9 +13,10 @@ function plain(s){
 }
 function normalize(s){
  const p=plain(s)
- if(p==='כובע ים')return 'כובע-ים'
  if(p==='בגד ים'||p==='בגדי ים')return 'בגד-ים'
- return p.replace(/ /g,'').replace(/[ךםןףץ]/g,c=>'כמנפצ'['ךםןףץ'.indexOf(c)]).replace(/יי/g,'י').replace(/וו/g,'ו')
+ // ים is a separate noun in כלב ים, but a plural ending in כלבים.
+ // Keep its boundary before collapsing spaces and repeated yods.
+ return p.replace(/ ים$/,'-ים').replace(/ /g,'').replace(/[ךםןףץ]/g,c=>'כמנפצ'['ךםןףץ'.indexOf(c)]).replace(/יי/g,'י').replace(/וו/g,'ו')
 }
 function satisfiesLetters(t,s){
  if(!t.lex)return true
@@ -56,6 +57,30 @@ function formsFor(s,topic){
   variants.add(p.replace(/^(?:(?:אני|אנחנו) )?(?:מוסיפים|מוסיפה|מוסיף|מוסיפות|הוספתי|להוסיף|שמים|שמה|שם|שמתי|לשים|מפזרים|מפזרת|מפזר|לפזר|שמנו) (?:קצת |מעט |את )?/,''))
  }
  if(starters[topic.id])variants.add(p.replace(starters[topic.id],''))
+ // A short sentence must still describe one complete answer to the prompt.
+ // Neither dropping arbitrary first words nor matching just a substring is safe.
+ if(!topic.prefix&&topic.type==='R'&&topic.main){
+  if(/^(?:מה |משהו ש)(?:רואים|יש |מוצאים|אפשר (?:למצוא|לראות)|נמצא|שומעים)/.test(topic.main))
+   variants.add(p.replace(/^(?:(?:אני|אנחנו) )?(?:יש|מצאתי|מצאו|ראיתי|רואה|ראינו|רואים|אפשר למצוא|אפשר לראות|שמעתי|שומעים|שומע|שומעת) (?:שם |פה )?(?:את )?/,''))
+  if(/(?:אורזים|מכניסים|מביאים|שמים|לוקחים|מניחים|קונים|מוסיפים|להביא|לקחת)/.test(topic.main))
+   variants.add(p.replace(/^(?:(?:אני|אנחנו|אפשר|כדאי|צריך) )?(?:לוקחים|לוקחת|לוקח|לקחתי|לקחת|אקח|מביאים|מביא|מביאה|הבאתי|להביא|אורזים|אורזת|ארזתי|מכניסים|מכניסה|מכניס|להכניס|לשים|שמים|שם|שמה|שמתי|מניחים|מניח|מניחה|קניתי|קונים|לקנות|מוסיפים|להוסיף|הוספתי) (?:איתי |איתנו )?(?:את )?/,''))
+  if(/(?:מה עושים|שעושים|פעולה ש|מה אפשר לעשות|מה מנסים להספיק)/.test(topic.main))
+   variants.add(p.replace(/^(?:אני|אנחנו|אפשר|אוהב|אוהבת|כדאי|אני אוהב|אני אוהבת) /,''))
+  // Only allow the preposition requested by this question. The rest of
+  // the phrase still has to match a complete answer in this topic.
+  if(/^(?:איפה |באיזה |באיזו |במה )/.test(topic.main))
+   variants.add(p.replace(/^ב(?=[א-ת]{2})/,''))
+  if(/^(?:על מה |איפה מניחים |איפה אפשר לראות |באיזה מקום )/.test(topic.main))
+   variants.add(p.replace(/^על /,''))
+  if(/^למי /.test(topic.main))
+   variants.add(p.replace(/^ל(?=[א-ת]{2})/,''))
+  if(/^(?:למי |מי מתקשר )/.test(topic.main))
+   variants.add((topic.main.startsWith('למי ')?p.replace(/^ל(?=[א-ת]{2})/,''):p).replace(/ (?:שלי|שלנו)$/,''))
+  if(/^(?:מה מבקשים |מה אורח מבקש |משהו שאורח מבקש )/.test(topic.main))
+   variants.add(p.replace(/^(?:(?:אפשר|תביאו|תביא|תביאי|תן|תני|רוצה|אני רוצה|מבקש|מבקשת|מבקשים) )?(?:(?:לי|לנו|לקבל) )?(?:בבקשה )?(?:את )?/,'').replace(/ בבקשה$/,''))
+  if(/^(?:למה |סיבה |מה גורם |מה יכול לגרום )/.test(topic.main))
+   variants.add(p.replace(/^(?:יש|כי יש|כי|בגלל|בגלל ה|בגלל שיש|היה|הייתה) /,''))
+ }
  if(['seaBag','skin','beach','camp','dive'].includes(topic.id)){
   const suffix=topic.id==='camp'?/ (?:לקמפינג|לטיול)$/:/ (?:לים|לחוף|לחוף הים)$/
   for(const v of variants)variants.add(v.replace(suffix,''))
@@ -156,6 +181,12 @@ function resolve(topic,s,typos=true){
   const direct=topic.map.get(normalize(s))
   if(direct)return direct
   s=s.replace(/^\s*(?:התשובה שלי היא|התשובה שלי|אני בוחר ב|אני בוחרת ב|אני בוחר|אני בוחרת|אני אומר|אני אומרת|אני הולך על|אני הולכת על|התשובה היא|למשל|לדוגמה|לדוגמא)\s+/,'')
+ }
+ if(topic.type==='R'&&!topic.prefix){
+  const subject=topic.main||''
+  if(subject==='שם של נחל בישראל')s=plain(s).replace(/^נחל /,'')
+  if(subject==='שם של הר בישראל')s=plain(s).replace(/^הר /,'')
+  if(subject==='שם של אגם בעולם')s=plain(s).replace(/^(?:ימת|אגם) /,'')
  }
  if(topic.id==='q36cb54ceb5fb')s=plain(s).replace(/^(גבינה|גבינת) /,'')
  if(topic.id==='q3ce6755fbd0a')s=plain(s).replace(/^(?:נהר|נחל) /,'').replace(/^ה(?=[א-ת]{3})/,'')
@@ -269,7 +300,9 @@ const contextRoutes=[
  return {root,label,child}
 })
 function scopedDish(t,s){
- const p=plain(s).replace(/^סנדו+י[ץצ] /,'כריך ').replace(/^גלידה (?:בטעם )?/,'גלידת ').replace(/^טורטיה /,'טורטייה ')
+ // Keep a bread-and-filling phrase tied to a single recognized filling.
+ const p=plain(s).replace(/^(?:סנדו+י[ץצ]|סנדביץ|סנדביצ) /,'כריך ')
+  .replace(/^(?:פרוסה|פרוסת לחם|לחם|לחמניי?ה|בגט|חלה) עם /,'כריך עם ').replace(/^גלידה (?:בטעם )?/,'גלידת ').replace(/^טורטיה /,'טורטייה ')
  for(const {root,label,child} of contextRoutes){
   if((root!==t.id&&child.id!==t.id)||!p.startsWith(label+' '))continue
   const value=p.slice(label.length+1).replace(/^(?:עם|במילוי|בתוספת|בטעם) (?:של )?/,'')

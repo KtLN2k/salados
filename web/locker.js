@@ -8,7 +8,7 @@ const kitTitles=[
  ['בלי לבוש','צעיף','גופיית מרוץ','קפוצ׳ון','אלוף הזהב','פפיון','חולצת פסים','ג׳ינס','ז׳קט נבחרת','גלימה']
 ]
 const kitLock='<svg class="kit-lock" viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M2 9H16V19H2Z M5 9V6a4 4 0 0 1 8 0V9"/></svg>'
-const fmtPoints=n=>n.toLocaleString('en-US')
+const fmtPoints=racePoints
 const prizes=unlockAt.flatMap((group,k)=>group.map((at,i)=>({at,title:kitTitles[k][i],k,i}))).filter(p=>p.at).sort((a,b)=>a.at-b.at)
 let studio=null
 function renderKitButton(){
@@ -72,7 +72,7 @@ function renderLocker(){
   const option=parts.slice();option[tab]=i
   const cost=unlockAt[tab][i],locked=cost>kitPoints
   const pic=tab===1?'<i class="kit-swatch" style="--pigment:'+(i?racePaint[i][0]:cast[parts[0]][2])+'"></i>':portrait(option[0],'',tab===0?0:packLook(option))
-  return '<button aria-pressed="'+(parts[tab]===i)+'" aria-label="'+name+(locked?' · נפתח ב־'+cost+' נקודות':'')+'" data-act="kitItem:'+i+'" class="'+(locked?'locked-item':'')+'">'+pic+'<span>'+name+'</span>'+(locked?'<small>'+kitLock+fmtPoints(cost)+'</small>':'')+'</button>'
+  return '<button aria-pressed="'+(parts[tab]===i)+'" aria-label="'+name+(locked?' · נפתח ב־'+fmtPoints(cost)+' נקודות':'')+'" data-act="kitItem:'+i+'" class="'+(locked?'locked-item':'')+'">'+pic+'<span>'+name+'</span>'+(locked?'<small>'+kitLock+fmtPoints(cost)+'</small>':'')+'</button>'
  }).join('')
  if(focused)$('#kit-items [data-act="'+focused+'"]')?.focus({preventScroll:true})
  const need=parts.map((v,k)=>unlockAt[k][v])

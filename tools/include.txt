@@ -1,0 +1,29 @@
+# Target topic | trusted, narrower source topics
+q5d7a3c309068|qb71fea71589c
+qb71fea71589c|q5d7a3c309068
+q9485daf1d557|qb34aded1dec5
+qb34aded1dec5|q9485daf1d557
+q6d4b9b568e56|q8b9c0bb4103f
+q8b9c0bb4103f|q6d4b9b568e56
+q5239761fbcab|q4e2152b9d017
+q4e2152b9d017|q5239761fbcab
+q404692dfc717|q1cd497781700
+q1cd497781700|q404692dfc717
+qae09bd317658|qbc260d216594
+qbc260d216594|qae09bd317658
+globe|countrieseurope countriesasia countriesamericas countriesafrica countriespacific
+capitals|capitalseurope capitalsasia capitalsafrica capitalsamericas
+animals|birds sea reptile fish bugs farm desert cats monkeys flying dogs q934ac00e2621 q84118e452566 qe4d2c38f9a43 q63b8a2680908 qdfcfbeb9d3d2 q8827eed50f52 q84bc90f69612 q06f1eb457a61 q126cae587373 q00159fe55bd1 q50e82814da48 q6b127e081511 q596b6c908ecc qabc5581d7876
+trades|film medicalstaff coffeepeople weddingstaff stationstaff tech auto doctor q837716d89d32 q2f6bc6dd1870 qc6840846a580 q114a8b25372d qf172a12e6218 q3983e12a1a9a q1fccbad15e8e q05d8f2a09ef3 qadc32b8bab6c q888ba4d1d496 q752d4c7c2d60 qd924ce24dd42
+plants|trees flowers qd96c68be46de q3606a195635b
+sports|ball water winter run q0728d19ebcde q8cae98a49d0a
+produce|marketfruit roots
+meals|qae09bd317658 sweet dessertshop fryFood q193201ec06e6 q5918b8319e7f q385164d14aad q2733520dab99 q4632f421f6bc qb6ca0d50fbc7
+given|q965ffe9ac5c8 q705c5fee1a6c q9a74864fdf3d
+kitchenware|kitchenhand kitchenpower
+slogan|link974ae90ff47c
+hanukkah|q78f003c4060d
+q78f003c4060d|hanukkah
+qebceedfe95b6|qe0be04ff04e1
+qe0be04ff04e1|qebceedfe95b6
+balloon|q22d2048a25ea

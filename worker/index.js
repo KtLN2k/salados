@@ -5,12 +5,22 @@ const reply=(data,status=200)=>Response.json(data,{status,headers:{'cache-contro
 const problem=(error,status=400)=>reply({error},status)
 const alive=r=>r.players.filter(p=>!p.out)
 const numericCode=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000)
+// Decode legacy history by ID. A duplicated ים prompt now points to slogan.
+// The 106 new topics come after the original 1,095 (incl. the retired copy).
+const priorQuestions=catalog.filter(t=>playable(t)||t.redirect).slice(0,1095)
+const priorPositions=priorQuestions.map(t=>activeQuestions.indexOf(t.redirect?questionIndex.get(t.redirect):t))
+const legacyIDs=new Set(priorQuestions.flatMap(t=>playable(t)?[t.id]:[]))
+const readRaceHistory=mask=>mask?.length===Math.ceil(priorQuestions.length/6)
+ ?readHistory(mask,priorQuestions.length).map(i=>priorPositions[i])
+ :readHistory(mask,activeQuestions.length)
 function noteRaceHistory(r,b){
  const recent=Array.isArray(b.recent)?b.recent.slice(-14).filter(id=>typeof id==='string'&&playable(questionIndex.get(id))):[]
- const seen=readHistory(b.raceSeen,activeQuestions.length)
+ const seen=readRaceHistory(b.raceSeen)
+ // Old tabs validate locally before sending. Keep their matches playable.
+ if(b.raceSeen?.length===Math.ceil(priorQuestions.length/6))r.legacyRace=true
  // Ignore overfull masks so a player cannot choose the room's opening card.
  if(seen.length<=Math.floor(activeQuestions.length/2)){
-  r.raceSeen=packHistory([...readHistory(r.raceSeen,activeQuestions.length),...seen],activeQuestions.length)
+  r.raceSeen=packHistory([...readRaceHistory(r.raceSeen),...seen],activeQuestions.length)
  }
  if(recent.length)r.avoid=[...new Set([...(r.avoid||[]),...recent])]
 }
@@ -38,15 +48,17 @@ async function next(r,now,db){
   for(const p of r.players){p.done=!!p.out;p.answers=[];p.misses=0;delete p.result}
   return
  }
- if(r.bankVersion!==6){
+ if(r.bankVersion!==7){
   // Keep the unplayed part of a running room's deck, including rematches.
   // A question already on screen is still resolved by its original ID.
-  if([4,5].includes(r.bankVersion)){
+  if(r.bankVersion===6)r.legacyRace=true
+  if([4,5,6].includes(r.bankVersion)){
    r.deck=r.deck.filter(id=>playable(questionIndex.get(id)))
   }else{
    r.deck=activeQuestions.filter(t=>t.id!==r.q?.id).map(t=>t.id)
   }
-  r.bankVersion=6
+  if(r.raceSeen)r.raceSeen=packHistory(readRaceHistory(r.raceSeen),activeQuestions.length)
+  r.bankVersion=7
  }
  if(r.avoid){
   const fresh=r.deck.filter(id=>!r.avoid.includes(id))
@@ -54,8 +66,12 @@ async function next(r,now,db){
   delete r.avoid
  }
  if(!r.deck.length)r.deck=activeQuestions.map(t=>t.id)
+ if(r.legacyRace){
+  r.deck=r.deck.filter(id=>legacyIDs.has(id))
+  if(!r.deck.length)r.deck=Array.from(legacyIDs)
+ }
  const pool=r.deck.map(id=>questionIndex.get(id))
- const seen=new Set(readHistory(r.raceSeen,activeQuestions.length).map(i=>activeQuestions[i]))
+ const seen=new Set(readRaceHistory(r.raceSeen).map(i=>activeQuestions[i]))
  const fresh=pool.filter(t=>!seen.has(t))
  const t=choosePrompt(fresh.length>=Math.min(12,pool.length)?fresh:pool,r.recent,!r.number)
  r.deck.splice(r.deck.indexOf(t.id),1)
@@ -130,7 +146,7 @@ async function rooms(req,db,kids=false){
  if(req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/json'))return problem('בקשה לא תקינה')
  if((req.headers.get('sec-fetch-site')||'same-origin')==='cross-site')return problem('בקשה לא תקינה',403)
  const raw=await req.text()
- if(raw.length>1400)return problem('בקשה ארוכה מדי')
+ if(raw.length>1600)return problem('בקשה ארוכה מדי')
  let b
  try{b=JSON.parse(raw)}catch{return problem('בקשה לא תקינה')}
  if(!b||typeof b.token!=='string'||!/^[-a-f0-9]{36}$/.test(b.token))return problem('פרטי הכניסה חסרים',401)

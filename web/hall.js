@@ -41,7 +41,7 @@ actions.keepAlias=()=>{
 
 const hallTabs=[['today','שיא היום'],['total','מצטבר היום'],['record','כל הזמנים']]
 let hallChoice=0,hallVersion=0,hallData=null
-const populationLabel=n=>n===1?'1 מחובר':fmtPoints(n)+' מחוברים'
+const populationLabel=n=>n===1?'1 מחובר':n.toLocaleString('en-US')+' מחוברים'
 function startHall(){
  renderKitButton()
  const box=$('#hall')
@@ -53,7 +53,7 @@ function startHall(){
  refreshHall()
 }
 function visibleRacers(data,limit){
- const row=p=>'<div class="league-entry'+(p.mine?' own':'')+'"><strong>'+p.place+'</strong>'+portrait(p.fruit,'',p.look)+'<span>'+labelName(p.nickname)+(p.mine?' · אני':'')+'</span><b>'+metres(p.score)+'</b></div>'
+ const row=p=>'<div class="league-entry'+(p.mine?' own':'')+'"><strong>'+p.place+'</strong>'+portrait(p.fruit,'',p.look)+'<span>'+labelName(p.nickname)+(p.mine?' · אני':'')+'</span><b>'+racePoints(p.score)+'</b></div>'
  if(!data.rows.length)return '<div class="empty-board"><b>קו הזינוק פנוי!</b><span>סיימו ראש בראש עם ניקוד כדי להופיע כאן</span></div>'
  const list=data.rows.slice(0,limit)
  return list.map(row).join('')+(limit===20&&data.mine&&!list.some(p=>p.mine)?'<div class="my-row">'+row(data.mine)+'</div>':'')
@@ -92,7 +92,7 @@ function openBoard(){
  refreshHall()
 }
 function updatePersonal(d){
- $('#my-position').textContent=d.mine?'המקום שלי · '+d.mine.place+' / '+metres(d.mine.score):'אין לך תוצאה בדירוג הזה'
+ $('#my-position').textContent=d.mine?'המקום שלי · '+d.mine.place+' / '+racePoints(d.mine.score):'אין לך תוצאה בדירוג הזה'
 }
 function drawTable(d){
  const list=$('#board-rows')
@@ -107,9 +107,9 @@ function drawTable(d){
  const place=p=>'<span class="board-place" aria-label="מקום '+p.place+'">'+p.place+'</span>'
  const person=p=>'<span class="board-player">'+labelName(p.nickname)+(p.mine?' <small>אני</small>':'')+'</span>'
  const top=d.rows.slice(0,3).map(p=>'<li class="flag-place'+(p.mine?' is-me':'')+'" data-place="'+p.place+'">'+
-   place(p)+actor(p.fruit,'idle','flag-actor',0,p.look)+'<div>'+person(p)+'<b>'+metres(p.score)+'</b></div></li>').join('')
+   place(p)+actor(p.fruit,'idle','flag-actor',0,p.look)+'<div>'+person(p)+'<b>'+racePoints(p.score)+'</b></div></li>').join('')
  const more=d.rows.slice(3).map(p=>'<li class="board-row'+(p.mine?' is-me':'')+'">'+place(p)+portrait(p.fruit,'',p.look)+person(p)+
-   '<span class="distance-line" aria-hidden="true"><i style="width:'+100*p.score/best+'%"></i></span><b>'+metres(p.score)+'</b></li>').join('')
+   '<span class="distance-line" aria-hidden="true"><i style="width:'+100*p.score/best+'%"></i></span><b>'+racePoints(p.score)+'</b></li>').join('')
  list.innerHTML='<ol class="leader-flags" aria-label="ראש הטבלה">'+top+'</ol>'+(more?'<ol class="leader-list" start="4" aria-label="המשך הדירוג">'+more+'</ol>':'')
 }
 actions.seeBoard=()=>{
@@ -137,12 +137,12 @@ async function refreshHall(){
   hallData=d
   $('#population').textContent=populationLabel(d.online)
   const waiting=d.waitingCount||0
-  $('#queue-count').textContent=waiting===0?'כרגע אין ממתינים לראש בראש':waiting===1?'שחקן אחד מחפש יריב עכשיו':fmtPoints(waiting)+' שחקנים מחפשים יריב'
+  $('#queue-count').textContent=waiting===0?'כרגע אין ממתינים לראש בראש':waiting===1?'שחקן אחד מחפש יריב עכשיו':waiting.toLocaleString('en-US')+' שחקנים מחפשים יריב'
   $('#queue-count').className=waiting?'queue-active':''
   $('#population').className='connected'
   if($('#standings'))drawTable(d)
   else $('#board-rows').innerHTML=visibleRacers(d,3)
-  if(!$('#standings'))$('#my-position').textContent=d.mine?'מקום '+d.mine.place+' · '+metres(d.mine.score):hallChoice===2?'שיא במשחק אחד':'איפוס בחצות · ישראל'
+  if(!$('#standings'))$('#my-position').textContent=d.mine?'מקום '+d.mine.place+' · '+racePoints(d.mine.score):hallChoice===2?'שיא במשחק אחד':'איפוס בחצות · ישראל'
   if($('#standings'))updatePersonal(d)
  }catch{
   if(!hall?.isConnected||hallVersion!==ver)return
@@ -188,9 +188,9 @@ function duelFinal(r){
   const best=p.best
   return '<div class="podium-lane'+(won?' gold':'')+'"><div class="result-name">'+(won?icon('trophy'):'')+labelName(p.name)+(p===me?'<small>אני</small>':'')+'</div>'+
    actor(p.fruit,left||tie?'idle':won?'win':'loss','vs-fruit',p.tone,p.look)+
-   '<strong>'+metres(p.total)+'</strong>'+(left?'':best?'<div class="peak">'+rank(best.rank)+'<span>'+esc(best.word)+' <bdi>+'+best.score+'</bdi></span></div>':'<div class="peak">אין תשובה שננעלה</div>')+'</div>'
+   '<strong>'+racePoints(p.total)+'</strong>'+(left?'':best?'<div class="peak">'+rank(best.rank)+'<span>'+esc(best.word)+' <bdi>+'+racePoints(best.score)+'</bdi></span></div>':'<div class="peak">אין תשובה שננעלה</div>')+'</div>'
  }
- const sub=left?'המרוץ נעצר בלי הכרעה.':(tie?'שניכם באותו מרחק':metres(Math.abs(me.total-other.total))+' הפרש')+' · '+(r.ranked?'משחק דירוג':'משחק ידידותי')
+ const sub=left?'המרוץ נעצר בלי הכרעה.':(tie?'שניכם עם אותו ניקוד':racePoints(Math.abs(me.total-other.total))+' הפרש')+' · '+(r.ranked?'משחק דירוג':'משחק ידידותי')
  show('<section class="duel-end"><div id="offer-strip" role="status" aria-live="polite"></div>'+
   '<h1>'+title+'</h1><div class="win-margin">'+sub+'</div><div id="earned-place"></div><div class="duel-podium">'+card(me)+card(other)+'</div>'+
   '<div class="duel-actions"><div id="replay-action"></div><div class="after-nav">'+btn('יריב חדש','newDuel','play','btn alt')+btn('חזרה ללובי','duelHome','friends','btn alt')+'</div></div>'+progress+'</section>',winner&&!left?'#c0fa34':'#bcaaff')
@@ -198,7 +198,7 @@ function duelFinal(r){
   const badge=$('#earned-place')
   roomRequest({action:'board',token:playerKey(),mode:'today'}).then(d=>{
    if(badge?.isConnected&&d.mine&&d.day===r.scoreDay){
-    badge.textContent='מקום '+d.mine.place+' היום · שיא יומי '+metres(d.mine.score)
+    badge.textContent='מקום '+d.mine.place+' היום · שיא יומי '+racePoints(d.mine.score)
    }
   }).catch(()=>{})
  }

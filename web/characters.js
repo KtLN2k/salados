@@ -196,7 +196,7 @@ function refreshFruit(){
   b.setAttribute('aria-pressed',String(j===id))
   const locked=unlockAt[0][j]>kitPoints
   b.classList.toggle('gated',locked)
-  b.setAttribute('aria-label',cast[j][0]+' · '+(locked?'נפתח ב־'+unlockAt[0][j]+' נקודות':cast[j][1]))
+  b.setAttribute('aria-label',cast[j][0]+' · '+(locked?'נפתח ב־'+racePoints(unlockAt[0][j])+' נקודות':cast[j][1]))
  }
  if($('.skin-btn'))$('.skin-btn').innerHTML=portrait(id,'',soloLook)
 }

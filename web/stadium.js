@@ -275,7 +275,7 @@ function climbRow(p,board,r,selected){
  const word=a.cancelled?.length?a.cancelled[0]+' · כפילות':a.word
  return '<button data-follow="'+p.id+'" aria-pressed="'+(selected===p.id)+'" class="climb-row" style="--prize:'+(colors[a.rank]||'#ddd')+'"><span class="pos">'+place+'</span>'+laneTag(p.fruit,p.tone,p.look)+
  '<span class="climb-name"><strong>'+(r.teams?teamMark(p.team):'')+labelName(p.name)+(p.id===r.me?' · אני':'')+'</strong><small>'+esc(word)+'</small></span>'+
- '<span class="earned">'+(a.score?rank(a.rank):'')+'<small dir="ltr">+'+a.score+'</small></span><b class="running-total">'+metres(p.total)+'</b></button>'
+ '<span class="earned">'+(a.score?rank(a.rank):'')+'<small dir="ltr">+'+racePoints(a.score)+'</small></span><b class="running-total">'+racePoints(p.total)+'</b></button>'
 }
 function climbRunner(p,r){
  const {rank:k}=p.result
@@ -335,11 +335,11 @@ function showClimb(r){
  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
  const course='<div class="course"><div class="mount'+(locked?' locked':'')+'" dir="ltr" tabindex="'+(locked?'-1':'0')+'" role="region" aria-label="'+(locked?'המסלול שלי':'מסלול המרוץ · אפשר לגלול למעלה ולצדדים')+'">'+
  '<div class="runway" aria-hidden="true" style="min-width:'+(locked?0:74+n*92)+'px"><div class="tarmac">'+players.map(p=>climbRunner(p,r)).join('')+'</div><div class="start-stripe"></div><canvas class="track-vfx"></canvas></div></div><div aria-hidden="true" class="ruler"></div>'+(!locked&&n===2?'<button hidden class="far-runner"></button>':'')+'</div>'
- const mineDetail=mine.result.score?'<div class="own-gain" style="--accent:'+colors[mine.result.rank]+'">'+rank(mine.result.rank)+'<bdi>+'+mine.result.score+'</bdi></div>':''
+ const mineDetail=mine.result.score?'<div class="own-gain" style="--accent:'+colors[mine.result.rank]+'">'+rank(mine.result.rank)+'<bdi>+'+racePoints(mine.result.score)+'</bdi></div>':''
  const nav=locked?'<div class="cam-stats"><div><span id="track-place"></span><b id="track-metres"></b></div>'+mineDetail+'<div><span>'+icon('trophy')+' <bdi id="track-first"></bdi></span><b id="track-gap"></b></div></div>':'<div class="cam-nav"><span>'+n+' רצים</span><button data-follow="'+leading.id+'">'+icon('trophy')+' למוביל</button></div>'
  const showcase=p=>{
   const a=p.result
-  return '<div class="highlight" style="--prize:'+(colors[a.rank]||'#bcaaff')+'">'+actor(p.fruit,a.rank===5?'ultimate':a.score?'win':'loss','medalist',p.tone,p.look)+'<div>'+(a.score?rank(a.rank):labelName(p.name))+'<strong>'+esc(a.word)+'</strong><span>'+(a.score?'<bdi>+'+a.score+'</bdi> מטרים · '+(100*(a.rank+1))+' בסיס'+(a.ageBonus?' + '+a.ageBonus+' ותק':'')+' + '+a.speed+' מהירות':'אפס מטרים בסיבוב')+'</span></div></div>'
+  return '<div class="highlight" style="--prize:'+(colors[a.rank]||'#bcaaff')+'">'+actor(p.fruit,a.rank===5?'ultimate':a.score?'win':'loss','medalist',p.tone,p.look)+'<div>'+(a.score?rank(a.rank):labelName(p.name))+'<strong>'+esc(a.word)+'</strong><span>'+(a.score?'<bdi>+'+racePoints(a.score)+'</bdi> · '+racePoints(100*(a.rank+1))+' בסיס'+(a.ageBonus?' + '+racePoints(a.ageBonus)+' ותק':'')+' + '+racePoints(a.speed)+' מהירות':'אפס מטרים בסיבוב')+'</span></div></div>'
  }
  const order='<div class="race-card"><div class="sheet-head"><b>דירוג מצטבר</b><button data-act="ladder">סולם הדרגות '+icon('trophy')+'</button></div><div class="race-list">'+board.map(p=>climbRow(p,board,r,focus.id)).join('')+'</div><small class="follow-help">'+(locked?'המצלמה נשארת עליך · לחצו על שם לפרטים':'לחצו על שם כדי לעבור לנתיב שלו')+'</small>'+(field.length<=3?'<div id="medal">'+showcase(mine)+'</div>':'')+'<div id="race-buttons">'+onlineRaceButtons()+'</div></div>'
  show('<div class="climb" style="--lanes:'+n+'"><div class="climb-head"><span>שאלה <bdi dir="ltr">'+r.number+' / '+(r.length||'∞')+'</bdi></span><h2>'+esc(game.topic.main||game.topic.prompt)+'</h2></div><div class="race-grid"><div class="map-wrap">'+course+nav+'</div>'+order+'</div></div>','#bcaaff')
@@ -371,7 +371,7 @@ function showClimb(r){
   if(!stats)return
   const {place,first,current,margin}=liveStanding(field,metreLabels,self)
   const gap=field.length===1?'במסלול':margin===0?'בתיקו':margin>0?'יתרון '+metres(margin):metres(-margin)+' לפסגה'
-  const labels=['מקום '+place+' מתוך '+field.length,metres(current),first===mine?'בפסגה':first.name,gap]
+  const labels=['מקום '+place+' מתוך '+field.length,racePoints(current),first===mine?'בפסגה':first.name,gap]
   stats.forEach((node,i)=>{if(node.textContent!==labels[i])node.textContent=labels[i]})
  }
  const marker=Array.from({length:20},()=>ruler.appendChild(document.createElement('b')))
@@ -447,7 +447,7 @@ function showClimb(r){
    metreLabels[i]=v
    if(rows[i].m!==v){
     rows[i].m=v
-    rows[i].total.textContent=metres(v)
+    rows[i].total.textContent=racePoints(v)
    }
   })
   players.forEach((p,i)=>{
@@ -480,7 +480,7 @@ function showClimb(r){
   const picked=field.find(p=>p.id===Number(el.dataset.follow))
   if(!picked)return
   if(locked){
-   modal(labelName(picked.name),'<p>מקום '+(1+board.findIndex(p=>p.total===picked.total))+' · '+metres(picked.total)+'</p>'+showcase(picked)+btn('חזרה למרוץ','close','check'))
+   modal(labelName(picked.name),'<p>מקום '+(1+board.findIndex(p=>p.total===picked.total))+' · '+racePoints(picked.total)+' נק׳ · '+metres(picked.total)+'</p>'+showcase(picked)+btn('חזרה למרוץ','close','check'))
    return
   }
   focus=picked;follow=true
@@ -525,7 +525,7 @@ function celebrateRank(r,p,course,reduced){
  banner.setAttribute('role','status')
  banner.style.setProperty('--prize',colors[k])
  banner.innerHTML='<div class="rank-halo"></div><div class="rank-stamp"><span dir="ltr">'+icon(k)+ranks[k]+
-  '</span><strong><bdi>'+esc(word)+'</bdi><bdi dir="ltr">+'+score+'</bdi></strong></div>'
+  '</span><strong><bdi>'+esc(word)+'</bdi><bdi dir="ltr">+'+racePoints(score)+'</bdi></strong></div>'
  course.append(banner)
  if(!reduced){
   const stamp=banner.querySelector('.rank-stamp')

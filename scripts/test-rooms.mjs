@@ -265,3 +265,17 @@ time=r.autoAt
 r=await request(1,'sync',r)
 assert.equal(r.q.id,'coffee')
 console.log('Shared five-second transitions, paused room, cross-room history and legacy deck migration passed')
+
+// Upgrade a running v6 race with the retired duplicate still in its queue.
+const v6=roomBody()
+v6.bankVersion=6;v6.deck=['link974ae90ff47c','sea'];delete v6.legacyRace
+DB.prepare('UPDATE rooms SET body=? WHERE code=?').bind(JSON.stringify(v6),r.code).run()
+time=r.end
+await request(0,'sync',r)
+r=await request(1,'sync',r)
+time=r.autoAt
+r=await request(1,'sync',r)
+assert.equal(r.q.id,'sea')
+assert.equal(roomBody().legacyRace,true)
+assert.equal(roomBody().bankVersion,7)
+console.log('Running v6 round keeps the remaining deck and skips the retired prompt')

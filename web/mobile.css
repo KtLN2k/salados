@@ -136,6 +136,8 @@ body.naming{min-height:var(--lobby-height,100dvh)}
 .status.ok .rank{animation:pop .21s both}
 .ladder{margin-top:15px;border:2px solid}
 .rung{display:grid;grid-template-columns:minmax(0,1fr) auto 2.3em;align-items:center;gap:12px;padding:10px 12px;text-align:right;background:var(--ink);color:var(--paper)}
+.tier-share{display:block;font-size:.88em;font-weight:600;margin-top:6px;line-height:1.25}
+.rung>b:first-child,.findings article>div:first-child{min-width:0;overflow-wrap:anywhere}
 .rung+.rung{border-top:1px solid #fff4}
 .rung.picked{color:var(--lime);background:#302943;box-shadow:inset -5px 0 var(--lime)}
 .rung .rank,.findings .rank{font-size:14px;color:var(--accent)}
