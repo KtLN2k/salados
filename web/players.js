@@ -51,9 +51,9 @@ function validAlias(name){
 // No purchases or debits. Unlocks are independent of the public score and XP.
 const unlockAt=[
  [0,600,1500,2800,4500,6500,9000,12000],
- [0,0,0,350,1800,3700,7600,13500],
- [0,0,900,3200,7000,15000],
- [0,0,1200,5000,10000]
+ [0,0,0,350,1800,3700,7600,13500,2250,18000],
+ [0,0,900,3200,7000,15000,0,2300,5600,19500],
+ [0,0,1200,5000,10000,0,2050,4200,8400,21000]
 ]
 function unpackLook(fruit,look){
  const n=Number.isSafeInteger(look)&&look>=0&&look<1000?look:0

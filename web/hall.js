@@ -16,7 +16,7 @@ function editAlias(seek){
   '<div class="room-sheet"><label for="public-nick">כינוי ציבורי</label><div class="roster single">'+nameSlot()+'</div></div>'+
   '<p class="name-note">הכינוי והדמות יישמרו בדפדפן ויוצגו ליריב ובטבלת המובילים. בחרו כינוי בלי פרטים אישיים.</p>'+
   '<p id="err" class="err" role="alert"></p>'+btn(seek?'שמירה וחיפוש יריב':'שמירת הפרופיל','keepAlias',seek?'play':'check')+
-  '<div>'+btn('חזרה ללובי','homeLobby','','join-shortcut')+'</div></section>')
+  '</section>')
  $('.player').id='public-nick'
  $('.player').setAttribute('aria-label','כינוי ציבורי')
  refreshFruit()
@@ -59,21 +59,76 @@ function visibleRacers(data,limit){
  return list.map(row).join('')+(limit===20&&data.mine&&!list.some(p=>p.mine)?'<div class="my-row">'+row(data.mine)+'</div>':'')
 }
 actions.switchTable=i=>{
- if(!$('#hall')||!hallTabs[i]||i===hallChoice)return
+ if(!hallRoot()||!hallTabs[i]||i===hallChoice)return
  hallChoice=i;hallData=null
  document.querySelectorAll('.board-tabs button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j?'true':'false'))
  $('#board-rows').innerHTML='<div class="empty-board">טוענים תוצאות…</div>'
  $('#my-position').textContent='ראש בראש · 7 שאלות'
+ if($('#standings')){
+  delete $('#board-rows').dataset.version
+  $('#board-context').textContent=boardContext()
+ }
  refreshHall()
+}
+// The full standings are a page, with a shareable route and browser back.
+const hallRoot=()=>$('#hall')||$('#standings')
+const boardContext=()=>[
+ 'התוצאה הגבוהה של כל שחקן היום',
+ 'סך הנקודות מכל המרוצים של היום',
+ 'השיא של כל שחקן במרוץ אחד מאז פתיחת הטבלה'
+][hallChoice]
+function openBoard(){
+ if(net||game||pendingJoin||$('#standings'))return
+ if(dialog.open)actions.close()
+ document.title='טבלת המובילים · סלאדוס'
+ show('<section id="standings" aria-labelledby="league-title">'+
+  '<div class="leader-banner"><h1 id="league-title" tabindex="-1">'+icon('trophy')+'טבלת המובילים</h1><div class="leader-live"><span id="population">בודקים חיבור…</span><span id="queue-count"></span></div></div>'+
+  '<div class="board-tabs" role="group" aria-label="סוג הדירוג">'+hallTabs.map((t,i)=>'<button data-act="switchTable:'+i+'" aria-pressed="'+(i===hallChoice)+'">'+t[1]+'</button>').join('')+'</div>'+
+  '<div class="leader-context"><span id="board-context">'+boardContext()+'</span><strong id="my-position" role="status">טוענים…</strong></div>'+
+  '<div id="board-rows"><div class="empty-board">טוענים תוצאות…</div></div>'+
+  '<p class="leader-rules">עד 20 המובילים בראש בראש מדורג. בשוויון חולקים מקום. הדירוג היומי מתאפס בחצות לפי שעון ישראל.</p></section>')
+ if(hallData?.mode===hallTabs[hallChoice][0]){drawTable(hallData);updatePersonal(hallData)}
+ $('#league-title').focus({preventScroll:true})
+ refreshHall()
+}
+function updatePersonal(d){
+ $('#my-position').textContent=d.mine?'המקום שלי · '+d.mine.place+' / '+metres(d.mine.score):'אין לך תוצאה בדירוג הזה'
+}
+function drawTable(d){
+ const list=$('#board-rows')
+ const key=JSON.stringify([d.mode,d.rows])
+ if(list.dataset.version===key)return
+ list.dataset.version=key
+ if(!d.rows.length){
+  list.innerHTML='<div class="empty-board">'+actor(soloFruit,'idle','first-run',0,soloLook)+'<b>מי יכבוש את המקום הראשון?</b><span>סיימו ראש בראש מדורג עם נקודות</span></div>'
+  return
+ }
+ const best=Math.max(1,d.rows[0].score)
+ const place=p=>'<span class="board-place" aria-label="מקום '+p.place+'">'+p.place+'</span>'
+ const person=p=>'<span class="board-player">'+labelName(p.nickname)+(p.mine?' <small>אני</small>':'')+'</span>'
+ const top=d.rows.slice(0,3).map(p=>'<li class="flag-place'+(p.mine?' is-me':'')+'" data-place="'+p.place+'">'+
+   place(p)+actor(p.fruit,'idle','flag-actor',0,p.look)+'<div>'+person(p)+'<b>'+metres(p.score)+'</b></div></li>').join('')
+ const more=d.rows.slice(3).map(p=>'<li class="board-row'+(p.mine?' is-me':'')+'">'+place(p)+portrait(p.fruit,'',p.look)+person(p)+
+   '<span class="distance-line" aria-hidden="true"><i style="width:'+100*p.score/best+'%"></i></span><b>'+metres(p.score)+'</b></li>').join('')
+ list.innerHTML='<ol class="leader-flags" aria-label="ראש הטבלה">'+top+'</ol>'+(more?'<ol class="leader-list" start="4" aria-label="המשך הדירוג">'+more+'</ol>':'')
 }
 actions.seeBoard=()=>{
- const when=hallChoice===2?'השיא האישי הגבוה ביותר במשחק אחד, מאז פתיחת הטבלה.':'היום מתחלף בחצות לפי שעון ישראל. '+(hallChoice===0?'כל שחקן מיוצג בתוצאה הגבוהה שלו במשחק אחד.':'כל הנקודות ממשחקים מלאים היום נספרות יחד.')
- modal(hallTabs[hallChoice][1],'<section class="league-detail"><p>'+when+' נספרים רק דו־קרבות מלאים מול יריב אקראי. בשוויון חולקים מקום.</p><div id="full-table">'+(hallData?visibleRacers(hallData,20):'טוענים תוצאות…')+'</div><p>עד 20 המובילים והמקום שלך · מחוברים הם מי שהיו פעילים ב־50 השניות האחרונות.</p></section>'+btn('חזרה ללובי','close','check'))
- refreshHall()
+ if(!$('#hall'))return
+ history.pushState({saladosLeaders:true},'','#leaders')
+ openBoard()
 }
+actions.leaveBoard=()=>{
+ if(history.state?.saladosLeaders)return history.back()
+ history.replaceState(null,'',location.pathname+location.search)
+ home()
+}
+window.addEventListener('hashchange',()=>{
+ if(location.hash==='#leaders'&&$('#hall'))openBoard()
+ else if($('#standings')&&location.hash!=='#leaders'){home();$('button[data-act="seeBoard"]')?.focus({preventScroll:true})}
+})
 async function refreshHall(){
  if(document.hidden||net?.display||displayHash)return
- const hall=$('#hall'),ver=++hallVersion
+ const hall=hallRoot(),ver=++hallVersion
  try{
   const d=await roomRequest({action:hall||$('#locker')||$('.pick-fruit')?'board':'pulse',token:playerKey(),mode:hallTabs[hallChoice][0]})
   if(hallVersion!==ver)return
@@ -85,14 +140,15 @@ async function refreshHall(){
   $('#queue-count').textContent=waiting===0?'כרגע אין ממתינים לראש בראש':waiting===1?'שחקן אחד מחפש יריב עכשיו':fmtPoints(waiting)+' שחקנים מחפשים יריב'
   $('#queue-count').className=waiting?'queue-active':''
   $('#population').className='connected'
-  $('#board-rows').innerHTML=visibleRacers(d,3)
-  $('#my-position').textContent=d.mine?'מקום '+d.mine.place+' · '+metres(d.mine.score):hallChoice===2?'שיא במשחק אחד':'איפוס בחצות · ישראל'
-  if(dialog.open&&$('#full-table'))$('#full-table').innerHTML=visibleRacers(d,20)
+  if($('#standings'))drawTable(d)
+  else $('#board-rows').innerHTML=visibleRacers(d,3)
+  if(!$('#standings'))$('#my-position').textContent=d.mine?'מקום '+d.mine.place+' · '+metres(d.mine.score):hallChoice===2?'שיא במשחק אחד':'איפוס בחצות · ישראל'
+  if($('#standings'))updatePersonal(d)
  }catch{
   if(!hall?.isConnected||hallVersion!==ver)return
   hallOffline()
   $('#board-rows').innerHTML='<div class="empty-board">אין חיבור לטבלה. מנסים שוב…</div>'
-  if(dialog.open&&$('#full-table'))$('#full-table').textContent='הטבלה לא זמינה כרגע'
+  if($('#standings'))delete $('#board-rows').dataset.version
  }
 }
 function hallOffline(){
@@ -107,8 +163,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshHal
 window.addEventListener('online',refreshHall)
 // Refresh the public queue faster than the heartbeat. Avoid extra board
 // requests when racing. The server deduplicates pulses across browser tabs.
-setInterval(()=>{if($('#hall'))refreshHall()},7500)
-setInterval(()=>{if(!$('#hall'))refreshHall()},18000)
+setInterval(()=>{if(hallRoot())refreshHall()},7500)
+setInterval(()=>{if(!hallRoot())refreshHall()},18000)
 
 function leavePodium(again){
  const current=net

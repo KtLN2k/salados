@@ -17,7 +17,7 @@ const fruitData=i=>cast[validFruit(i)]
 const ink='#151412',ivory='#fffdf4'
 // Swap pigment on the fruit itself, leaving the facial art, running bib,
 // outline and identity of each fruit intact. The rear kit sits below the bib.
-const racePaint=[null,['#ff615b','#be294b'],['#51d8ff','#2388ed'],['#ff9fda','#e145a0'],['#84f7cb','#14ac86'],['#c49bff','#8053ee'],['#ffba4a','#f36429'],['#fff6d0','#f4b642']]
+const racePaint=[null,['#ff615b','#be294b'],['#51d8ff','#2388ed'],['#ff9fda','#e145a0'],['#84f7cb','#14ac86'],['#c49bff','#8053ee'],['#ffba4a','#f36429'],['#fff6d0','#f4b642'],['#ff9575','#ed4a61'],['#7371e5','#3f3887']]
 const pigment=[
  ['c0fa34 bdff36','71cf41 66bf38'],['ffdf39 ffe046','ffb327 f89221'],
  ['ff5752 78de68','36c86b 168a59'],['ff4775 ff4771','d62960 db244a'],
@@ -44,10 +44,37 @@ function dressArt(art,id,look,back=false){
   '<path d="M-23 -8Q-5 -23 19 -11" fill="none" stroke="#bfa6ff" stroke-width="3"/>'
  if(hat===4)top=svg('M-25 0L-27 -21 -13 -12 -1 -29 11 -12 26 -23 23 0Z',gold)+svg('M-26 -4H24V3H-26Z','#ff9624')+svg('M-6 -8L0 -15 6 -8 0 -3Z',hot,2)
  if(hat===5)top=svg('M-27 -2L-20 -20Q0 -33 20 -20L27 -2Z',dark)+svg('M-9 -24L-5 -2H5L9 -24Z',gold,2)+svg('M-30 -4Q3 -10 30 -4L27 7Q1 -1 -27 7Z','#f7497e')+svg('M-19 -2L-6 -4 -13 2 -22 3Z',light,0)
+ // Headgear is anchored above the eyes and mirrored for the track.
+ const mirror=art=>art+group('scale(-1 1)',art)
+ if(hat===6)top=svg('M-23 0Q-26 -25 0 -23Q25 -24 23 0Z','#ff7643')+
+  svg('M-5 -23C-11 -33 9 -36 6 -23Z',light,2.5)+
+  svg('M-10 -21Q-16 -12 -14 -4M8 -21Q15 -12 14 -4','none',1.7)+
+  svg('M-27 -6Q0 -11 27 -6L26 4Q0 -1 -26 4Z',gold)+
+  (back?'':svg('M6 -6H19V2H6Z',light,1.8)+svg('M9 -2H16','none',2))
+ if(hat===7)top=mirror(svg('M5 -7L24 -24Q28 -12 25 3Z',dark)+svg('M13 -7L22 -17 22 -4Z','#ff89bc',0))+
+  svg('M-27 -1Q0 -14 27 -1L26 4Q0 -6 -26 4Z','#ff79bf')
+ if(hat===8)top=svg('M-29 10V-3C-29 -34 29 -34 29 -3V10L22 7V-2Q0 -10 -22 -2V7Z',light)+
+  svg('M-9 -22Q0 -25 9 -22L6 -6H-6Z',hot,2.2)+
+  (back?svg('M-22 -2Q0 -9 22 -2L22 9Q0 2 -22 9Z',blue,2.3):mirror(svg('M22 -3L30 -8V10L22 7Z',blue,2)))
+ if(hat===9)top=svg('M-22 -5L-7 -32L12 -38L6 -28L22 -5Z','#512c96')+
+  svg('M-30 -4Q2 -10 33 -4L29 2Q0 -1 -29 2Z','#9961ff')+
+  svg('M-7 -21L-2 -19 3 -24 2 -17 7 -14 1 -14 -2 -9 -3 -15 -9 -16 -5 -17Z',gold,1.3)
  if(kit===1)clothes=svg('M-13 0L-43 0 -34 6 -42 13 -12 8Z',hot)+svg('M-21 -5Q0 5 21 -5L19 3 2 12 -19 4Z',hot)+svg('M-14 1L-1 6 9 2','none',1.8)
  if(kit===2)clothes=svg('M-23 -6L-9 -4 0 1 10 -4 23 -6 27 3 20 5 22 14 -21 14 -19 5 -27 3Z',blue)+svg('M-8 -3L-2 1 -7 13H-15Z',light,1.7)+svg('M13 -4L21 -5 17 13H9Z',dark,1)
  if(kit===3)clothes=svg('M-22 -4L-11 -8 0 1 11 -8 22 -5 27 7 18 8 20 14 -20 14 -17 8 -27 7Z','#8053ee')+svg('M-23 -6L-8 -3 0 1 8 -3 23 -6 19 2 8 7 0 4 -8 7 -19 2Z',light,2.3)+svg('M0 4V13','none',2.5)
  if(kit===4)clothes=svg('M-23 -6L-9 -6 0 1 9 -6 23 -6 27 5 21 5 22 15H-22L-20 5 -27 5Z',dark)+svg('M-18 -5L0 3 18 -5 17 2 0 11 -17 2Z',gold,1)+svg('M-21 11L-4 15H-21ZM21 11L4 15H21Z',hot,0)
+ if(kit===5)clothes=back?svg('M-23 -2Q0 10 23 -2L23 5Q0 16 -23 5Z','#f54176'):
+  mirror(svg('M0 2L16 -6Q22 1 17 11L1 6Z','#f54176')+svg('M9 2L3 4','none',1.8))+svg('M-5 -1H5V8H-5Z',gold,2.4)
+ const shirt=(main,sleeve)=>svg('M-20 -6L-10 -5Q0 4 10 -5L20 -6 27 4 20 7 18 14H-18L-20 7 -27 4Z',main)+
+  mirror(svg('M17 -5L21 -6 27 4 19 7Z',sleeve,2.1))
+ if(kit===6)clothes=shirt(light,blue)+svg('M-18 3H18V6H-18ZM-17 9H17V12H-17Z','#1859ad',0)
+ if(kit===7)clothes=shirt('#3078d0','#78bafa')+svg('M-16 -6L-9 -6 0 0 -8 7ZM16 -6L9 -6 0 0 8 7Z',light,2)+
+  svg('M0 0V14M-15 8H-8M8 8H15','none',2)
+ if(kit===8)clothes=shirt('#bc2d4b',light)+svg('M-15 -5Q0 10 15 -5M-18 10H18','none',2)+
+  svg('M6 3H14L12 9H8Z',gold,1.3)
+ if(kit===9)clothes=svg('M-21 -4L-42 8 -52 1 -45 15 -54 20 -26 22 -4 11 17 1Z','#e62c51')+
+  svg('M-23 -4Q0 5 23 -4L21 3 0 11 -21 3Z','#9030b3')+svg('M-7 1H7L0 10Z',gold,2)+
+  svg('M-42 17L-26 15 -14 7','none',2.4)
  return art+(clothes?group('translate('+(id===1?(back?4:0):0)+' '+(back?-41:id===1?-20:-18)+') scale('+(id===2?1.19:id===3?.8:.94)+')',clothes):'')+
   (top?group('translate('+x+' '+y+') scale('+scale+')',top):'')
 }

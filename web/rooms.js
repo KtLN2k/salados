@@ -40,8 +40,10 @@ function roomForm(){
  '<div class="room-pick"><b>שאלות</b><div>'+[5,10,20,0].map(n=>option(n||'<span aria-label="בלי הגבלה">∞</span>','netLength:'+n,c.length===n)).join('')+'</div></div>'+
  '<button class="unique-pick" role="switch" aria-checked="'+c.unique+'" data-act="netUnique"><span class="switch-box">'+(c.unique?icon('check'):'')+'</span><span><b>פסילת תשובות זהות</b><small>'+(c.unique?'תשובה זהה שווה אפס לכל מי ששלח אותה.':'כל שחקן מקבל ניקוד גם על תשובה משותפת.')+'</small></span></button>'
  const info=c.join?'קיבלת קוד? מזינים אותו כאן ומצטרפים.':c.ball?'2–10 שחקנים · כדור אחד · מנצח אחד':c.teams?'שתי קבוצות שוות · 4, 6, 8 או 10 שחקנים':c.length?ROUND_SECONDS+' שניות · התשובה הנכונה הראשונה ננעלת':'משחקים עד שהמארח מסיים בין שאלות'
- show('<section id="net-setup" class="net-box"><h1>משחק עם חברים</h1>'+tabs+modes+'<p class="net-info">'+info+'</p>'+castPicker()+'<div class="room-sheet"><label for="room-nick">הכינוי שלך</label><div class="roster single">'+nameSlot()+'</div>'+(c.join?codeBox:choices)+'</div>'+roomNotice()+'<div id="err" class="err" role="alert"></div>'+btn(c.join?'כניסה לחדר':'פתיחת חדר','netGo','play')+'<br>'+btn('חזרה','netBack','','link')+'</section>')
+ show('<section id="net-setup" class="net-box"><h1>משחק עם חברים</h1>'+tabs+modes+'<p class="net-info">'+info+'</p><details class="seat-options"'+(c.expanded?' open':'')+'><summary>בחירת דמות</summary>'+castPicker()+'</details><div class="room-sheet"><label for="room-nick">הכינוי שלך</label><div class="roster single">'+nameSlot()+'</div>'+(c.join?codeBox:choices)+'</div>'+roomNotice()+'<div id="err" class="err" role="alert"></div>'+btn(c.join?'כניסה לחדר':'פתיחת חדר','netGo','play')+'</section>')
  $('.player').id='room-nick';refreshFruit()
+ const details=$('.seat-options')
+ details.ontoggle=()=>{if(details.isConnected)c.expanded=details.open}
  if(c.join){
   const field=$('#room-code')
   field.oninput=()=>{field.value=field.value.replace(/\D/g,'');c.code=field.value;$('#err').textContent=''}
@@ -424,4 +426,5 @@ window.addEventListener('online',resumeSearch)
 const displayHash=location.hash.match(/^#screen=([a-f0-9-]{36})$/)
 if(displayHash&&/^\d{6}$/.test(codeFromURL()))openDisplay(codeFromURL(),displayHash[1])
 else if(/^\d{6}$/.test(codeFromURL()))resumeRoom()
+else if(location.hash==='#leaders')openBoard()
 else if($('#hall'))startHall()

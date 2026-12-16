@@ -30,8 +30,13 @@ function header(){
  const sound='<button class="sound" aria-label="'+(muted?'הפעלת צלילים':'השתקה')+'" data-act="sound">'+icon(muted?'mute':'sound')+'</button>'
  const replay=document.body.classList.contains('home')&&!matchMedia('(prefers-reduced-motion: reduce)').matches
  const markButton='<button aria-label="'+(replay?'הפעלת הפתיח של סלאדוס':'סלאדוס, תפריט ראשי')+'" class="mini" data-act="'+(replay?'intro':'exit')+'">'+mark+'<img src="brand.svg" alt=""></button>'
- if($('#preferences')){
-  $('header').innerHTML=markButton+'<div class="tools">'+btn('חזרה למשחק','exit','back','back-menu')+'</div>'
+ const sub=$('#preferences,#net-setup,#locker,#alias-screen,#standings')
+ const bar=$('header')
+ bar.classList.toggle('sub-nav',!!sub)
+ if(sub){
+  const target=sub.id==='net-setup'?'netBack':sub.id==='standings'?'leaveBoard':sub.id==='preferences'?'exit':'homeLobby'
+  const back=btn('חזרה ללובי',target,'back','back-menu')
+  bar.innerHTML=markButton.replace('data-act="exit"','data-act="'+target+'"')+'<div class="tools">'+back+(sub.id==='preferences'?'':sound)+'</div>'
   return
  }
  const gear=document.body.classList.contains('home')?'<a class="gear" href="#settings" aria-label="הגדרות" title="הגדרות">'+icon('gear')+'<span>הגדרות</span></a>':''
@@ -55,11 +60,13 @@ function home(){
  if(typeof startHall==='function')startHall()
 }
 function modal(title,content){
- dialog.innerHTML='<h2 id="heading">'+title+'</h2>'+content
+ const dismiss=content.includes('class="cast-close"')?'':'<button class="modal-return" data-act="close" aria-label="סגירת החלון">'+icon('x')+'</button>'
+ dialog.innerHTML='<div class="modal-heading"><h2 id="heading">'+title+'</h2>'+dismiss+'</div>'+content
+ dialog.scrollTop=0
  if(!dialog.open)dialog.showModal()
 }
 actions.intro=()=>{play([285,395,550],.09,'clicks');launchSalados()}
-actions.rules=()=>modal('איך משחקים?','<div class="rules"><p><b>ראש בראש אונליין.</b> המשחק מחפש יריב אמיתי. הכינוי שבחרתם יופיע מול היריב ובטבלה הציבורית. משחקים שבע שאלות, גם אם שניכם כתבתם את אותה התשובה. בין השאלות עוברים אוטומטית.</p><p><b>'+ROUND_SECONDS+' שניות לכל שאלה במרוץ.</b> התשובה המתאימה הראשונה ננעלת מיד. אם המילה לא מתאימה, אפשר לנסות שוב כל עוד נשאר זמן. בלי תשובה מתאימה מקבלים אפס.</p><p><b>שימו לב ליעד.</b> חפשו תשובה נדירה, עתיקה או מודרנית. בסיבוב ״עתיק ונדיר״ הדרגה משלבת נדירות ותקופה. ככל שהתשובה עתיקה יותר, מקבלים גם בונוס ותק.</p><p><b>100 נקודות לכל דרגה</b> ועוד עד 50 על מהירות. ב״עתיק ונדיר״ הבונוס מתחלק בין ותק למהירות, עד 25 לכל אחד. כל נקודה שווה מטר על המסלול. המרחק מצטבר משאלה לשאלה. המצלמה עוקבת אחריכם. לחצו על שם בטבלה כדי לבדוק את התוצאה שלו. האפקטים מסמנים את הדרגה בלבד.</p><p><b>טבלת המובילים.</b> נספרים רק משחקי ראש בראש שהסתיימו מול יריב אקראי. השיא היומי והסכום היומי מתאפסים בחצות בישראל. שיא כל הזמנים הוא התוצאה הטובה ביותר במשחק אחד. משחקים חוזרים הם ידידותיים.</p><p><b>עם חברים</b> עד 20 משתתפים במרוץ, עד 10 בקבוצות ובכדור אחרון. כל אחד משחק מהמכשיר שלו. המארח שולח קוד או קישור. הדרגות בחדרים מתעדכנות לפי שכיחות של תשובות נכונות במשחקים קודמים. במצב כפילויות, כל מי ששלח את אותה תשובה מקבל אפס בסיבוב הזה. הניקוד המצטבר קובע מי מנצח.</p><p><b>כדור אחרון.</b> בחדר עם חברים הכדור עובר פעם אחת לכל שחקן בסדר אקראי. רק מי שקיבל את הכדור בוחר תשובה. טעות או סוף הזמן מובילים להדחה. בכל סבב יורדת שנייה, מ־10 עד 5. מי שנשאר אחרון מנצח.</p><p><b>ניסיון אישי.</b> בסיום משחק מקבלים 10 נקודות ניסיון לכל דרגה של תשובה שזכתה בניקוד. בכל 500 עולים רמה. הרמה נשמרת במכשיר ואינה משנה את הניקוד.</p></div><div class="levels">'+tape+'</div>'+btn('הבנתי','close','check')+'<br>'+btn('חיפוש במאגר התשובות','dictionary','','link'))
+actions.rules=()=>modal('איך משחקים?','<div class="rules"><p><b>ראש בראש אונליין.</b> המשחק מחפש יריב אמיתי. הכינוי שבחרתם יופיע מול היריב ובטבלה הציבורית. משחקים שבע שאלות, גם אם שניכם כתבתם את אותה התשובה. בין השאלות עוברים אוטומטית.</p><p><b>'+ROUND_SECONDS+' שניות לכל שאלה במרוץ.</b> התשובה המתאימה הראשונה ננעלת מיד. אם המילה לא מתאימה, אפשר לנסות שוב כל עוד נשאר זמן. אם מופיעה הצעת תיקון, לחיצה עליה שולחת את התשובה. השעון ממשיך לרוץ.</p><p><b>שימו לב ליעד.</b> חפשו תשובה נדירה, עתיקה או מודרנית. בסיבוב ״עתיק ונדיר״ הדרגה משלבת נדירות ותקופה. ככל שהתשובה עתיקה יותר, מקבלים גם בונוס ותק.</p><p><b>100 נקודות לכל דרגה</b> ועוד עד 50 על מהירות. ב״עתיק ונדיר״ הבונוס מתחלק בין ותק למהירות, עד 25 לכל אחד. כל נקודה שווה מטר על המסלול. המרחק מצטבר משאלה לשאלה. המצלמה עוקבת אחריכם. לחצו על שם בטבלה כדי לבדוק את התוצאה שלו. האפקטים מסמנים את הדרגה בלבד.</p><p><b>טבלת המובילים.</b> נספרים רק משחקי ראש בראש שהסתיימו מול יריב אקראי. השיא היומי והסכום היומי מתאפסים בחצות בישראל. שיא כל הזמנים הוא התוצאה הטובה ביותר במשחק אחד. משחקים חוזרים הם ידידותיים.</p><p><b>עם חברים</b> עד 20 משתתפים במרוץ, עד 10 בקבוצות ובכדור אחרון. כל אחד משחק מהמכשיר שלו. המארח שולח קוד או קישור. הדרגות בחדרים מתעדכנות לפי שכיחות של תשובות נכונות במשחקים קודמים. במצב כפילויות, כל מי ששלח את אותה תשובה מקבל אפס בסיבוב הזה. הניקוד המצטבר קובע מי מנצח.</p><p><b>כדור אחרון.</b> בחדר עם חברים הכדור עובר פעם אחת לכל שחקן בסדר אקראי. רק מי שקיבל את הכדור בוחר תשובה. טעות או סוף הזמן מובילים להדחה. בכל סבב יורדת שנייה, מ־10 עד 5. מי שנשאר אחרון מנצח.</p><p><b>ניסיון אישי.</b> בסיום משחק מקבלים 10 נקודות ניסיון לכל דרגה של תשובה שזכתה בניקוד. בכל 500 עולים רמה. הרמה נשמרת במכשיר ואינה משנה את הניקוד.</p></div><div class="levels">'+tape+'</div>'+btn('הבנתי','close','check')+'<br>'+btn('חיפוש במאגר התשובות','dictionary','','link'))
 actions.sound=()=>{
  adjustSound('muted',!soundPrefs.muted)
  const focused=document.activeElement?.matches('.sound')
@@ -138,13 +145,24 @@ function tick(){
  if(!t)return finish()
  frame=requestAnimationFrame(tick)
 }
-function tryAgain(message){
+function tryAgain(message,guess=null){
  if(!clock||!$('#entry'))return
  clock.locked=false
  const field=$('#entry'),status=$('#status')
  field.disabled=false;$('form button').disabled=false
  status.innerHTML=actor(game.fruits[game.who],'wrong','miss',0,game.looks?.[game.who])+'<span>'+esc(message)+'</span>'
  status.className='status retry'
+ if(guess){
+  const original=field.value,round=clock
+  status.innerHTML='<button class="send-fix" type="button">'+icon('check')+'שליחת ״'+esc(guess.word)+'״</button>'
+  const offer=status.querySelector('button')
+  offer.onpointerdown=e=>e.preventDefault()
+  offer.onclick=()=>{
+   if(round!==clock||clock.locked||clock.composing||!field.isConnected||field.value!==original||performance.now()>=clock.end)return
+   field.value=guess.word
+   submit()
+  }
+ }
  field.focus({preventScroll:true});field.select()
  field.oninput=()=>{status.textContent='התשובה הנכונה הראשונה ננעלת';status.className='status';field.oninput=null}
  play([200,135])
@@ -157,7 +175,10 @@ function submit(){
  if(!word)return
  // Check the same index locally so a miss never closes a phone keyboard.
  const match=resolve(game.topic,word,false)
- if(!match)return tryAgain(retryText(game.topic,word))
+ if(!match){
+  const guess=correctionFor(game.topic,word)
+  return tryAgain(retryText(game.topic,word,guess),guess)
+ }
  clock.locked=true
  field.disabled=true
  $('form button').disabled=true
@@ -202,7 +223,7 @@ installSettings()
 scorePlayer.install()
 if(!openSettingsRoute()){
  home()
- if(!new URLSearchParams(location.search).has('room'))launchSalados()
+ if(!new URLSearchParams(location.search).has('room')&&location.hash!=='#leaders')launchSalados()
 }
 actions.dictionary=()=>{
  const total=new Set(activeQuestions.flatMap(t=>t.entries.map(e=>e.key))).size
@@ -227,6 +248,19 @@ actions.dictionary=()=>{
   const render=([t,e])=>'<article><div><b>'+esc(e.word)+'</b>'+(scope.value?'':'<small>'+esc(t.prompt)+'</small>')+(e.derived?'<small>'+(t.map.has(normalize(e.word))?'נשמר במכשיר':'צירוף מזוהה')+'</small>':'')+(t.meta?'<small>בונוס ותק · '+5*t.meta[e.key].age+'</small>':'')+(e.forms.length>1?'<small>גם '+e.forms.slice(1).map(esc).join(' · ')+'</small>':'')+'</div><div>'+(t.type==='T'?'<small>עתיק</small>'+rank(5-e.i)+'<small>מודרני</small>':'')+rank(e.i)+'</div></article>'
   const shown=related.slice(0,limit)
   out.innerHTML=(q?'<h3>'+(exact.length===1?'התאמה בקטגוריה אחת':exact.length?'התאמה ב־'+exact.length+' קטגוריות':'אין התאמה ישירה')+'</h3>':'')+exact.map(render).join('')+(related.length?'<h3>'+(q?'תשובות קרובות':'תשובות בנושא')+' · '+related.length+'</h3>':'')+shown.map(render).join('')+(shown.length<related.length?'<button class="link more">עוד תשובות</button>':'')
+  if(q&&!exact.length){
+   const candidates=new Map()
+   for(const t of topics){
+    const entry=correctionFor(t,q)
+    if(entry)candidates.set(entry.key,entry.word)
+    if(candidates.size>1)break
+   }
+   if(candidates.size===1){
+    const word=[...candidates.values()][0]
+    out.insertAdjacentHTML('afterbegin','<button class="send-fix" type="button">חיפוש ״'+esc(word)+'״ במקום?</button>')
+    out.querySelector('.send-fix').onclick=()=>{input.value=word;limit=20;refresh()}
+   }
+  }
   const more=out.querySelector('.more')
   if(more)more.onclick=()=>{limit+=30;refresh()}
   $('.lookup .note').textContent='דרגות הבסיס מוצגות לפי נושא. בחדרים השכיחות יכולה לשנות דרגה אחת. בשאלות זמן הסדר מתהפך לפי היעד.'

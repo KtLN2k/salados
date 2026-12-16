@@ -46,7 +46,7 @@ for(let i=0;i<8;i++){
  const rear=look=>rearArt.render({id:i+1,fruit:i,look,tone:0,result:{score:0,rank:-1}})
  assert(portrait(i,'',2).includes(colors[2][0]),'front pigment '+i)
  assert(rear(2).includes(colors[2][0]),'rear pigment '+i)
- for(let c=0;c<8;c++)for(let h=0;h<6;h++)for(let s=0;s<5;s++){
+ for(let c=0;c<unlockAt[1].length;c++)for(let h=0;h<unlockAt[2].length;h++)for(let s=0;s<unlockAt[3].length;s++){
   const look=packLook([i,c,h,s])
   assert.equal(packLook(unpackLook(i,look)),look)
   const svg=actor(i,poseList[(c+s+h)%6],'preview',0,look)+rear(look)
@@ -55,6 +55,10 @@ for(let i=0;i<8;i++){
 }
 openLocker()
 const submit=$('#locker [data-act=saveKit]')
+actions.nextPrize()
+assert($('#kit-info').innerHTML.includes('מסטיק'))
+actions.skipLocked()
+actions.kitTab(0)
 actions.kitItem(1)
 assert(submit.disabled)
 actions.kitPose(2)
@@ -67,6 +71,9 @@ assert(!submit.disabled)
 $('#kit-alias').value='אור'
 actions.saveKit()
 assert.equal(memory.look,112)
+assert.equal(allowedLook(7,999,21000).look,999)
+assert.notEqual(allowedLook(7,999,20999).look,999)
+assert.equal(allowedLook(0,560,0).look,560)
 assert.equal(memory.fruit,0)
 assert.equal(memory['public-name'],'אור')
 
@@ -121,4 +128,4 @@ assert(pair.players.every(p=>!p.player&&!p.profile&&!p.points))
 assert.equal((await get(71)).waitingCount,0)
 time+=51000
 assert.equal((await get(71)).online,1)
-console.log('Lifetime migration, 1,920 front/rear looks, preview and save, server gates, private awards, unique waiting and lease renewal passed')
+console.log('Lifetime migration, 8,000 front/rear looks, preview and save, server gates, private awards, unique waiting and lease renewal passed')

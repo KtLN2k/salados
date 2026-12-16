@@ -35,4 +35,5 @@ write(publicDir+'/_headers',`/*
 /manifest.webmanifest
   Content-Type: application/manifest+json
 `)
-write('dist/salados/index.js','const files=null;\n'+source)
+const previewHTML=read('scripts/mobile-preview.html','utf8')
+write('dist/salados/index.js','const files=null,previewHTML='+JSON.stringify(previewHTML)+';\n'+source)

@@ -254,6 +254,10 @@ async function rooms(req,db,kids=false){
 export default {
  async fetch(req,env){
   const path=new URL(req.url).pathname
+  // Only immutable preview hosts can render the viewport switcher.
+  if(files===null&&path==='/screens'&&req.method==='GET'&&/^[a-f0-9]{8}-salados\.versus-magazine\.workers\.dev$/.test(new URL(req.url).hostname)){
+   return new Response(previewHTML,{headers:{'content-type':'text/html; charset=utf-8','x-robots-tag':'noindex','cache-control':'no-store'}})
+  }
   // Asset-first hosting sends unmatched paths to the Worker. This deployment
   // serves only the Salados room API. The combined build also serves Ziko.
   if(files===null&&path!=='/api/room')return new Response('Not found',{status:404})

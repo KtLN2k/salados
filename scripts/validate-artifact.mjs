@@ -50,6 +50,9 @@ for(const file of publicFiles){
  assert.deepEqual(await readFile(config.assets.directory+'/'+file),Buffer.from(await served.arrayBuffer()),file)
 }
 const {default:live}=await import('../'+config.main)
+const screens=host=>live.fetch(new Request('https://'+host+'.versus-magazine.workers.dev/screens'),{DB})
+assert.equal((await screens('salados')).status,404)
+assert.equal((await screens('01234567-salados')).status,200)
 const route=(path,data)=>live.fetch(new Request('https://example.org/'+path,data&&{
  method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...data,token:data.token||crypto.randomUUID()})
 }),{DB})

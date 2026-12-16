@@ -49,7 +49,7 @@ function privacyText(){
 }
 
 function roomNotice(){
- return `<div class="room-notice">בחרו כינוי בלי פרטים אישיים. הוא יוצג לשחקנים ולצופים בחדר, והתשובות ייחשפו בסוף כל שאלה. במצב ראש בראש מאשרים כינוי ציבורי בנפרד.
+ return `<div class="room-notice">הכינוי גלוי לשחקנים ולצופים. הימנעו מפרטים אישיים. התשובות נחשפות בסוף השאלה.
  <div><button data-act="readPolicy:2">תנאי שימוש</button><button data-act="readPolicy:3">פרטיות ומשפטי</button></div></div>`
 }
 function aboutText(){

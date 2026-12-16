@@ -15,7 +15,7 @@ module.exports=({catalog,read,normalize,forms,satisfiesLetters})=>{
   t.prompt=title+(t.rule?' ('+t.rule+')':'')
  }
  for(const id of 'animals meals trades sports given produce plants kitchenware globe capitals'.split(' '))get(id).broad=true
- for(const id of 'q1f0b7a437042 q17e24e41a503 qb6af6baf13d2 q5d7a3c309068 q1222380e7378 q9485daf1d557 qa7f6765c930a q0f805903b8a4 q4a7f98d6c931 q35888c443dd6 falafelBar pancakeDough birthdayCake soupTopping q353b8f47c5a7'.split(' '))get(id).mix=true
+ for(const id of 'q42a809337f20 q4fad9038d6a4 qd57b62f674c7 q1f0b7a437042 q17e24e41a503 qb6af6baf13d2 q5d7a3c309068 q1222380e7378 q9485daf1d557 qa7f6765c930a q0f805903b8a4 q4a7f98d6c931 q35888c443dd6 falafelBar pancakeDough birthdayCake soupTopping q353b8f47c5a7'.split(' '))get(id).mix=true
  get('treeFruit').family=get('marketfruit').family||'marketfruit'
  get('fridgeDoor').family=get('magnet').family||'magnet'
  const models=new Map()

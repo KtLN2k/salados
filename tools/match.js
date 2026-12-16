@@ -51,9 +51,14 @@ starters.storePhone=/^(?:אני )?(?:מוחק|מוחקת|מחקתי|למחוק|�
 starters.meals=/^(?:אני )?(?:אוכל|אוכלת|אכלתי|הכנתי|בישלתי|מנה של|צלחת של) /
 function formsFor(s,topic){
  const p=plain(s),variants=new Set([p])
+ // Strip an action only in questions about putting in a specific topping.
+ if(topic.mix||topic.family==='fillings'){
+  variants.add(p.replace(/^(?:(?:אני|אנחנו) )?(?:מוסיפים|מוסיפה|מוסיף|מוסיפות|הוספתי|להוסיף|שמים|שמה|שם|שמתי|לשים|מפזרים|מפזרת|מפזר|לפזר|שמנו) (?:קצת |מעט |את )?/,''))
+ }
  if(starters[topic.id])variants.add(p.replace(starters[topic.id],''))
- if(topic.id==='beach'||topic.id==='camp'){
-  for(const v of variants)variants.add(v.replace(/ (לים|לחוף|לקמפינג|לטיול)$/,''))
+ if(['seaBag','skin','beach','camp','dive'].includes(topic.id)){
+  const suffix=topic.id==='camp'?/ (?:לקמפינג|לטיול)$/:/ (?:לים|לחוף|לחוף הים)$/
+  for(const v of variants)variants.add(v.replace(suffix,''))
  }
  if(['school','cafe','station','garage','kitchen','wedding','zoo'].includes(topic.id))
   variants.add(p.replace(/^(?:יש|מצאתי|ראיתי|אפשר למצוא|רואים) (?:שם )?(?:את )?/,''))
@@ -98,8 +103,42 @@ function cookingPhrase(t,s){
  }
  return null
 }
-function retryText(t,s){
- const guess=resolve(t,s,true)
+// Suggestions are separate from scoring. The room still verifies the complete
+// word with typos disabled, and the original clock never pauses.
+function oneEdit(a,b){
+ if(Math.abs(a.length-b.length)>1)return false
+ if(a.length<b.length)return oneEdit(b,a)
+ let k=0
+ while(k<b.length&&a[k]===b[k])k++
+ if(a.length>b.length)return a.slice(k+1)===b.slice(k)
+ if(k===a.length)return false
+ if(a.slice(k+1)===b.slice(k+1))return true
+ return a[k]===b[k+1]&&a[k+1]===b[k]&&a.slice(k+2)===b.slice(k+2)
+}
+function correctionFor(t,s){
+ if(!s||s.length>50||t.lex||t.prefix||['states','aleph','seaBorder','cities','basket'].includes(t.id))return null
+ const text=plain(s),key=normalize(text)
+ if(key.length<4||lexicon.has(key)||/[0-9,+/;|]/.test(s)||/(^| )(?:לא|בלי|אין|או|עם|וגם)( |$)/.test(text))return null
+ if(formsFor(s,t).some(k=>lexicon.has(k)))return null
+ // English keyboard left on while typing Hebrew. Only a complete listed
+ // spelling is safe to offer. Never run typo matching on this conversion.
+ const keyboard='שנבגקכעיןחלךצמםפ/רדאוה׳סטז'
+ const translit=/^[a-z ]{4,}$/i.test(s)?normalize(s.toLowerCase().replace(/[a-z]/g,c=>keyboard[c.charCodeAt(0)-97])):''
+ let candidate=null
+ for(const [term,v] of t.map){
+  if(v.derived||term.length<4)continue
+  if(term!==translit){
+   if(Math.abs(term.length-key.length)>1||!oneEdit(key,term))continue
+   // Short keys need the same first letter or an adjacent transposition.
+   if(Math.min(term.length,key.length)===4&&key[0]!==term[0]&&
+    !(key[0]===term[1]&&key[1]===term[0]&&key.slice(2)===term.slice(2)))continue
+  }
+  if(candidate&&candidate.key!==v.key)return null
+  candidate=v
+ }
+ return candidate&&resolve(t,candidate.word,false)?.key===candidate.key?candidate:null
+}
+function retryText(t,s,guess=correctionFor(t,s)){
  if(guess)return 'התכוונת ל״'+guess.word+'״? נסו שוב'
  if(t.id==='cooking'&&resolve(questionIndex.get('kitchenware'),s,false))return 'נסו לציין גם את סוג הכלי או המכשיר'
  if(t.id==='cooking'&&resolve(questionIndex.get('chef'),s,false))return 'זו פעולה. נסו כלי או מקור חום'
@@ -116,7 +155,7 @@ function resolve(topic,s,typos=true){
  if(!topic.prefix){
   const direct=topic.map.get(normalize(s))
   if(direct)return direct
-  s=s.replace(/^\s*(?:התשובה שלי היא|התשובה שלי|אני בוחר|אני בוחרת|אני אומר|אני אומרת)\s+/,'')
+  s=s.replace(/^\s*(?:התשובה שלי היא|התשובה שלי|אני בוחר ב|אני בוחרת ב|אני בוחר|אני בוחרת|אני אומר|אני אומרת|אני הולך על|אני הולכת על|התשובה היא|למשל|לדוגמה|לדוגמא)\s+/,'')
  }
  if(topic.id==='q36cb54ceb5fb')s=plain(s).replace(/^(גבינה|גבינת) /,'')
  if(topic.id==='q3ce6755fbd0a')s=plain(s).replace(/^(?:נהר|נחל) /,'').replace(/^ה(?=[א-ת]{3})/,'')
@@ -162,9 +201,8 @@ function resolve(topic,s,typos=true){
  let match=null
  for(const [term,v] of topic.map){
   if(v.derived)continue
-  if(Math.abs(n.length-term.length)>1||term.length<5||term[0]!==n[0])continue
-  let j=0;while(j<n.length&&n[j]===term[j])j++
-  if(n.slice(j+1)===term.slice(j+1)||n.slice(j+1)===term.slice(j)||n.slice(j)===term.slice(j+1)||(n[j]===term[j+1]&&n[j+1]===term[j]&&n.slice(j+2)===term.slice(j+2))){
+  if(term.length<5||term[0]!==n[0])continue
+  if(oneEdit(n,term)){
    if(match&&match!==v)return null
    match=v
   }

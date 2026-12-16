@@ -3,12 +3,26 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 const code=['web/bank.js','web/progress.js'].map(path=>readFileSync(path,'utf8')).join('\n;\n')
 const memory=new Map()
-const open=()=>runInNewContext(code+';({activeQuestions,questionIndex,evaluateAnswer,resolve,tally,choosePrompt,dailyDeck,discovered,retryText,learnRevealed})',{
+const open=()=>runInNewContext(code+';({activeQuestions,questionIndex,evaluateAnswer,resolve,correctionFor,tally,choosePrompt,dailyDeck,discovered,retryText,learnRevealed})',{
  localStorage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)}
 })
 const ctx=open(),all=ctx.activeQuestions,find=id=>ctx.questionIndex.get(id)
 const answer=(id,s)=>ctx.evaluateAnswer(find(id),s,13000,false,false)
 const same=[
+ ['marketfruit','אננס','לדוגמה אננס','אני הולך על אננס','התשובה היא אננס'],
+ ['seaBag','מגבת','לקחתי מגבת לחוף הים'],
+ ['q42a809337f20','אורגנו','שמתי קצת אורגנו','oregano'],
+ ['q42a809337f20','אורגנו ובזיליקום','אני מפזר אורגנו ובזיליקום','בזיליקום ואורגנו'],
+ ['q4fad9038d6a4','ריבת תות','אני הולכת על ריבת תותים','ריבת תות שדה'],
+ ['q873d9ea19ebd','מהירות','ספידומטר','speedometer'],
+ ['q62a28ff2d96f','להגיב','להוסיף תגובה'],
+ ['q4eea431c4fc8','נוזל כביסה','ג׳ל לכביסה','ג׳ל כביסה'],
+ ['q51dbdfd6876c','מסמך','documents','דוקומנט'],
+ ['q148198e26908','חימום','heat','heating'],
+ ['qbdf11b22bac4','מברשת','מכחול','paintbrush'],
+ ['q298200f37975','מחט','מחט תפירה','needle'],
+ ['qca8f710712e7','מחבט','מחבט טניס','racquet'],
+ ['q2b11585ead1d','לימון','פלח לימון','lemon'],
  ['q3a1adc078d0a','שער','מספר שער','gate'],
  ['q3a1adc078d0a','קוד הזמנה','PNR','מספר הזמנה'],
  ['q4b29e15f44e9','דיסק און קי','USB stick','flash drive'],
@@ -100,6 +114,14 @@ for(const [id,first,...rest] of same){
  }
 }
 const invalid={
+ q42a809337f20:['שמתי','מפזרים קצת מגבת','מוסיפים אורגנו עם מברשת','אני לא מוסיף אורגנו'],
+ q4fad9038d6a4:['מקלדת','ריבת תות ונעליים','ריבה או דבש'],
+ q4eea431c4fc8:['מכונת כביסה','ספידומטר','אורז'],
+ q873d9ea19ebd:['מגבת','שוקולד','לוח'],
+ q51dbdfd6876c:['מברשת','בצל'],
+ qbdf11b22bac4:['רכב','נוזל כביסה'],
+ q298200f37975:['הגה','מזגן'],
+ qca8f710712e7:['אורגנו','תרמיל'],
  q3a1adc078d0a:['מזוודה','טייס','מחשב'],
  qbba7c1db2c62:['גיטרה','שומשום','אוזניות'],
  qbe0e20097340:['חצובה','פסנתר','כתובת'],
@@ -130,6 +152,15 @@ const invalid={
  q35888c443dd6:['קרם הגנה','פיסטוק וחצץ'],q1d7d30b14f47:['טלוויזיה']
 }
 for(const [id,list] of Object.entries(invalid))for(const s of list)assert.equal(answer(id,s),null,id+' '+s)
+// A correction must be an unambiguous, strictly valid term and still needs a second, explicit send.
+for(const [id,raw,want] of [['marketfruit','תפחו','תפוח'],['marketfruit','אננסס','אננס'],['marketfruit','tbbx','אננס'],['skin','שמן גזזר','שמן גזר'],['chef','טגיון','טיגון'],['meals','מפררום','מפרום']]){
+ assert.equal(answer(id,raw),null,raw)
+ const match=ctx.correctionFor(find(id),raw)
+ assert.equal(match?.word,want,raw)
+ assert.equal(answer(id,match.word).key,match.key)
+}
+for(const [id,raw] of [['marketfruit','תפוצ'],['marketfruit','לא אננס'],['marketfruit','tbbx+'],['marketfruit','אננס או בננה'],['coffee','בריסטה'],['skin','שמן מנוע'],['chef','טג'],['marketfruit','12345']])assert.equal(ctx.correctionFor(find(id),raw),null,raw)
+assert.equal(ctx.correctionFor(all.find(t=>t.lex),'תפחו'),null)
 assert.equal(answer('meals','לחם').rank,0)
 assert.equal(answer('meals','טוסט').rank,0)
 assert(answer('meals','מפרום').rank>answer('meals','לחם').rank)

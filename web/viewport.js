@@ -73,7 +73,7 @@ const activeViewport=(()=>{
   if(scheduled)cancelAnimationFrame(scheduled)
   scheduled=0
   body.classList.toggle('playing',!!document.querySelector('#entry'))
-  body.classList.toggle('naming',!!document.querySelector('.roster'))
+  body.classList.toggle('naming',!!document.querySelector('.roster,#kit-alias'))
   sync()
  }
  view?.addEventListener('resize',queue,{passive:true})
