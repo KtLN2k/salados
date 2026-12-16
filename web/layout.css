@@ -183,7 +183,7 @@ body:has(#standings) main{align-items:flex-start;padding-top:clamp(14px,3svh,36p
  #locker .kit-rack{padding:9px 10px 12px}
  #locker .kit-title h1{font-size:1.95rem}
  #locker .kit-title{margin-bottom:6px}
- #kit-model{height:clamp(112px,calc(100svh - 635px - var(--safe-top) - var(--safe-bottom)),230px)}
+ #kit-model{height:clamp(104px,calc(100svh - 665px - var(--safe-top) - var(--safe-bottom)),230px)}
  .kit-top span{max-width:23%;text-align:center;font-size:.78rem;line-height:1.05;padding:4px 6px}
  .kit-top b{font-size:1rem}
  #kit-progress>div:first-child{gap:4px}
@@ -193,13 +193,14 @@ body:has(#standings) main{align-items:flex-start;padding-top:clamp(14px,3svh,36p
  #locker .kit-meter{height:9px;margin-top:2px}
  #kit-items{min-height:146px;margin-top:9px;gap:6px}
  #kit-items button{font-size:.8rem;min-height:70px;line-height:1.04;padding:6px 1px 3px}
- #kit-items .skin{width:min(100%,45px);height:40px}
+ #kit-items .skin{width:min(100%,45px);height:37px}
  #kit-items small{font-size:.63rem;padding:2px 3px;gap:2px}
  #kit-info{margin:1px 0;min-height:42px}
  #locker .kit-footer button{min-height:44px}
  #locker details{margin-top:10px}
  #locker .kit-rack .kit-privacy{margin:5px 0 7px;line-height:1.15}
- #locker summary{min-height:34px}
+ #locker summary{min-height:32px}
+ #locker #kit-info{font-size:.86rem}
  body:not(.playing) main:has(#locker,#alias-screen,#net-setup){padding-block:8px max(8px,var(--safe-bottom))}
 }
 @media (max-width:760px){
@@ -278,7 +279,7 @@ body:has(#standings) main{align-items:flex-start;padding-top:clamp(14px,3svh,36p
  #net-setup #room-code{padding-block:5px}
  #locker .kit-title h1{font-size:1.75rem}
  #locker .kit-poses button,#locker .kit-tabs button{min-height:37px}
- #locker .kit-stage #kit-model{height:clamp(94px,calc(100svh - 582px),150px)}
+ #locker .kit-stage #kit-model{height:clamp(94px,calc(100svh - 636px - var(--safe-top) - var(--safe-bottom)),145px)}
  #locker #kit-items{min-height:130px}
  #locker #kit-items button{min-height:62px}
  #locker .kit-rack .kit-privacy{font-size:.77rem}
@@ -292,7 +293,16 @@ body:has(#standings) main{align-items:flex-start;padding-top:clamp(14px,3svh,36p
  .home .subtitle{margin-top:4px;font-size:1.12rem}
  .home .copy{padding-bottom:6px}
  #locker .kit-title{display:none}
- #locker details{font-size:.9rem}
+ #locker details{font-size:.9rem;margin-top:8px}
+ #locker .kit-rack{padding-block:5px 7px}
+ #locker #kit-progress{margin-bottom:4px}
+ #locker #kit-progress .kit-meter{display:none}
+ #locker #kit-items button .skin{height:31px}
+ #locker #kit-items button{padding-block:4px 2px}
+ #locker #kit-items{margin-top:6px}
+ #locker .kit-rack .kit-privacy{margin:3px 0 5px}
+ #locker #kit-info{font-size:.78rem;min-height:34px}
+ #locker #kit-info button{min-height:32px;margin-right:0}
  #net-setup .net-info{display:none}
  #net-setup .seat-options{margin-top:10px}
 }
@@ -309,15 +319,46 @@ body:has(#standings) main{align-items:flex-start;padding-top:clamp(14px,3svh,36p
  .home .copy{padding-block:4px}
  .home .below-play button.join-shortcut{font-size:.86rem;padding:0}
  .home header{min-height:calc(46px + var(--safe-top))}
- #locker .kit-work{display:grid;grid-template-columns:minmax(0,36fr) minmax(0,64fr)}
- #locker .kit-stage{position:sticky;top:calc(63px + var(--safe-top));align-self:start;border-left:2px solid}
- #locker .kit-stage #kit-model{height:clamp(140px,100svh - 136px,345px)}
- #locker .kit-poses{grid-template-columns:repeat(2,1fr)}
- #locker .kit-poses button{font-size:.84rem}
- .panel:has(#locker){max-width:850px}
- #locker .kit-top span{display:none}
- #locker .kit-rack{padding:6px}
- #locker .kit-rack .kit-tabs button{font-size:.9rem}
+ /* Place the name under the model so the save action stays beside it. */
+ .panel:has(#locker){max-width:940px}
+ #locker .kit-title{display:none}
+ #locker .kit-work{
+  display:grid;gap:4px 9px;padding:5px 7px 6px;align-items:center;
+  grid-template-columns:minmax(0,38fr) minmax(0,62fr);
+  grid-template-areas:'stage score' 'stage tabs' 'stage items' 'name info' 'privacy save' 'error error'
+ }
+ #locker .kit-rack{display:contents}
+ #locker .kit-stage{grid-area:stage;align-self:stretch;border:2px solid}
+ #locker .kit-stage #kit-model{flex:1 0 138px;height:auto;min-height:138px}
+ #locker .kit-runner .kit-actor{height:96%;top:2%}
+ #locker .kit-top{inset:6px 6px auto}
+ #locker .kit-top b{font-size:.9rem;padding:3px 5px}
+ #locker .kit-top span,#locker .kit-meter{display:none}
+ #locker #kit-progress{grid-area:score;margin:0}
+ #locker #kit-progress strong{font-size:1rem}
+ #locker #kit-progress button{min-height:28px;font-size:.88rem}
+ #locker .kit-tabs{grid-area:tabs}
+ #locker .kit-poses button,#locker .kit-tabs button{font-size:.87rem;min-height:36px}
+ #locker #kit-items{grid-area:items;gap:5px;margin:1px 0 3px}
+ #locker #kit-items button{font-size:.79rem;padding:4px 1px 2px;line-height:1}
+ #locker #kit-items .skin{height:34px;width:min(100%,45px)}
+ #locker #kit-items .kit-swatch{margin:8px 0 3px;width:32px;height:27px}
+ #locker #kit-info{grid-area:info;margin:0;font-size:.88rem}
+ #locker .kit-name{grid-area:name;gap:4px}
+ #locker .kit-name label{font-size:.9rem}
+ #locker .kit-name button{flex-shrink:0}
+ #locker .kit-rack .kit-privacy{grid-area:privacy;margin:0;font-size:.8rem;line-height:1.15}
+ #locker .kit-footer{grid-area:save}
+ #locker .kit-footer .btn{min-height:44px;font-size:1rem}
+ #locker #err{grid-area:error}
+ body:not(.playing) main:has(#locker){padding-block:5px max(6px,var(--safe-bottom))}
+}
+@media(orientation:landscape) and (max-height:530px) and (min-width:560px) and (max-width:720px){
+ #locker .kit-poses{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #locker .kit-stage #kit-model{min-height:112px;flex-basis:112px}
+ #locker #kit-items button{font-size:.7rem}
+ #locker #kit-info{font-size:.78rem}
+ #locker .kit-name label{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){
  .home footer{height:auto;padding-block:6px max(6px,var(--safe-bottom))}
