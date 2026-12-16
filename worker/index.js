@@ -248,6 +248,9 @@ async function rooms(req,db,kids=false){
 export default {
  async fetch(req,env){
   const path=new URL(req.url).pathname
+  // Asset-first hosting sends unmatched paths to the Worker. This deployment
+  // serves only the Salados room API. The combined build also serves Ziko.
+  if(files===null&&path!=='/api/room')return new Response('Not found',{status:404})
   if(path==='/api/room'||path==='/api/ziko'){
    try{return await rooms(req,env.DB,path==='/api/ziko')}
    catch(e){console.error('room request',e.message);return problem('תקלה בחיבור לחדר. נסו שוב',503)}

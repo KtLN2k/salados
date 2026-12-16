@@ -4,7 +4,9 @@ import worker from '../dist/server/index.js'
 import {dbForPreview} from './sqlite.mjs'
 
 const config = JSON.parse(await readFile(new URL('../wrangler.example.json', import.meta.url)))
-assert.equal(config.main, 'dist/server/index.js')
+assert.equal(config.main, 'dist/salados/index.js')
+assert.equal(config.assets.directory, 'dist/salados/assets')
+assert.equal(config.workers_dev, true)
 const [binding] = config.d1_databases
 assert.equal(binding.binding, 'DB')
 assert.equal(binding.migrations_dir, 'drizzle')
@@ -34,3 +36,29 @@ for(const account of ['one','two']){
  assert.equal((await res.json()).online,1)
 }
 console.log('Standalone Worker, local DB, guest presence, manifest, icon dimensions and public asset boundary passed')
+
+// Compare the static files selected for workers.dev with the verified local
+// build. A previous build must not leak a different game or a test fixture.
+const publicFiles=await readdir(config.assets.directory)
+assert(publicFiles.every(f=>!f.startsWith('ziko')))
+const markup=await readFile(config.assets.directory+'/index.html','utf8')
+for(const [,file] of markup.matchAll(/(?:src|href)="([^"]+)"/g))assert(publicFiles.includes(file),file)
+for(const file of publicFiles){
+ if(file==='_headers')continue
+ const served=await request(file)
+ assert.equal(served.status,200,file)
+ assert.deepEqual(await readFile(config.assets.directory+'/'+file),Buffer.from(await served.arrayBuffer()),file)
+}
+const {default:live}=await import('../'+config.main)
+const route=(path,data)=>live.fetch(new Request('https://example.org/'+path,data&&{
+ method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...data,token:data.token||crypto.randomUUID()})
+}),{DB})
+for(const path of ['ziko','ziko.html','ziko-data.js','api/ziko','track-view','podium-a','wrangler.jsonc']){
+ assert.equal((await route(path,{action:'create'})).status,404,path)
+}
+assert.equal((await route('api/room',{action:'board',token})).status,200)
+const created=await (await route('api/room',{action:'create',name:'תפוח'})).json()
+assert.match(created.code,/^\d{6}$/)
+const joined=await (await route('api/room',{action:'join',code:created.code,name:'קיווי'})).json()
+assert.equal(joined.players.length,2)
+console.log('Cloudflare assets, isolated Salados API, scoreboard and two-player room passed')

@@ -1,9 +1,14 @@
-import {readFileSync as read,writeFileSync as write,mkdirSync,readdirSync} from 'node:fs'
+import {readFileSync as read,writeFileSync as write,mkdirSync,readdirSync,rmSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 execFileSync(process.execPath,['tools/build.cjs'])
 execFileSync(process.execPath,['tools/ziko-build.cjs'])
 const types={js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',html:'text/html; charset=utf-8',svg:'image/svg+xml',ttf:'font/ttf',png:'image/png',webmanifest:'application/manifest+json',txt:'text/plain; charset=utf-8'}
 const assets={}
+// The public Cloudflare target uses asset-first routing and only Salados.
+// The combined bundle remains available for local development and Ziko tests.
+const publicDir='dist/salados/assets'
+rmSync(publicDir,{recursive:true,force:true})
+mkdirSync(publicDir,{recursive:true})
 // Publish each room asset with its matching arena code. A partly refreshed
 // HTML document must never leave the room picker without its dependencies.
 const pairs={'rooms.js':'ball.js','rooms.css':'ball.css'}
@@ -17,8 +22,17 @@ for(const file of readdirSync('web')){
   const other=read('web/'+pairs[file])
   body=Buffer.concat(file==='rooms.js'?[other,Buffer.from('\n;\n'),body]:[body,Buffer.from('\n'),other])
  }
+ if(!file.startsWith('ziko'))write(publicDir+'/'+file,body)
  assets['/'+file]=[type,body.toString('base64')]
 }
 mkdirSync('dist/server',{recursive:true})
 const source=['web/bank.js','web/players.js','web/ziko-data.js','web/ziko-engine.js','worker/learning.js','tools/ball.js','worker/ball.js','worker/board.js','worker/duel.js','worker/index.js'].map(f=>read(f,'utf8')).join('\n;\n')
 write('dist/server/index.js','const files='+JSON.stringify(assets)+';\n'+source)
+write(publicDir+'/_headers',`/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Content-Type: application/manifest+json
+`)
+write('dist/salados/index.js','const files=null;\n'+source)

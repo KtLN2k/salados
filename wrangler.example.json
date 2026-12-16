@@ -1,6 +1,6 @@
 {
   "name": "salados",
-  "main": "dist/server/index.js",
+  "main": "dist/salados/index.js",
   "compatibility_date": "2026-01-15",
   "d1_databases": [
     {
@@ -9,5 +9,9 @@
       "database_id": "REPLACE_WITH_D1_DATABASE_ID",
       "migrations_dir": "drizzle"
     }
-  ]
+  ],
+  "workers_dev": true,
+  "assets": {
+    "directory": "dist/salados/assets"
+  }
 }
