@@ -1,4 +1,4 @@
-// Only the scheduled handler can send. A subscription never supplies message
+// Only the alarm handler can send. A subscription never supplies message
 // contents, auth headers, redirect targets, or a callback on an arbitrary host.
 const remindersReady=new WeakSet()
 async function ensureReminders(db){
@@ -31,7 +31,7 @@ async function pushIdentity(db){
  await db.prepare('INSERT OR IGNORE INTO push_identity(id,public_key,private_jwk) VALUES(1,?,?)').bind(pub,JSON.stringify(secret)).run()
  return get()
 }
-async function reminderRequest(db,b,who,req,now){
+async function reminderRequest(db,b,who,req,now,env){
  const origin=req.headers.get('origin')
  if(!who||origin&&origin!==new URL(req.url).origin)return problem('בקשה לא תקינה',403)
  if(b.action==='pushOn'&&(!pushService(b.endpoint)||b.optIn!==true))return problem('לא ניתן להפעיל תזכורת במכשיר הזה')
@@ -40,6 +40,7 @@ async function reminderRequest(db,b,who,req,now){
   await db.prepare('DELETE FROM push_devices WHERE player=?').bind(who).run()
   return reply({enabled:false})
  }
+ await ensureReminderClock(env)
  const identity=await pushIdentity(db)
  if(b.action==='pushInfo'){
   const saved=await db.prepare('SELECT endpoint,refreshed FROM push_devices WHERE player=?').bind(who).first()
@@ -74,7 +75,7 @@ async function pushAuthorization(db,identity,origin,now){
 }
 async function dailyReminders(env,scheduled){
  const db=env.DB,now=Date.now(),day=scoreDay(scheduled)
- // Wrangler uses UTC. Only one of the two candidate hours is 18:00 in Israel.
+ // A delayed alarm must never send after the reminder window closes.
  if(reminderHour(scheduled)!==18||reminderHour(now)!==18||day!==scoreDay(now))return
  await ensureReminders(db)
  await ensureSpark(db)
@@ -85,7 +86,7 @@ async function dailyReminders(env,scheduled){
    AND NOT EXISTS(SELECT 1 FROM spark_votes s WHERE s.day=? AND s.player=d.player)
    ORDER BY d.last_day,d.refreshed LIMIT 20
   ) RETURNING endpoint,player`).bind(day,day,day).all()).results
- if(!rows.length)return
+ if(!rows.length)return 0
  const identity=await pushIdentity(db),tokens=new Map()
  async function deliver({endpoint,player}){
   const origin=pushService(endpoint)
@@ -107,4 +108,44 @@ async function dailyReminders(env,scheduled){
   const group=await Promise.allSettled(rows.slice(i,i+4).map(deliver))
   if(group.some(v=>v.status==='rejected'))console.warn('Daily reminder delivery incomplete')
  }
+ return rows.length
+}
+
+// Israel runs at UTC+2 or UTC+3. Check the offset on the target date,
+// including nights when DST changes, instead of adding 24h to a local hour.
+function nextReminderTime(now){
+ const afternoon=Date.parse(scoreDay(now)+'T15:00:00Z')
+ for(const day of [afternoon,afternoon+86400000]){
+  const target=reminderHour(day)===18?day:day+3600000
+  if(target>now)return target
+ }
+ throw Error('Invalid reminder date')
+}
+
+// One private Durable Object for the service. Only an alarm can send pushes.
+// The public Worker can check that a wake-up is scheduled, never trigger a send.
+export class ReminderClock{
+ constructor(ctx,env){this.storage=ctx.storage;this.env=env}
+ async fetch(){
+  if(await this.storage.getAlarm()===null)await this.storage.setAlarm(nextReminderTime(Date.now()))
+  return new Response(null,{status:204})
+ }
+ async alarm(){
+  const now=Date.now(),next=nextReminderTime(now)
+  if(reminderHour(now)!==18){await this.storage.setAlarm(next);return}
+  // Arm recovery before I/O. A failed delivery cannot wedge tomorrow's clock.
+  await this.storage.setAlarm(now+60000)
+  const count=await dailyReminders(this.env,now)
+  const batch=Date.now()+10000
+  await this.storage.setAlarm(count===20&&reminderHour(batch)===18?batch:next)
+ }
+}
+async function ensureReminderClock(env){
+ if(!env.REMINDER_CLOCK){
+  if(files===null)throw Error('Missing reminder clock binding')
+  return
+ }
+ const clock=env.REMINDER_CLOCK.getByName('daily')
+ const res=await clock.fetch('https://clock.internal/ensure')
+ if(!res.ok)throw Error('Reminder clock unavailable')
 }
