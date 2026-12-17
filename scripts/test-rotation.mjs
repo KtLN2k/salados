@@ -70,3 +70,33 @@ for(const changed of [{title:'משהו בצבע כתום'},{title:'איזה פר
 }
 assert.deepEqual(await test(fake(sample,{...yes,gradesFair:false})),[])
 console.log('Approved categories, distinct subjects, difficulty anchors, old exclusions and offline AI draft review passed')
+
+for(const q of all)assert(!q.main.includes('חיה שחיה'),q.main)
+for(const place of ['בים','בלהקה','במים מתוקים','ליד אגם','באזור הקוטב'])
+ assert(all.some(t=>t.main==='בעל חיים שחי '+place),place)
+for(const line of readFileSync('tools/answer-groups.txt','utf8').trim().split('\n')){
+ if(!line||line.startsWith('#'))continue
+ const [scope,forms]=line.split('|'),[word,...alternatives]=forms.split(',')
+ for(const id of scope.split(' ')){
+  const t=index.get(id),base=resolve(t,word,false)
+  assert(all.includes(t)&&base?.word===word,id+' '+word)
+  for(const w of alternatives){
+   assert.equal(resolve(t,w,false),base,id+' '+w)
+   assert.equal(evaluateAnswer(t,w,12000,false,false).score,evaluateAnswer(t,word,12000,false,false).score)
+  }
+ }
+}
+const fly=index.get('flying')
+assert(!fly.rows.flat().includes('דבור'))
+for(const [one,two] of [['דבורה','צרעה'],['דבורה','דבורת עץ'],['פרפר','לבנין הכרוב'],['זבוב','זבוב פירות']])
+ assert.notEqual(resolve(fly,one,false)?.key,resolve(fly,two,false)?.key)
+const flags=index.get('q42fab1d0b182')
+assert(flags.entries.length>=69)
+for(const entry of flags.entries)assert(entry.forms.some(w=>/^[a-z ]+$/.test(w)),entry.word)
+for(const [country,alias] of [['אתיופיה','Ethiopia'],['לוב','ליביה'],['אנגולה','Angola'],['קרואטיה','Croatia'],['ארצות הברית','USA'],['גינאה המשוונית','Equatorial Guinea']]){
+ const hit=resolve(flags,country,false)
+ assert(hit&&hit===resolve(flags,alias,false),country)
+}
+assert.notEqual(resolve(flags,'ליבריה',false),resolve(flags,'ליביה',false))
+for(const wrong of ['יפן','קנדה','הרפובליקה הדומיניקנית','צרפת'])assert(!resolve(flags,wrong,false))
+console.log('Reviewed animal aliases, distinct concepts, natural Hebrew and star flags passed')

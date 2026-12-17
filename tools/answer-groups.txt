@@ -1,0 +1,9 @@
+# Reviewed prompts only. IDs | scoring label, equivalent responses.
+flying bugs animals|יתוש,יתושה,יתוש זכר,יתוש נקבה,יתושות,יתושים זכרים,male mosquito,female mosquito
+flying bugs animals|פרפר,פרפר לבן,פרפרים לבנים,פרפר צהוב,פרפר אדום,פרפר כחול,פרפר צבעוני,פרפר שחור,white butterfly,white butterflies
+flying bugs animals farm q934ac00e2621 s1cf04dedcb6a|דבורה,דבורת דבש,דבורת הדבש,דבורי דבש,דבורי הדבש,bee,bees,honey bee,honey bees
+flying bugs animals|עש,עש הבגדים,עש בגדים,עש לילה,עשי בגדים,moth,clothes moth,clothing moth
+flying bugs animals q934ac00e2621 s1cf04dedcb6a|צרעה,דבור,צרעה מזרחית,הצרעה המזרחית,צרעות מזרחיות,wasp,hornet,oriental hornet
+flying bugs animals|שפירית,שפירית אדומה,שפיריות אדומות,dragonfly,red dragonfly
+flying bugs animals|זבוב,זבוב הבית,זבוב בית,זבובי בית,housefly
+flying bugs animals|ג׳וק,מקק,מקקים,cockroach,תיקן

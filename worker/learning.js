@@ -12,7 +12,14 @@ function countWrites(db,room,rev){
 }
 async function questionCounts(db,topic){
  const {results}=await db.prepare('SELECT answer_key,uses FROM question_counts WHERE topic=?').bind(topic.id).all()
- return new Map(results.map(r=>[r.answer_key,r.uses]))
+ // Old rounds may have counted a now-merged label as its own answer.
+ // Fold it into this question's current key without rewriting stored data.
+ const counts=new Map()
+ for(const {answer_key,uses} of results){
+  const key=topic.map.get(answer_key)?.key??answer_key
+  counts.set(key,(counts.get(key)||0)+uses)
+ }
+ return counts
 }
 async function calibrate(db,topic,counts){
  // Chronology and historical composite scores cannot be voted away.
