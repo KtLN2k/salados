@@ -23,9 +23,14 @@ for(let run=0;run<1000;run++){
  const players=1+run%10
  const totals=Array(players).fill(0)
  for(let t of d){
-  const sets=totals.map((_,i)=>[evaluateAnswer(t,t.rows[i%6][Math.floor(i/6)],ROUND_MS)])
+  // A band may be empty under the rarity law: use the nearest listed answers.
+  const listed=t.rows.flatMap((row,b)=>row.map((w,j)=>({w,b,j})))
+  const pick=i=>listed.find(x=>x.b===i%6&&x.j===Math.floor(i/6))||listed.filter(x=>!(x.b<6&&x.j<2))[i]||listed[i]
+  const picks=totals.map((_,i)=>pick(i))
+  assert.equal(new Set(picks.map(x=>x.w)).size,picks.length)
+  const sets=picks.map(x=>[evaluateAnswer(t,x.w,ROUND_MS)])
   const result=tally(sets)
-  result.forEach((r,i)=>{assert.equal(r.score,100*(1+(t.mode==='old'?5-i%6:i%6))+(t.type==='H'?25+5*t.meta[r.key].age:50));totals[i]+=r.score})
+  result.forEach((r,i)=>{assert.equal(r.score,100*(1+(t.mode==='old'?5-picks[i].b:picks[i].b))+(t.type==='H'?25+5*t.meta[r.key].age:50));totals[i]+=r.score})
  }
  assert(totals.every(v=>v>=n*125&&v<=n*650))
 }
@@ -108,7 +113,7 @@ console.log('Prompt mix, scope, full phrases, alternate spellings and shared sco
 const activeCount=activeQuestions.reduce((a,t)=>a+t.entries.length,0)
 console.log('Playable categories',activeQuestions.length,'ranked topic entries',activeCount,'distinct',new Set(activeQuestions.flatMap(t=>t.entries.map(e=>e.key))).size)
 assert(new Set(activeQuestions.map(t=>t.prompt)).size===activeQuestions.length)
-assert(activeQuestions.every(t=>!t.prompt.includes('?')&&t.rows.every(r=>r.length>=2)))
+assert(activeQuestions.every(t=>!t.prompt.includes('?')&&t.rows.length===6&&t.rows[0].length>=1&&t.rows.flat().length>=20))
 assert.equal(resolve(byId('winds'),'גיטרה'),null)
 assert.equal(resolve(byId('strings'),'גיטרה').word,'גיטרה')
 assert.equal(evaluateAnswer(byId('marketfruit'),'קניתי אננס',ROUND_MS).rank,2)

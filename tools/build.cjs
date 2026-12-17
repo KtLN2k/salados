@@ -68,11 +68,15 @@ require("./refine.cjs")({catalog,read,normalize,forms,satisfiesLetters})
 require("./edition.cjs")({catalog,read,normalize,forms})
 require('./shelves.cjs')({catalog,read,normalize})
 require('./rotation.cjs').review({catalog,read,normalize})
-// Singular and plural of one compound answer share a grade and a key.
-const {plain:plainText}=vm.runInNewContext(engine.split('const lexicon=')[0]+';({plain})')
-require('./plurals.cjs').mergePlurals({catalog,normalize,plain:plainText})
+// The rarity law (tools/match.js) grades every approved question the same way.
+const law=vm.runInNewContext(engine.split('const lexicon=')[0]+';({plain,normalize,rarityBand,rarityFromSurvey,rarityFloors,qualifierReach,describes,categoryWords,sameWord})')
+const laws=require('./laws.cjs')
+const merged=laws.identity({catalog,law})
 // Reviewed frequency evidence replaces editorial grades on surveyed questions.
-require('./survey.cjs').applySurvey({catalog,read,normalize,forms,text:process.env.SURVEY_FILE?fs.readFileSync(process.env.SURVEY_FILE,'utf8'):undefined})
+const surveyed=require('./survey.cjs').applySurvey({catalog,read,law,forms,text:process.env.SURVEY_FILE?fs.readFileSync(process.env.SURVEY_FILE,'utf8'):undefined})
+const capped=laws.reach({catalog,law})
+const gaps=laws.check({catalog})
+console.log('Rarity law:',merged,'merged,',capped,'qualifiers capped,',surveyed,'surveyed,',new Set(gaps.map(g=>g[0])).size,'questions with thin bands')
 require('./near.cjs')({catalog,forms,normalize})
 // Keep this set independent of which prompts have been opened in a session.
 const vocabulary=new Set(),answers=new Set()

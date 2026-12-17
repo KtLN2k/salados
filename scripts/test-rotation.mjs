@@ -16,7 +16,7 @@ assert.equal(new Set(all.map(t=>normalize(t.main))).size,all.length)
 for(const t of all){
  assert(t.approved&&t.edited&&t.type==='R'&&!t.lex&&!t.reference&&!t.prefix&&!t.rule)
  assert(t.prompt===t.main&&rotation.validTitle(t.main),t.id)
- assert(t.rows.length===6&&t.rows.every(row=>row.length>=2)&&t.entries.length>=20,t.id)
+ assert(t.rows.length===6&&t.rows[0].length>=2&&t.entries.length>=20,t.id)
 }
 const archived=historyQuestions.filter(q=>!q.approved)
 assert(archived.length>0)

@@ -106,7 +106,8 @@ assert(!JSON.stringify(other).includes('נרתיק לעפרונות ורודים
 release(mock('alias','קלמר',4))
 r=await pending
 assert.equal(r.phase,'results')
-assert.equal(r.players[0].result.rank,0)
+// An alias takes its listed answer's band, whatever that band is today.
+assert.equal(r.players[0].result.rank,resolve(questionIndex.get(zipper),'קלמר',false).i)
 assert.equal(r.players[0].result.speed,1)
 assert.equal(calls,2)
 s=await setup()
@@ -378,12 +379,19 @@ respond=data=>{observed=data;return mock('reject','',1,false,false)}
 assert((await send(s,0,'answer','חציל')).note)
 assert.equal(observed.familiarElsewhere,'frequent in another question')
 assert(!JSON.stringify(observed).includes('hummus'))
-const {calibrate}=runInNewContext(readFileSync('worker/learning.js','utf8')+';({calibrate})')
+const {calibrate}=runInNewContext(src+'\n;'+readFileSync('worker/learning.js','utf8')+';({calibrate})')
+// Play evidence follows the rarity law, for learned answers as for listed ones:
+// 2 of 480 may be anywhere from 0.1% to 1.5%, so a LEGENDARY term stays; 112
+// of 480 is at least 19.8% at 95% confidence, so a term the model called
+// ULTIMATE drops to UNCOMMON. A COMMON listed answer that at most 1.5% give
+// rises by one band only.
+const bag=resolve(questionIndex.get(zipper),'תיק',false)
 counts(zipper,'@total',480);counts(zipper,'@rounds',52)
-counts(zipper,high[0].key,2);counts(zipper,high[1].key,112)
+counts(zipper,high[0].key,2);counts(zipper,high[1].key,112);counts(zipper,bag.key,2)
 const adjusted=await calibrate(db,questionIndex.get(zipper))
-assert.equal(adjusted[high[0].key],1)
-assert.equal(adjusted[high[1].key],-1)
+assert.equal(adjusted[high[0].key],undefined)
+assert.equal(adjusted[high[1].key],-4)
+assert.equal(adjusted[bag.key],1)
 console.log('Contextual rarity: both top bands, real frequency adjustments, anonymous prior, approval, food, travel and original wording passed')
 
 for(const [id,a,b] of [
@@ -405,7 +413,8 @@ console.log('Animal and country variants cancel as duplicates with original labe
 const withParent=(canonical,tier,parent)=>Response.json({status:'completed',output:[{type:'message',role:'assistant',
  content:[{type:'output_text',text:JSON.stringify({decision:'new',canonical,parent,tier,certain:true,learn:true})}]}]})
 let seenModel
-for(const [term,tier,parent,rank] of [['תיק גב לכלב',6,'',4],['מעיל עור ארוך',6,'מעיל',2],['שקית קפה',5,'',4],['מכסה לבקבוק',6,'ארנק',2]]){
+const backpack=resolve(questionIndex.get(zipper),'תיק גב',false).i
+for(const [term,tier,parent,rank] of [['תיק גב לכלב',6,'',Math.min(5,backpack+2)],['מעיל עור ארוך',6,'מעיל',2],['שקית קפה',5,'',4],['מכסה לבקבוק',6,'ארנק',2]]){
  const stage=await setup({...enabled,JUDGE_MODEL:'unit-model-1',JUDGE_EFFORT:'low'})
  respond=data=>{seenModel=data;return withParent(term,tier,parent)}
  await send(stage,0,'answer',term,{...enabled,JUDGE_MODEL:'unit-model-1',JUDGE_EFFORT:'low'})

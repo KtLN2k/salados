@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto'
 const db=dbForPreview(),memory=new Map()
 const localStorage={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)}
 const testFiles=['web/bank.js','web/players.js','web/progress.js','web/characters.js','worker/learning.js']
-const ctx=runInNewContext(testFiles.map(f=>read(f,'utf8')).join('\n;\n')+';({ROUND_MS,replayDailyAnswer,dailyDuration,dailyDeck,localDay,recordXP,actor,cast,poses,portrait,questionIndex,activeQuestions,evaluateAnswer,resolve,calibrate,effectiveRank,exampleBands,countWrites,normalize,tally,choosePrompt,composable})',{localStorage,console})
+const ctx=runInNewContext(testFiles.map(f=>read(f,'utf8')).join('\n;\n')+';({ROUND_MS,replayDailyAnswer,dailyDuration,dailyDeck,localDay,recordXP,actor,cast,poses,portrait,questionIndex,activeQuestions,evaluateAnswer,resolve,calibrate,effectiveRank,exampleBands,countWrites,normalize,tally,choosePrompt,composable,rarityFromPlay})',{localStorage,console})
 const {activeQuestions:topics,questionIndex:bank,resolve,evaluateAnswer,calibrate,exampleBands}=ctx
 const hash=s=>createHash('sha256').update(s).digest('hex')
 assert.equal(ctx.cast.length,8)
@@ -100,14 +100,21 @@ stat('@rounds',23);stat('@total',400)
 assert.equal(await calibrate(db,t),undefined)
 stat('@rounds',65);stat(rare.key,2)
 const adjust=await calibrate(db,t)
-assert.equal(adjust[popular.key],-1)
+// Rarity law: 60 of 400 answers is at least 11.8% at 95% confidence, an
+// UNCOMMON share, so the authored ULTIMATE drops straight to UNCOMMON. 2 of
+// 400 is at most 1.8%, an EPIC share, so the authored RARE answer rises one
+// band. Unchosen answers stay.
+assert.equal(adjust[popular.key],1-5)
 assert.equal(adjust[rare.key],1)
 assert.equal(Object.keys(adjust).length,2)
+// Counts are read at 95% confidence: 2 of 100 lowers ULTIMATE to LEGENDARY
+// only, one use moves nothing, and a rise waits for 300 answers.
+assert.deepEqual([[5,2,100],[0,1,1000],[0,2,200],[0,2,300],[3,40,100]].map(a=>ctx.rarityFromPlay(...a)),[4,0,0,1,0])
 assert.equal(await calibrate(db,bank.get('oldpen')),undefined)
 const current={...t,adjust}
-assert(exampleBands(current).every(row=>row.length))
+assert.equal(exampleBands(current).length,6)
 assert.equal(evaluateAnswer(current,rare.word,ctx.ROUND_MS,false,false).score,450)
-assert.equal(evaluateAnswer(current,popular.word,ctx.ROUND_MS,false,false).score,550)
+assert.equal(evaluateAnswer(current,popular.word,ctx.ROUND_MS,false,false).score,250)
 assert.equal(evaluateAnswer(t,popular.word,ctx.ROUND_MS,false,false).score,650)
 db.prepare('INSERT INTO rooms VALUES(?,?,?,?)').bind('123456',1,'{}',9).run()
 const sa={q:{id:t.id},code:'123456',samples:[rare.key,rare.key]}
@@ -142,8 +149,11 @@ for(const [key,n] of [['@total',100],['@rounds',24],[blended.key,12],['badword',
  db.prepare('INSERT OR REPLACE INTO question_counts VALUES(?,?,?)').bind(smoothie.id,key,n).run()
 }
 const adapted={...smoothie,adjust:await calibrate(db,smoothie)}
-assert.equal(adapted.adjust[blended.key],-1)
-assert.equal(ctx.effectiveRank(adapted,blended),Math.max(0,blended.i-1))
+// 12 of 100 answers is at least 7% at 95% confidence, a RARE share: the
+// inferred mixture can be at most RARE, whatever band its parts gave it.
+assert.deepEqual({...adapted.adjust[blended.key]},{ceiling:2})
+assert.equal(ctx.effectiveRank(adapted,blended),Math.min(blended.i,2))
+assert.equal(ctx.effectiveRank(adapted,{...blended,i:4}),2)
 assert.equal(resolve(adapted,'badword',false),null)
 
 // Read aliases counted by previous releases under the current concept.

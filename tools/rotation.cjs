@@ -42,7 +42,7 @@ function review({read,catalog,normalize}){
  const lines=file=>read(file).split('\n').filter(s=>s&&!s.startsWith('#'))
  function approve(t,title){
   if(!validTitle(title)||titles.has(normalize(title))||t.approved||t.reference||t.type!=='R'||t.prefix||t.lex||t.id==='aleph'||
-    t.rows.length!==6||t.rows.some(r=>r.length<2)||t.rows.flat().length<20)throw Error('Check race category '+t.id+' '+title)
+    t.rows.length!==6||t.rows[0].length<2||t.rows.flat().length<20)throw Error('Check race category '+t.id+' '+title)
   titles.add(normalize(title))
   if(t.main!==title||t.rule){
    t.sourceMain=t.main

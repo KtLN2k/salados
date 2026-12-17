@@ -243,6 +243,8 @@ console.log('Recognition:',same.length,'equivalence groups,',Object.values(inval
  same('qdc38606cf2df','מתכת','מתכות');same('music','מצלת','מצלתיים');same('q-sea','כפכף','כפכפים');same('q-sea','סנפיר','סנפירים')
  apart('trades','מהנדס חומרה','מהנדס חומרים');apart('trades','רופא שינה','רופא שיניים');apart('meals','פירה','פירות')
  apart('keyboard','גרש','גרשיים');apart('s04bd5d5dd009','מגדל','מגדלים')
- for(const t of q.values())if(t.approved)assert(t.rows.every(row=>row.length>=2),t.id)
+ // The rarity law fills no band to meet a quota: a race question needs six
+ // bands, a COMMON answer and twenty ideas. A thin band is a content gap.
+ for(const t of q.values())if(t.approved)assert(t.rows.length===6&&t.rows[0].length>=1&&t.rows.flat().length>=20,t.id)
 }
 console.log('Singular and plural compounds share one key, singular words reach listed plurals, distinct ideas and place names stay apart')

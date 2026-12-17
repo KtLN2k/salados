@@ -10,7 +10,7 @@ import {pathToFileURL} from 'node:url'
 import {runInNewContext} from 'node:vm'
 import {ask} from './editor-model.mjs'
 const require=createRequire(import.meta.url)
-const {applySurvey}=require('../tools/survey.cjs')
+const {applySurvey}=require('../tools/survey.cjs'),laws=require('../tools/laws.cjs')
 const surveyFile=new URL('../tools/survey.txt',import.meta.url)
 const str={type:'string'},flag={type:'boolean'},int={type:'integer',enum:[3,4,5,6]}
 const shape=properties=>({type:'object',additionalProperties:false,required:Object.keys(properties),properties})
@@ -86,7 +86,8 @@ export async function surveyQuestion(bank,t,{panels=6,size=25,call=ask}={}){
   const share=Math.round(10000*c.players.size/players.length)/100
   lines.push([t.id,forms,c.players.size?String(share):'t'+c.tier])
  }
- return lines.map(l=>l.join('|'))
+ // The panel size comes first: shares are read against it.
+ return [[t.id,'@players',String(players.length)],...lines].map(l=>l.join('|'))
 }
 export function writeSurvey(text,id,lines){
  const kept=text.split('\n').filter(l=>!l.startsWith(id+'|'))
@@ -94,9 +95,10 @@ export function writeSurvey(text,id,lines){
  return [...kept,...lines].join('\n')+'\n'
 }
 export function check(bank,t,lines,normalize){
- // Dry-run the build step on a copy so an unbalanced survey is never written.
+ // Dry-run the build step on a copy so a survey the law rejects is never written.
  const copy={...t,rows:t.rows.map(r=>r.slice()),spellings:structuredClone(t.spellings||{})}
- applySurvey({catalog:[copy],normalize,text:lines.join('\n')})
+ applySurvey({catalog:[copy],text:lines.join('\n')})
+ laws.check({catalog:[copy]})
  return copy.rows
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

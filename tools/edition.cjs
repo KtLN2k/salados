@@ -124,34 +124,15 @@ module.exports=({catalog,read,normalize,forms})=>{
    for(const hit of pending.values())if(hit)attach(hit.e,[hit.variant])
   }
   if(t.type==='R'){
-   // Position within THIS question is primary. Early suggestions that recur
-   // in other scenes get a small downward correction. Spelling length never
-   // enters the formula. Reserve far fewer slots for the two highest ranks.
-   const open=[],fixed=Array.from({length:6},()=>[])
-   const oldCounts=t.rows.map(r=>r.length),pos=oldCounts.map(()=>0)
+   // Rarity law, opening estimate: each answer keeps the editor's band for
+   // THIS question. No band is filled or emptied to meet a quota. A word that
+   // is a top answer in many questions is a default thought and drops a band.
    for(const e of entries){
     const k=normalize(e.word),lock=pinned.get(t.id+'|'+k)
-    if(lock!==undefined){fixed[lock].push(e);continue}
-    const offset=e.base?Math.min(1,(pos[e.i]++ + .5)/oldCounts[e.i]):.5
-    const common=t.prefix||t.domain==='names'?0:Math.min(1.35,Math.log2(1+(salience.get(k)||0))*.28)
-    e.weight=e.i+offset-common
-    open.push(e)
+    if(lock!==undefined){e.i=lock;continue}
+    const defaultWord=!t.prefix&&t.domain!=='names'&&(salience.get(k)||0)>=11
+    if(defaultWord&&e.i>0)e.i--
    }
-   open.sort((a,b)=>a.weight-b.weight||a.order-b.order)
-   // A large pooled topic must not promote a whole late-imported family to
-   // ULTIMATE just to fill a quota. Require a top local grade in that case.
-   const eligible=t.broad?open.filter(e=>e.weight>=5).length:open.length
-   let next=0
-   for(const [i,until] of [.245,.49,.70,.85,.95,1].entries()){
-    const reserve=fixed.slice(i+1).reduce((n,r)=>n+Math.max(0,2-r.length),0)
-    const available=open.length-next-reserve
-    const quota=Math.round(until*entries.size)-fixed.slice(0,i+1).reduce((s,r)=>s+r.length,0)
-    const cutoff=i===4?Math.max(quota,open.length-eligible):quota
-    const count=i===5?available:Math.min(available,Math.max(2-fixed[i].length,cutoff-next))
-    for(const e of [...fixed[i],...open.slice(next,next+count)])e.i=i
-    next+=count
-   }
-   if(next!==open.length)throw Error('Incomplete ranking '+t.id)
   }
   const bands=Array.from({length:6},()=>[]),spellings={}
   for(const e of entries){
@@ -161,7 +142,7 @@ module.exports=({catalog,read,normalize,forms})=>{
    const aliases=e.words.slice(1).filter(w=>!blocked?.has(normalize(w)))
    if(aliases.length)spellings[e.word]=aliases
   }
-  if(bands.some(b=>b.length<2))throw Error('Insufficient answers '+t.id+' '+oldSize+' '+bands.map(b=>b.length))
+  if(!bands[0].length||entries.size<6)throw Error('Insufficient answers '+t.id+' '+oldSize+' '+bands.map(b=>b.length))
   t.rows=bands;t.spellings=spellings
  }
  // The two "before ים" tasks had different help text but the same question.
