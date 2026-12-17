@@ -26,7 +26,8 @@ globalThis.fetch=async(url,opts)=>{
   assert.deepEqual(Object.keys(input.examples),['1','2','3','4','5','6'])
   assert(Object.values(input.examples).every(row=>row.length>0))
   assert.deepEqual(p.text.format.schema.properties.tier.enum,[1,2,3,4,5,6])
-  assert(Buffer.byteLength(p.input)<=1800)
+  assert(Buffer.byteLength(p.input)<=4250)
+  assert(p.text.format.schema.required.includes("parent"))
   assert(p.text.format.strict&&p.store===false&&p.text.format.schema.required.includes('learn'))
   for(const v of [...token,'שחקן סודי','unit-test-only'])assert(!opts.body.includes(v))
   return await respond(input)
@@ -117,11 +118,12 @@ respond=()=>mock('new','תיק תרמי',4)
 const accepted=await send(s,0,'answer',newTerm)
 assert(accepted.mine.length)
 r=await send(s,1,'answer','ארנק')
-assert.equal(r.players[0].result.rank,3)
+// A qualified bag stays within two bands of the listed תיק (COMMON).
+assert.equal(r.players[0].result.rank,2)
 assert.equal(r.players[0].result.speed,50)
-assert.equal(r.players[0].result.score,450)
+assert.equal(r.players[0].result.score,350)
 const terms=()=>db.prepare('SELECT * FROM judge_terms').bind().all().results
-assert.equal(terms().find(x=>x.term==='תיק תרמי').tier,3)
+assert.equal(terms().find(x=>x.term==='תיק תרמי').tier,2)
 assert(!JSON.stringify(terms()).includes(newTerm))
 assert(!JSON.stringify(terms()).includes('שחקן סודי'))
 const firstCount=calls
@@ -132,7 +134,7 @@ respond=()=>mock('new','תיק תרמי',1)
 r=await send(s,0,'answer','תיק שומר קור')
 assert(r.players.every(p=>p.result.word==='כפילות'))
 assert.equal(terms().filter(x=>x.term==='תיק תרמי').length,1)
-assert.equal(terms().find(x=>x.term==='תיק תרמי').tier,3)
+assert.equal(terms().find(x=>x.term==='תיק תרמי').tier,2)
 s=await setup()
 const rejected='מיץ אבוקדו סגול'
 respond=()=>mock('reject','',1,false)
@@ -397,3 +399,27 @@ for(const [id,a,b] of [
  assert.equal(calls,before)
 }
 console.log('Animal and country variants cancel as duplicates with original labels and no AI call')
+
+// A qualifier on a listed answer is capped two bands above it, by its leading
+// words or by the parent the referee names. The deployment may pick a model.
+const withParent=(canonical,tier,parent)=>Response.json({status:'completed',output:[{type:'message',role:'assistant',
+ content:[{type:'output_text',text:JSON.stringify({decision:'new',canonical,parent,tier,certain:true,learn:true})}]}]})
+let seenModel
+for(const [term,tier,parent,rank] of [['תיק גב לכלב',6,'',4],['מעיל עור ארוך',6,'מעיל',2],['שקית קפה',5,'',4],['מכסה לבקבוק',6,'ארנק',2]]){
+ const stage=await setup({...enabled,JUDGE_MODEL:'unit-model-1',JUDGE_EFFORT:'low'})
+ respond=data=>{seenModel=data;return withParent(term,tier,parent)}
+ await send(stage,0,'answer',term,{...enabled,JUDGE_MODEL:'unit-model-1',JUDGE_EFFORT:'low'})
+ const result=await send(stage,1,'answer','ארנק')
+ assert.equal(result.players[0].result.rank,rank,term)
+}
+assert.equal(seenModel.answer,'מכסה לבקבוק')
+{
+ const {judgePayload,judgeSettings}=runInNewContext(src+';'+readFileSync('worker/judge.js','utf8')+';({judgePayload,judgeSettings})',{TextEncoder})
+ const p=judgePayload(questionIndex.get(zipper),'משהו',undefined,judgeSettings({JUDGE_MODEL:'unit-model-1',JUDGE_EFFORT:'low'}))
+ assert.equal(p.model,'unit-model-1');assert.equal(p.reasoning.effort,'low')
+ const fallback=judgeSettings({JUDGE_MODEL:'bad model;',JUDGE_EFFORT:'high'})
+ assert.equal(fallback.model,'gpt-5.4-mini-2026-03-17');assert.equal(fallback.effort,'none')
+ const rows=Object.values(JSON.parse(p.input).examples)
+ assert(rows.every(r=>r.length>=2)&&rows.flat().length>=40)
+}
+console.log('Referee context, qualified answers capped by their parent and per-deployment model settings passed')

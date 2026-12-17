@@ -68,6 +68,8 @@ require("./refine.cjs")({catalog,read,normalize,forms,satisfiesLetters})
 require("./edition.cjs")({catalog,read,normalize,forms})
 require('./shelves.cjs')({catalog,read,normalize})
 require('./rotation.cjs').review({catalog,read,normalize})
+// Reviewed frequency evidence replaces editorial grades on surveyed questions.
+require('./survey.cjs').applySurvey({catalog,read,normalize,forms,text:process.env.SURVEY_FILE?fs.readFileSync(process.env.SURVEY_FILE,'utf8'):undefined})
 require('./near.cjs')({catalog,forms,normalize})
 // Keep this set independent of which prompts have been opened in a session.
 const vocabulary=new Set(),answers=new Set()
@@ -94,4 +96,4 @@ for(const t of catalog){
 if(validated.size!==lexicon.size||Array.from(validated).some(k=>!lexicon.has(k)))throw Error('Inconsistent lexicon')
 console.log(catalog.length,'topics,',count,'entries,',lexicon.size,'forms')
 `,{console})
-fs.writeFileSync(path.join(__dirname,'../web/bank.js'),out)
+fs.writeFileSync(process.env.BANK_OUT||path.join(__dirname,'../web/bank.js'),out)
