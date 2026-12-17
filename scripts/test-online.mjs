@@ -49,6 +49,8 @@ for(let n=1;n<=7;n++){
  time=r.start+500
  r=await request(4,'sync',r)
  assert(!seen.has(r.q.id));seen.add(r.q.id)
+ assert(questions.get(r.q.id).approved&&r.q.mode==='rare')
+ assert.equal(r.q.main,questions.get(r.q.id).main)
  const word=questions.get(r.q.id).rows[1][0]
  assert((await request(4,'answer',r,{word:'zzzxxzz'})).note)
  await request(4,'answer',r,{word})

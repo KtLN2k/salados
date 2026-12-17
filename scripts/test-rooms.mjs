@@ -278,7 +278,7 @@ time=r.autoAt
 r=await request(1,'sync',r)
 assert.equal(r.q.id,'sea')
 assert.equal(roomBody().legacyRace,true)
-assert.equal(roomBody().bankVersion,8)
+assert.equal(roomBody().bankVersion,9)
 console.log('Running v6 round keeps the remaining deck and skips the retired prompt')
 
 // A tab from the 1,200-prompt release can only validate its original bank.
@@ -295,5 +295,28 @@ time=r.autoAt
 r=await request(1,'sync',r)
 assert.equal(r.q.id,'marketfruit')
 assert.equal(roomBody().editionRace,true)
-assert.equal(roomBody().bankVersion,8)
+assert.equal(roomBody().bankVersion,9)
 console.log('Running v7 race preserves the unplayed, supported queue')
+
+// A v8 client and a pre-rollout room must never be dealt an unknown ID,
+// even if the unplayed remainder contains only retired entries.
+let mixed=await request(0,'create',{}, {limit:2,length:5,raceSeen:'A'.repeat(504)})
+await request(1,'join',mixed)
+mixed=await request(0,'start',mixed)
+const readMixed=()=>JSON.parse(DB.prepare('SELECT body FROM rooms WHERE code=?').bind(mixed.code).first().body)
+const cached=readMixed()
+assert(cached.v8Race)
+assert(cached.deck.every(id=>questions.get(id).approved&&!id.startsWith('q-')))
+cached.bankVersion=8
+delete cached.v8Race
+cached.deck=['oldride','clocks','aleph','q-ancient','class']
+DB.prepare('UPDATE rooms SET body=? WHERE code=?').bind(JSON.stringify(cached),mixed.code).run()
+time=mixed.end
+mixed=await request(0,'sync',mixed)
+time=mixed.autoAt
+mixed=await request(1,'sync',mixed)
+assert.equal(mixed.q.id,'class')
+assert.equal(mixed.q.main,'מקצוע בבית ספר')
+assert.equal(mixed.q.mode,'rare')
+assert(readMixed().v8Race)
+console.log('Mixed v8 and current clients stay on reviewed categories and share one title')

@@ -7,17 +7,17 @@ import cards from '../tools/ball.js'
 const bank=readFileSync('web/bank.js','utf8')
 const memory=new Map()
 const hist=runInNewContext(bank+';'+readFileSync('web/rooms.js','utf8').split('const mySeat=')[0]+
- ';({ballCardCount,ballHistory,priorBallCards,raceHistory,readHistory,packHistory,save,activeQuestions})',{
+ ';({ballCardCount,ballHistory,priorBallCards,raceHistory,readHistory,packHistory,save,activeQuestions,historyQuestions,raceMemory})',{
   localStorage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)}
  })
-assert(hist.activeQuestions.length>=3000)
-assert(hist.activeQuestions.reduce((s,t)=>s+t.entries.length,0)>=90694)
-const longest=hist.activeQuestions.map(t=>t.id).sort((a,b)=>a.length-b.length).slice(-1200)
+assert(hist.historyQuestions.length>=3023)
+assert(hist.historyQuestions.reduce((s,t)=>s+t.entries.length,0)>=90694)
+const longest=hist.activeQuestions.map(t=>t.id).sort((a,b)=>a.length-b.length).slice(-hist.raceMemory)
 hist.save('recent-duels',longest)
 hist.save('last-ball-v3',Array.from({length:2800},(_,i)=>i*2))
 const fullJoin={action:'join',code:'123456',token:crypto.randomUUID(),name:'בדיקת הצטרפות',tone:314,fruit:6,look:123,profile:crypto.randomUUID(),ball:false,length:20,limit:20,teams:false,unique:true,...hist.raceHistory(),...hist.priorBallCards()}
 assert(JSON.stringify(fullJoin).length<=2800)
-assert.equal(hist.readHistory(fullJoin.raceSeen,hist.activeQuestions.length).length,1200)
+assert.equal(hist.readHistory(fullJoin.raceSeen,hist.historyQuestions.length).length,hist.raceMemory)
 assert.deepEqual([...hist.readHistory(fullJoin.ballSeen,cards.length)],[...hist.ballHistory()])
 assert.equal(hist.readHistory('!'.repeat(500),3000).length,0)
 const DB=dbForPreview()

@@ -67,13 +67,14 @@ require("./expand.cjs")({catalog,read,normalize,forms})
 require("./refine.cjs")({catalog,read,normalize,forms,satisfiesLetters})
 require("./edition.cjs")({catalog,read,normalize,forms})
 require('./shelves.cjs')({catalog,read,normalize})
+require('./rotation.cjs').review({catalog,read,normalize})
 require('./near.cjs')({catalog,forms,normalize})
 // Keep this set independent of which prompts have been opened in a session.
 const vocabulary=new Set(),answers=new Set()
 for(const t of catalog)for(const word of t.rows.flat()){
  const key=normalize(word)
  vocabulary.add(key)
- if(!t.reference&&!t.lex&&t.id!=='aleph')answers.add(key)
+ if(t.approved)answers.add(key)
  for(const v of t.spellings?t.spellings[word]||[]:(forms[word]||'').split(',')){
   if(v)vocabulary.add(normalize(v))
  }

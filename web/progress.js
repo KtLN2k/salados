@@ -12,7 +12,7 @@ function dailyDeck(day){
  ].map(id=>({...questionIndex.get(id),mode:id==='clocks'?'new':'rare'}))
  let seed=(day*123457+57)>>>0
  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
- const pool=activeQuestions.slice(),out=[]
+ const pool=historyQuestions.slice(0,3023),out=[]
  for(let i=0;i<7;i++){
   const eligible=pool.filter(t=>!out.some(q=>q.domain===t.domain||familyOf(q)===familyOf(t))&&(
    i===5?t.domain==='time':!t.lex&&t.domain!=='time'&&(i>0||t.edited&&!t.prefix&&!t.broad&&['food','life','child','local'].includes(t.domain))))

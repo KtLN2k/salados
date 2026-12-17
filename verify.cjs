@@ -89,7 +89,7 @@ for(const [id,a,b] of [
  assert(tally([[x],[y]]).every(r=>r.score===0))
 }
 for(const [id,s] of [['house','בית אבטיח'],['slogan','ים סוף'],['states','בוסטון'],['aleph','צרפת'],['cities','לונדון'],['flying','יונה'],['coffeepeople','אספרסו'],['coffee','מלצר'],['keyboard','8'],['seaBorder','גרמניה'],['coffee','קפה עם נעליים']])assert.equal(resolve(byId(id),s),null,id+' / '+s)
-for(const t of activeQuestions.filter(t=>t.prefix))for(const e of t.entries){
+for(const t of historyQuestions.filter(t=>t.prefix))for(const e of t.entries){
  const whole=t.prefix[0]==='-'?e.word+' '+t.prefix.slice(1):t.prefix+' '+e.word
  assert.equal(resolve(t,whole).key,e.key)
 }

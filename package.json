@@ -5,7 +5,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "node scripts/dev.mjs",
-    "test": "node scripts/build.mjs && node scripts/validate-artifact.mjs && node verify.cjs && node scripts/test-foundation.mjs && node scripts/test-recognition.mjs && node scripts/test-edition.mjs && node scripts/test-rooms.mjs && node scripts/test-settings.mjs && node scripts/test-music.mjs && node scripts/test-ziko.mjs && node scripts/test-ball.mjs && node scripts/test-online.mjs && node scripts/test-ranking.mjs && node scripts/test-locker.mjs && node scripts/test-layout.mjs && node scripts/test-judge.mjs && node scripts/test-spark.mjs && node scripts/test-reminders.mjs",
+    "test": "node scripts/build.mjs && node scripts/validate-artifact.mjs && node verify.cjs && node scripts/test-foundation.mjs && node scripts/test-recognition.mjs && node scripts/test-edition.mjs && node scripts/test-rotation.mjs && node scripts/test-rooms.mjs && node scripts/test-settings.mjs && node scripts/test-music.mjs && node scripts/test-ziko.mjs && node scripts/test-ball.mjs && node scripts/test-online.mjs && node scripts/test-ranking.mjs && node scripts/test-locker.mjs && node scripts/test-layout.mjs && node scripts/test-judge.mjs && node scripts/test-spark.mjs && node scripts/test-reminders.mjs",
+    "race:draft": "node tools/build.cjs && node --env-file-if-exists=.dev.vars scripts/race-editor.mjs",
     "ball:draft": "node --env-file-if-exists=.dev.vars scripts/ball-editor.mjs",
     "cf:config": "node scripts/configure-d1.mjs",
     "cf:build": "npm test && npm run cf:config"

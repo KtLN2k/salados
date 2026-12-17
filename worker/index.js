@@ -5,24 +5,25 @@ const reply=(data,status=200)=>Response.json(data,{status,headers:{'cache-contro
 const problem=(error,status=400)=>reply({error},status)
 const alive=r=>r.players.filter(p=>!p.out)
 const numericCode=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000)
-// Decode legacy history by ID. A duplicated ים prompt now points to slogan.
-// The 106 new topics come after the original 1,095 (incl. the retired copy).
-const priorQuestions=catalog.filter(t=>playable(t)||t.redirect).slice(0,1095)
-const priorPositions=priorQuestions.map(t=>activeQuestions.indexOf(t.redirect?questionIndex.get(t.redirect):t))
-const legacyIDs=new Set(priorQuestions.flatMap(t=>playable(t)?[t.id]:[]))
-const editionIDs=new Set(activeQuestions.slice(0,1200).map(t=>t.id))
+// History masks address the append-only ID index, independent of editorial
+// selection. Old tabs can only display topics they previously downloaded.
+const priorQuestions=catalog.filter(t=>indexedQuestion(t)||t.redirect).slice(0,1095)
+const priorPositions=priorQuestions.map(t=>historyQuestions.indexOf(t.redirect?questionIndex.get(t.redirect):t))
+const idsThrough=n=>new Set(historyQuestions.slice(0,n).filter(playable).map(t=>t.id))
+const legacyIDs=idsThrough(1094),editionIDs=idsThrough(1200),v8IDs=idsThrough(3023)
 const readRaceHistory=mask=>mask?.length===Math.ceil(priorQuestions.length/6)
  ?readHistory(mask,priorQuestions.length).map(i=>priorPositions[i])
- :readHistory(mask,mask?.length===200?1200:activeQuestions.length)
+ :readHistory(mask,mask?.length===200?1200:mask?.length===504?3023:historyQuestions.length)
 function noteRaceHistory(r,b){
  const recent=Array.isArray(b.recent)?b.recent.slice(-14).filter(id=>typeof id==='string'&&playable(questionIndex.get(id))):[]
- const seen=readRaceHistory(b.raceSeen)
+ const seen=readRaceHistory(b.raceSeen).filter(i=>playable(historyQuestions[i]))
  // Old tabs validate locally before sending. Keep their matches playable.
  if(b.raceSeen?.length===Math.ceil(priorQuestions.length/6))r.legacyRace=true
  if(b.raceSeen?.length===200)r.editionRace=true
+ if(b.raceSeen?.length===504)r.v8Race=true
  // Ignore overfull masks so a player cannot choose the room's opening card.
  if(seen.length<=Math.floor(activeQuestions.length/2)){
-  r.raceSeen=packHistory([...readRaceHistory(r.raceSeen),...seen],activeQuestions.length)
+  r.raceSeen=packHistory([...readRaceHistory(r.raceSeen),...seen],historyQuestions.length)
  }
  if(recent.length)r.avoid=[...new Set([...(r.avoid||[]),...recent])]
 }
@@ -50,18 +51,19 @@ async function next(r,now,db){
   for(const p of r.players){p.done=!!p.out;p.answers=[];p.misses=0;delete p.result}
   return
  }
- if(r.bankVersion!==8){
+ if(r.bankVersion!==9){
   // Keep the unplayed part of a running room's deck, including rematches.
   // A question already on screen is still resolved by its original ID.
   if(r.bankVersion===6)r.legacyRace=true
   if(r.bankVersion===7)r.editionRace=true
-  if([4,5,6,7].includes(r.bankVersion)){
+  if(r.bankVersion===8)r.v8Race=true
+  if([4,5,6,7,8].includes(r.bankVersion)){
    r.deck=r.deck.filter(id=>playable(questionIndex.get(id)))
   }else{
    r.deck=activeQuestions.filter(t=>t.id!==r.q?.id).map(t=>t.id)
   }
-  if(r.raceSeen)r.raceSeen=packHistory(readRaceHistory(r.raceSeen),activeQuestions.length)
-  r.bankVersion=8
+  if(r.raceSeen)r.raceSeen=packHistory(readRaceHistory(r.raceSeen),historyQuestions.length)
+  r.bankVersion=9
  }
  if(r.avoid){
   const fresh=r.deck.filter(id=>!r.avoid.includes(id))
@@ -69,19 +71,19 @@ async function next(r,now,db){
   delete r.avoid
  }
  if(!r.deck.length)r.deck=activeQuestions.map(t=>t.id)
- if(r.legacyRace||r.editionRace){
-  const allowed=r.legacyRace?legacyIDs:editionIDs
+ if(r.legacyRace||r.editionRace||r.v8Race){
+  const allowed=r.legacyRace?legacyIDs:r.editionRace?editionIDs:v8IDs
   r.deck=r.deck.filter(id=>allowed.has(id))
   if(!r.deck.length)r.deck=Array.from(allowed)
  }
  const pool=r.deck.map(id=>questionIndex.get(id))
- const seen=new Set(readRaceHistory(r.raceSeen).map(i=>activeQuestions[i]))
+ const seen=new Set(readRaceHistory(r.raceSeen).map(i=>historyQuestions[i]))
  const fresh=pool.filter(t=>!seen.has(t))
  const t=choosePrompt(fresh.length>=Math.min(12,pool.length)?fresh:pool,r.recent,!r.number)
  r.deck.splice(r.deck.indexOf(t.id),1)
  r.recent=[...r.recent.slice(-7),t.id]
  r.number++;r.phase='play';r.turn=crypto.randomUUID()
- r.q={id:t.id,mode:t.type==='T'?(rand(2)?'new':'old'):t.type==='H'?'history':'rare'}
+ r.q={id:t.id,mode:'rare',main:t.main,prompt:t.prompt,rule:''}
  r.q.adjust=await calibrate(db,t)
  delete r.judged
  for(const p of r.players){delete p.judging;delete p.checkResult}
