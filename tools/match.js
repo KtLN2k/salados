@@ -119,6 +119,12 @@ function formsFor(s,topic){
   for(const text of new Set([v,stripped])){
    const k=normalize(text)
    keys.add(k)
+   // A singular may name a concept listed only in the plural here
+   // (כפכף for כפכפים). Only this question's own map can accept it.
+   // Single words only: compound order and combinations stay symmetric.
+   if(!text.includes(' ')&&text.length>=3&&!/(ים|ות|ה|ת)$/.test(text)){
+    keys.add(normalize(text+'ים'));keys.add(normalize(text+'ות'))
+   }
    if(lexicon.has(k))continue
    // Inflect the head of the compound only. Never discard an unknown qualifier.
    const [head,...tail]=text.split(' '),suffix=tail.length?' '+tail.join(' '):''
@@ -127,6 +133,9 @@ function formsFor(s,topic){
     for(const ending of ['','ה','ת','י','ית'])keys.add(normalize(stem+ending+suffix))
    }
    if(head.length>3&&head.endsWith('י')&&tail.length)keys.add(normalize(head.slice(0,-1)+suffix))
+   // An unknown singular ending in ה or ת may name a concept listed only in
+   // the plural (מטקה for מטקות). Known words keep their own meaning (פירה).
+   if(!tail.length&&head.length>=3&&/[הת]$/.test(head)&&!/(ות|ית)$/.test(head))keys.add(normalize(head.slice(0,-1)+'ות'))
    if(['trades','jobs','school','oldjob','weddingstaff','medicalstaff','coffeepeople','engineering','tech','auto','stationstaff','doctor','film'].includes(topic.id)){
     for(const end of ['ית','ת','ה'])if(head.endsWith(end)&&head.length-end.length>=3)keys.add(normalize(head.slice(0,-end.length)+suffix))
    }

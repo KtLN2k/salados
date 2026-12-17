@@ -232,3 +232,17 @@ for(let d=1;d<=366;d++){
  assert(!deck[0].broad&&!deck.some(t=>t.lex||t.id==='aleph'))
 }
 console.log('Recognition:',same.length,'equivalence groups,',Object.values(invalid).flat().length,'exclusions, letter scopes, verified replay, tier bounds and daily continuity passed')
+
+// One idea, one key: singular and plural of a compound share a grade, so a
+// plural cannot jump bands or escape a duplicate. Distinct ideas stay apart.
+{
+ const {questionIndex:q,resolve:r}=open()
+ const same=(id,a,b)=>{const x=r(q.get(id),a,false),y=r(q.get(id),b,false);assert(x&&y,id+' '+a);assert.equal(x.key,y.key,a+' / '+b);assert.equal(x.i,y.i)}
+ const apart=(id,a,b)=>{const x=r(q.get(id),a,false),y=r(q.get(id),b,false);assert(x&&y,id+' '+a);assert.notEqual(x.key,y.key,a+' / '+b)}
+ same('sea','סרטן נזיר','סרטני נזיר');same('dive','משקפי שחייה','משקפת שחייה');same('bbq','פטריית פורטובלו','פטריות פורטובלו')
+ same('qdc38606cf2df','מתכת','מתכות');same('music','מצלת','מצלתיים');same('q-sea','כפכף','כפכפים');same('q-sea','סנפיר','סנפירים')
+ apart('trades','מהנדס חומרה','מהנדס חומרים');apart('trades','רופא שינה','רופא שיניים');apart('meals','פירה','פירות')
+ apart('keyboard','גרש','גרשיים');apart('s04bd5d5dd009','מגדל','מגדלים')
+ for(const t of q.values())if(t.approved)assert(t.rows.every(row=>row.length>=2),t.id)
+}
+console.log('Singular and plural compounds share one key, singular words reach listed plurals, distinct ideas and place names stay apart')
