@@ -4,6 +4,9 @@ import {runInNewContext} from 'node:vm'
 import {draftRace} from './race-editor.mjs'
 import rotation from '../tools/rotation.cjs'
 
+const game=readFileSync('web/game.js','utf8')
+const dictionary=game.split('actions.dictionary=')[1]
+assert(dictionary.includes('activeQuestions.filter')&&!dictionary.includes('בשאלות זמן'))
 const src=readFileSync('web/bank.js','utf8')
 const {activeQuestions:all,historyQuestions,index,normalize,resolve,choosePrompt,familyOf,evaluateAnswer}=runInNewContext(
  src+';({activeQuestions,historyQuestions,index:questionIndex,normalize,resolve,choosePrompt,familyOf,evaluateAnswer})')
