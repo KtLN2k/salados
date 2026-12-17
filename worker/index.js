@@ -163,6 +163,7 @@ async function rooms(req,db,kids=false,env={}){
   b.teams=false;b.unique=false;b.limit=10
  }
  const now=Date.now(),act=b.action
+ if(!kids&&['spark','sparkVote'].includes(act))return sparkRequest(db,b,await boardPlayer(b.token),now)
  if(!kids&&['pulse','board'].includes(act))return lobbyInfo(db,b,await boardPlayer(b.token),now)
  if(!kids&&['find','cancelSearch'].includes(act))return findDuel(db,b,now,await boardPlayer(b.profile))
  let style
