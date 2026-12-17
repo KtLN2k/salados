@@ -187,6 +187,25 @@ function correctionFor(t,s){
  }
  return candidate&&resolve(t,candidate.word,false)?.key===candidate.key?candidate:null
 }
+// A short answer can be a perfectly good concept in its own right.
+// Clarify only a specific, related expansion. Inflections are not corrections.
+function expandedMeaning(t,word,entry){
+ if(!entry||t.prefix||t.lex||t.type!=='R')return
+ const input=plain(word),terms=plain(entry.word).split(' ')
+ if(input.includes(' ')||input.length<3||terms.length<2)return
+ if(!terms.includes(input)&&!terms.includes(input.replace(/^ה/,'')))return
+ return entry.word
+}
+function relatedSuggestion(t,word,entry,guess){
+ if(!entry||entry.derived||!entry.word||normalize(entry.word)===normalize(word))return
+ const original=plain(word).split(' ')
+ if(guess?.key===entry.key||plain(entry.word).split(' ').some(k=>k.length>=3&&original.includes(k)))return entry.word
+}
+function clarificationFor(t,word,entry){
+ if(!entry)return
+ if(t.id==='s363add6b491c'&&/^(?:ב?ה?דלעת|pumpkin)$/.test(plain(word)))return 'כרכרת דלעת'
+ return expandedMeaning(t,word,entry)
+}
 function retryText(t,s,guess=correctionFor(t,s)){
  if(guess)return 'התכוונת ל״'+guess.word+'״? נסו שוב'
  if(t.id==='cooking'&&resolve(questionIndex.get('kitchenware'),s,false))return 'נסו לציין גם את סוג הכלי או המכשיר'

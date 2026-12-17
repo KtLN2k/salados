@@ -1,6 +1,6 @@
 // Lobby controls are mounted again after navigation and when sound is toggled.
 const lobbyNews=(()=>{
- const issue='2026-12-17-daily'
+ const issue='2026-12-17-answers'
  const mark=(kind,label,art)=>'<button class="news-icon '+kind+'" type="button" data-act="'+kind+'" title="'+label+'" aria-label="'+label+'" aria-haspopup="dialog"><svg viewBox="0 0 44 44" aria-hidden="true" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round">'+art+'</svg></button>'
  function controls(){
   const help=mark('rules','איך משחקים?','<circle cx="22" cy="23" r="16.8" fill="#141311"/><circle cx="20.5" cy="20.5" r="16.8" fill="#fffdf1"/><path d="M15 16c0-7 12-7 11.7-.6-.2 4.4-6.4 4.1-6.4 8.2" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="20.3" cy="29" r="2.3" stroke="none" fill="currentColor"/>')
@@ -68,6 +68,8 @@ const lobbyNews=(()=>{
    <div class="news-feature"><h3>הניצוץ היומי</h3><p>חידה אחת ביום וניסיון אחד לפתור אותה. אחרי שתענו תגלו כמה שחקנים חשבו בדיוק כמוכם.</p>
    <button type="button" data-act="spark" class="news-play">${load('spark-done','')===today()?'לתוצאות של היום':'לחידה של היום'}</button></div>
    <div class="reminder-slot"></div>
+   <div class="news-change"><h3>חציל או סלט חצילים?</h3><p>שתי התשובות מתאימות לחומוס וכל אחת נספרת בנפרד. גם רעיון חדש יכול להגיע עד ULTIMATE. אם יש הצעה לשנות את התשובה, הבחירה בידיכם.</p></div>
+   <div class="news-change"><h3>נקודה לכל מטר</h3><p>חזרנו לניקוד של 100 עד 600 נקודות ועוד בונוס של עד 50. השיאים, הדירוג והפריטים שפתחתם נשמרו.</p></div>
    <div class="news-change"><h3>גם תשובות מפתיעות מקבלות הזדמנות</h3><p>במרוץ נבדוק את המילה ששלחתם לפני שנציע תיקון. אם הבדיקה מתעכבת, בונוס המהירות עדיין נקבע לפי רגע השליחה.</p></div>
    <div class="news-change"><h3>יותר דרכים לענות</h3><p>הרחבנו את המילון בבאולינג, במסיבת יום ההולדת וביער האגדות. גם ״דלעת״ יכולה לקחת אתכם לצד השני של היער.</p></div>
   </section>`)

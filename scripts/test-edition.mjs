@@ -144,7 +144,7 @@ for(const [id,...invalid] of [
  ['qf15b93d248d1','אני קוראת ספר או ישנה','אני לא קוראת ספר'],
  ['globe','לונדון'],['marketfruit','סלט פירות עם ברגים']
 ])for(const word of invalid)assert.equal(score(id,word),null,id+' '+word)
-for(const [n,want] of [[0,'0'],[1,'100'],[100,'10K'],[254,'25.4K'],[650,'65K'],[9999,'999.9K'],[10000,'1M'],[10001,'1.0001M']])
+for(const [n,want] of [[0,'0'],[1,'1'],[100,'100'],[254,'254'],[650,'650'],[9999,'9999'],[10000,'10000'],[10001,'10001']])
  assert.equal(ctx.racePoints(n),'\u2066'+want+'\u2069')
 console.log('Editorial IDs',ids.size,'active',all.length,'tiers',tiers.join('/'),'direct forms',all.reduce((n,t)=>n+t.map.size,0))
 
@@ -161,4 +161,4 @@ for(let i=0;i<cards.length;i++){
 }
 ctx.drawBallCard(room)
 assert.equal(room.ballUsed,1)
-console.log('Full deck cycle, legacy history, local spellings and K/M boundaries passed')
+console.log('Full deck cycle, legacy history, local spellings and original points passed')

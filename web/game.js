@@ -77,7 +77,7 @@ function modal(title,content){
 actions.updates=()=>lobbyNews.open()
 actions.spark=()=>dailySpark.open()
 actions.intro=()=>{play([285,395,550],.09,'clicks');launchSalados()}
-actions.rules=()=>modal('איך משחקים?','<div class="rules"><p><b>ראש בראש אונליין.</b> המשחק מחפש יריב אמיתי. הכינוי שבחרתם יופיע מול היריב ובטבלה הציבורית. משחקים שבע שאלות, גם אם שניכם כתבתם את אותה התשובה. אחרי חמש שניות על המסלול עוברים אוטומטית לשאלה הבאה, גם בחדר עם חברים.</p><p><b>'+ROUND_SECONDS+' שניות לכל שאלה במרוץ.</b> התשובה המתאימה הראשונה ננעלת מיד. אם המילה לא מתאימה, אפשר לנסות שוב כל עוד נשאר זמן. אם מופיעה הצעת תיקון, לחיצה עליה שולחת את התשובה. השעון ממשיך לרוץ.</p><p><b>שימו לב ליעד.</b> חפשו תשובה נדירה, עתיקה או מודרנית. בסיבוב ״עתיק ונדיר״ הדרגה משלבת נדירות ותקופה. ככל שהתשובה עתיקה יותר, מקבלים גם בונוס ותק.</p><p><b>כל דרגה שווה עוד 10,000 נקודות.</b> מתחילים ב־10K ומגיעים עד 60K, ועוד עד 5,000 נקודות על מהירות. ב״עתיק ונדיר״ מקבלים עד 2,500 על מהירות ועד 2,500 על ותק. כל 100 נקודות מקדמות אתכם מטר אחד. K מסמן אלף ו־M מסמן מיליון. המרחק מצטבר משאלה לשאלה. על המסלול רצים איתכם עד שני יריבים קרובים. הדירוג כולל את כל המשתתפים. לחצו על שם בטבלה כדי לבדוק את התוצאה שלו. האפקטים מסמנים את הדרגה בלבד.</p><p><b>הניצוץ היומי.</b> לחצו על הנורה בלובי כדי לנסות את החידה של היום. יש ניסיון אחד, ובסוף מגלים כמה ענו כמוכם. בסימן הקריאה אפשר להפעיל תזכורת יומית.</p><p><b>טבלת המובילים.</b> נספרים רק משחקי ראש בראש שהסתיימו מול יריב אקראי. השיא היומי והסכום היומי מתאפסים בחצות בישראל. שיא כל הזמנים הוא התוצאה הטובה ביותר במשחק אחד. משחקים חוזרים הם ידידותיים.</p><p><b>עם חברים</b> עד 20 משתתפים במרוץ, עד 10 בקבוצות ובכדור אחרון. כל אחד משחק מהמכשיר שלו. המארח שולח קוד או קישור. הדרגות בחדרים מתעדכנות לפי שכיחות של תשובות נכונות במשחקים קודמים. במצב כפילויות, כל מי ששלח את אותה תשובה מקבל אפס בסיבוב הזה. הניקוד המצטבר קובע מי מנצח.</p><p><b>כדור אחרון.</b> בחדר עם חברים הכדור עובר פעם אחת לכל שחקן בסדר אקראי. רק מי שקיבל את הכדור בוחר תשובה. טעות או סוף הזמן מובילים להדחה. בכל סבב יורדת שנייה, מ־10 עד 5. מי שנשאר אחרון מנצח.</p><p><b>ניסיון אישי.</b> בסיום משחק מקבלים 10 נקודות ניסיון לכל דרגה של תשובה שזכתה בניקוד. בכל 500 עולים רמה. הרמה נשמרת במכשיר ואינה משנה את הניקוד.</p></div><div class="levels">'+tape+'</div>'+btn('הבנתי','close','check')+'<br>'+btn('חיפוש במאגר התשובות','dictionary','','link'))
+actions.rules=()=>modal('איך משחקים?','<div class="rules"><p><b>ראש בראש אונליין.</b> המשחק מחפש יריב אמיתי. הכינוי שבחרתם יופיע מול היריב ובטבלה הציבורית. משחקים שבע שאלות, גם אם שניכם כתבתם את אותה התשובה. אחרי חמש שניות על המסלול עוברים אוטומטית לשאלה הבאה, גם בחדר עם חברים.</p><p><b>'+ROUND_SECONDS+' שניות לכל שאלה במרוץ.</b> התשובה המתאימה הראשונה ננעלת מיד. אם המילה לא מתאימה, אפשר לנסות שוב כל עוד נשאר זמן. כשמופיעה הצעה, רק אישור שלכם ישלח את הנוסח המוצע. אפשר גם להשאיר תשובה תקפה או לערוך אותה. השעון ממשיך לרוץ.</p><p><b>שימו לב ליעד.</b> חפשו תשובה נדירה, עתיקה או מודרנית. בסיבוב ״עתיק ונדיר״ הדרגה משלבת נדירות ותקופה. ככל שהתשובה עתיקה יותר, מקבלים גם בונוס ותק.</p><p><b>כל דרגה שווה עוד 100 נקודות.</b> מקבלים 100 נקודות על COMMON ועד 600 על ULTIMATE, ועוד עד 50 נקודות על מהירות. ב״עתיק ונדיר״ מקבלים עד 25 על מהירות ועד 25 על ותק. כל נקודה מקדמת אתכם מטר אחד. המרחק מצטבר משאלה לשאלה. על המסלול רצים איתכם עד שני יריבים קרובים. הדירוג כולל את כל המשתתפים. לחצו על שם בטבלה כדי לבדוק את התוצאה שלו. האפקטים מסמנים את הדרגה בלבד.</p><p><b>הניצוץ היומי.</b> לחצו על הנורה בלובי כדי לנסות את החידה של היום. יש ניסיון אחד, ובסוף מגלים כמה ענו כמוכם. בסימן הקריאה אפשר להפעיל תזכורת יומית.</p><p><b>טבלת המובילים.</b> נספרים רק משחקי ראש בראש שהסתיימו מול יריב אקראי. השיא היומי והסכום היומי מתאפסים בחצות בישראל. שיא כל הזמנים הוא התוצאה הטובה ביותר במשחק אחד. משחקים חוזרים הם ידידותיים.</p><p><b>עם חברים</b> עד 20 משתתפים במרוץ, עד 10 בקבוצות ובכדור אחרון. כל אחד משחק מהמכשיר שלו. המארח שולח קוד או קישור. הדרגות בחדרים מתעדכנות לפי שכיחות של תשובות נכונות במשחקים קודמים. במצב כפילויות, כל מי ששלח את אותה תשובה מקבל אפס בסיבוב הזה. הניקוד המצטבר קובע מי מנצח.</p><p><b>כדור אחרון.</b> בחדר עם חברים הכדור עובר פעם אחת לכל שחקן בסדר אקראי. רק מי שקיבל את הכדור בוחר תשובה. טעות או סוף הזמן מובילים להדחה. בכל סבב יורדת שנייה, מ־10 עד 5. מי שנשאר אחרון מנצח.</p><p><b>ניסיון אישי.</b> בסיום משחק מקבלים 10 נקודות ניסיון לכל דרגה של תשובה שזכתה בניקוד. בכל 500 עולים רמה. הרמה נשמרת במכשיר ואינה משנה את הניקוד.</p></div><div class="levels">'+tape+'</div>'+btn('הבנתי','close','check')+'<br>'+btn('חיפוש במאגר התשובות','dictionary','','link'))
 actions.sound=()=>{
  adjustSound('muted',!soundPrefs.muted)
  const focused=document.activeElement?.matches('.sound')
@@ -171,20 +171,31 @@ function tryAgain(message,guess=null){
  status.className='status retry'
  if(guess){
   const original=field.value,round=clock
-  status.innerHTML=(game.judge?'<span>'+esc(message)+'</span>':'')+'<button class="send-fix" type="button">'+icon('check')+'שליחת ״'+esc(guess.word)+'״</button>'
-  const offer=status.querySelector('button')
-  offer.onpointerdown=e=>e.preventDefault()
-  offer.onclick=()=>{
-   if(round!==clock||clock.locked||clock.composing||!field.isConnected||field.value!==original||performance.now()>=clock.end)return
-   field.value=guess.word
-   submit()
+  status.className='status clarify'
+  status.innerHTML='<span>האם התכוונת ל״<bdi>'+esc(guess.word)+'</bdi>״?</span><div class="answer-choice"><button class="send-fix" type="button">כן, לשלוח</button><button class="decline-fix" type="button">'+(guess.keep?'לא, לשלוח כמו שכתבתי':'לא, לערוך')+'</button></div>'
+  const yes=status.querySelector('.send-fix'),no=status.querySelector('.decline-fix')
+  let used=false
+  const current=()=>!used&&round===clock&&!clock.locked&&!clock.composing&&field.isConnected&&field.value===original&&performance.now()<clock.end
+  function choose(change){
+   if(!current())return
+   used=true
+   if(!change&&!guess.keep){
+    field.oninput();field.focus({preventScroll:true});field.select()
+    return
+   }
+   field.oninput=null
+   if(change)field.value=guess.word
+   submit(true)
   }
+  yes.onpointerdown=no.onpointerdown=e=>e.preventDefault()
+  yes.onclick=()=>choose(true)
+  no.onclick=()=>choose(false)
  }
  field.focus({preventScroll:true});field.select()
  field.oninput=()=>{status.textContent='התשובה הנכונה הראשונה ננעלת';status.className='status';field.oninput=null}
- play([200,135])
+ if(!guess)play([200,135])
 }
-function submit(){
+function submit(confirmed=false){
  if(!clock||clock.pause||clock.locked||clock.composing)return
  const t=Math.max(0,clock.end-performance.now())
  if(!t)return finish()
@@ -192,6 +203,8 @@ function submit(){
  if(!word)return
  // A near match may be a different, valid word. Check it before offering a correction.
  const match=resolve(game.topic,word,false)
+ const expansion=!confirmed&&clarificationFor(game.topic,word,match)
+ if(expansion)return tryAgain('',{word:expansion,keep:true})
  if(!match){
   if(!game.judge){
    const guess=correctionFor(game.topic,word)
@@ -226,7 +239,7 @@ function tierReason(topic,a){
  if(topic.mode==='history')return 'הדרגה משלבת נדירות ותקופה. בונוס הוותק מחושב בנפרד.'
  if(topic.type==='T')return topic.mode==='old'?'ככל שהתשובה עתיקה יותר הדרגה עולה':'ככל שהתשובה חדשה יותר הדרגה עולה'
  if(a.shift)return a.shift>0?'התשובה עלתה דרגה כי הופיעה לעיתים רחוקות במשחקים קודמים':'התשובה ירדה דרגה כי הופיעה הרבה במשחקים קודמים'
- if(a.judged)return 'התשובה אושרה בבדיקה נוספת. הדרגה נקבעת לפי הרעיון בשאלה הזאת'
+ if(a.judged)return 'התשובה נבדקה לפי משמעותה. הדרגה משקפת כמה סביר ששחקנים יחשבו עליה בשאלה הזאת'
  if(a.derived)return 'הצירוף נבדק לפי המרכיבים המוכרים שלו'
  return ['אחת התשובות הצפויות ביותר','תשובה מוכרת','תשובה פחות שגרתית','תשובה מפתיעה','בחירה נדירה מאוד','אחת התשובות הנדירות ביותר'][a.rank]+' לשאלה הזאת'
 }

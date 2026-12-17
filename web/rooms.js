@@ -347,7 +347,9 @@ async function transmitPick(session){
  if(reply?.note&&session===net&&session.pick===pick&&$('#entry')&&!mySeat(session.state).done){
   session.pick=null
   const field=$('#entry'),changed=field.value.trim()!==pick.word
-  tryAgain(reply.note,!changed&&pick.checking&&correctionFor(game.topic,pick.word))
+  const suggested=reply.suggestion&&resolve(game.topic,reply.suggestion,false)
+  const choice=!changed&&pick.checking&&(suggested||correctionFor(game.topic,pick.word))
+  tryAgain(reply.note,choice)
   if(changed)field.setSelectionRange?.(field.value.length,field.value.length)
   return
  }

@@ -27,11 +27,12 @@ async function calibrate(db,topic){
   const delta=rate>=.12&&e.i>0?-1:total>=300&&uses>=2&&rate<=.006&&e.i<5?1:0
   if(delta){adjust[e.key]=delta;remaining[e.i]--}
  }
- // Inferred combinations also contribute counts, but have no static row.
- // Common ones can lose one tier. Never promote an unlisted combination or
- // treat a stored key as proof of validity. resolve() still checks every part.
+ // A judged concept can move in either direction on the same evidence.
+ // Arbitrary combinations can only lose a tier. Counts never establish fit.
  for(const [key,uses] of counts){
-  if(!key.startsWith('@')&&uses/total>=.12&&!topic.map.has(key))adjust[key]=-1
+  if(key.startsWith('@')||topic.map.has(key))continue
+  if(uses/total>=.12)adjust[key]=-1
+  else if(/^ai-[a-f0-9]{64}$/.test(key)&&total>=300&&uses>=2&&uses/total<=.006)adjust[key]=1
  }
  return Object.keys(adjust).length?adjust:undefined
 }
