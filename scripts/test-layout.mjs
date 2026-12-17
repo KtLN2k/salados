@@ -30,6 +30,12 @@ play.submit();play.submit()
 assert.deepEqual(sent,['אננס','תפוח ורד טרי'])
 assert.equal(entry.disabled,false)
 
+assert(!game.includes('OpenAI'))
+play.start(true);offer=null;entry.value='tbbx'
+play.submit();play.submit()
+assert.equal(sent.at(-1),'tbbx')
+assert.equal(offer,null,'give the actual input a chance before suggesting another answer')
+
 const events={},actions={},list={dataset:{}},position={},rows=Array.from({length:20},(_,i)=>({
  place:i===1?1:i+1,nickname:i?'שם '+i:'<test>',score:2000-(i===1?0:i)*10,fruit:i%8,look:i*10
 }))

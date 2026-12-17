@@ -28,8 +28,8 @@ for(const file of readdirSync('web')){
 }
 mkdirSync('dist/server',{recursive:true})
 // Existing Workers Builds deployments do not run D1 migrations automatically.
-// Use only this idempotent, additive migration, once per DB binding on a miss.
-const judgeDDL=read('drizzle/0005_judge.sql','utf8').split('--> statement-breakpoint').map(s=>s.trim())
+// Apply the idempotent, additive migrations once per DB binding on a miss.
+const judgeDDL=['0005_judge','0007_judge_terms'].flatMap(name=>read('drizzle/'+name+'.sql','utf8').split('--> statement-breakpoint').map(s=>s.trim()))
 const sparkDDL=read('drizzle/0006_spark.sql','utf8').split('--> statement-breakpoint').map(s=>s.trim())
 const source='const sparkDDL='+JSON.stringify(sparkDDL)+';\nconst judgeDDL='+JSON.stringify(judgeDDL)+';\n'+['web/bank.js','web/players.js','web/ziko-data.js','web/ziko-engine.js','worker/learning.js','worker/judge.js','tools/ball.js','worker/ball.js','worker/board.js','tools/spark.js','worker/spark.js','worker/duel.js','worker/index.js'].map(f=>f==='tools/ball.js'?'const ballCards='+JSON.stringify(cards):read(f,'utf8')).join('\n;\n')
 write('dist/server/index.js','const files='+JSON.stringify(assets)+';\n'+source)

@@ -136,7 +136,7 @@ function questionLane(){
 }
 function begin(){
  const {topic,who,players,i,durationMs}=game
- show('<div class="meta"><button class="compact-exit" aria-label="יציאה" data-act="exit">'+icon('x')+'</button><b class="identity">'+actor(game.fruits[who],'idle','badge',game.skins[who],game.looks?.[who])+(game.teams?teamMark(game.teams[who]):'')+players[who]+'</b><span class="question-count" dir="ltr">'+(i+1)+' / '+game.limitLabel+'</span><div class="timer" dir="ltr"><span id="sec">'+(durationMs/1000).toFixed(1)+'</span>s</div></div><div class="line"><div></div></div>'+questionLane()+tag(modeName[topic.mode])+'<h1>'+esc(topic.main||topic.prompt)+(topic.rule?'<small class="prompt-note">('+esc(topic.rule)+')</small>':'')+'</h1><form autocomplete="off"><input id="entry" lang="he" autocomplete="off" autocorrect="off" inputmode="text" enterkeyhint="send" autocapitalize="off" aria-label="התשובה שלך" placeholder="מקלידים תשובה..." maxlength="50" spellcheck="false"><button aria-label="שליחה">'+icon('check')+'</button></form><div class="status" role="status" id="status">'+(game.judge?'תשובה לא מוכרת עשויה להיבדק ב־OpenAI. בלי פרטים אישיים':'התשובה הנכונה הראשונה ננעלת')+'</div>','#fffdf1')
+ show('<div class="meta"><button class="compact-exit" aria-label="יציאה" data-act="exit">'+icon('x')+'</button><b class="identity">'+actor(game.fruits[who],'idle','badge',game.skins[who],game.looks?.[who])+(game.teams?teamMark(game.teams[who]):'')+players[who]+'</b><span class="question-count" dir="ltr">'+(i+1)+' / '+game.limitLabel+'</span><div class="timer" dir="ltr"><span id="sec">'+(durationMs/1000).toFixed(1)+'</span>s</div></div><div class="line"><div></div></div>'+questionLane()+tag(modeName[topic.mode])+'<h1>'+esc(topic.main||topic.prompt)+(topic.rule?'<small class="prompt-note">('+esc(topic.rule)+')</small>':'')+'</h1><form autocomplete="off"><input id="entry" lang="he" autocomplete="off" autocorrect="off" inputmode="text" enterkeyhint="send" autocapitalize="off" aria-label="התשובה שלך" placeholder="מקלידים תשובה..." maxlength="50" spellcheck="false"><button aria-label="שליחה">'+icon('check')+'</button></form><div class="status" role="status" id="status">התשובה הנכונה הראשונה ננעלת</div>','#fffdf1')
  $('form').addEventListener('submit',e=>{e.preventDefault();submit()})
  $('#entry').addEventListener('compositionstart',()=>{if(clock)clock.composing=true})
  $('#entry').addEventListener('compositionend',()=>{if(clock)clock.composing=false})
@@ -162,7 +162,7 @@ function tryAgain(message,guess=null){
  status.className='status retry'
  if(guess){
   const original=field.value,round=clock
-  status.innerHTML='<button class="send-fix" type="button">'+icon('check')+'שליחת ״'+esc(guess.word)+'״</button>'
+  status.innerHTML=(game.judge?'<span>'+esc(message)+'</span>':'')+'<button class="send-fix" type="button">'+icon('check')+'שליחת ״'+esc(guess.word)+'״</button>'
   const offer=status.querySelector('button')
   offer.onpointerdown=e=>e.preventDefault()
   offer.onclick=()=>{
@@ -181,11 +181,14 @@ function submit(){
  if(!t)return finish()
  const field=$('#entry'),word=field.value.trim()
  if(!word)return
- // Keep explicit spelling corrections local. Unknown phrases may need the server.
+ // A near match may be a different, valid word. Check it before offering a correction.
  const match=resolve(game.topic,word,false)
  if(!match){
-  const guess=correctionFor(game.topic,word)
-  if(guess||!game.judge)return tryAgain(retryText(game.topic,word,guess),guess)
+  if(!game.judge){
+   const guess=correctionFor(game.topic,word)
+   return tryAgain(retryText(game.topic,word,guess),guess)
+  }
+  field.oninput=null
   clock.locked=true
   $('form button').disabled=true
   return onlineAnswer(word,true)
@@ -209,6 +212,7 @@ function race(){
  showClimb(net.state)
 }
 function tierReason(topic,a){
+ if(a?.checkFailed)return esc(a.word)
  if(!a?.score)return a?.cancelled?.length?'תשובה זהה הופיעה פעמיים בחדר עם פסילת כפילויות':'הזמן נגמר לפני שננעלה תשובה'
  if(topic.mode==='history')return 'הדרגה משלבת נדירות ותקופה. בונוס הוותק מחושב בנפרד.'
  if(topic.type==='T')return topic.mode==='old'?'ככל שהתשובה עתיקה יותר הדרגה עולה':'ככל שהתשובה חדשה יותר הדרגה עולה'
