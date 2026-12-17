@@ -215,7 +215,7 @@ async function rooms(req,db,kids=false,env={}){
    return reply(snapshot(r,{id:-1,answers:[]},row.rev,Date.now()))
   }
   if(b.token===r.displayKey)return problem('קישור לצפייה בלבד',403)
-  let me=r.players.find(x=>x.token===b.token),dirty=false,note
+  let me=r.players.find(x=>x.token===b.token),dirty=false,note,suggestion
   if(r.duel&&(!me||!['sync','answer','leave',...replayActions].includes(act)))return problem('הדו־קרב שמור לשני המשתתפים',403)
   if(!me&&act==='join'){
    maintain(r,now)
@@ -308,10 +308,12 @@ async function rooms(req,db,kids=false,env={}){
        r.judged[digest]=verdict=same||verdict
       }
      }
+     suggestion=verdict?.suggestion
      answer=judgeAward(t,b.word,verdict,left,duration)
      if(answer)answer.judged=true
      if(!answer){
-      if(job?.verdict.offline)note=retryText(t,b.word)
+      if(suggestion)note='האם התכוונת ל״'+suggestion+'״?'
+      else if(job?.verdict.offline)note=retryText(t,b.word)
       else if(job?.verdict.limited)note='המכסה היומית נגמרה. נסו מילה מהמילון'
       else if(!verdict)note='הבדיקה לא הושלמה. אפשר לנסות שוב'
       else note='התשובה לא התקבלה. נסו רעיון אחר'
@@ -320,8 +322,11 @@ async function rooms(req,db,kids=false,env={}){
     }
     // Only a matching answer takes the seat out of play. The revision guards concurrent submissions.
     if(answer){
-     const {key,word,score,rank,speed,ageBonus}=answer
-     me.answers=[{key,word,score,rank,speed,ageBonus,judged:!!answer.judged,derived:!!answer.derived,shift:t.adjust?.[key]||0}]
+     // Scoring, duplicates and learning share a concept. The label belongs
+     // to the player, including after a confirmed clarification.
+     const {key,score,rank,speed,ageBonus}=answer
+     const word=b.word.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/gu,'').trim().replace(/\s+/gu,' ')
+     me.answers=[{key,word,score,rank,speed,ageBonus,judged:!!answer.judged,derived:!!answer.derived,shift:t.type==='R'?rank-answer.i:0}]
      me.done=true
      settle(r,now)
     }else{
@@ -370,6 +375,7 @@ async function rooms(req,db,kids=false,env={}){
   }
   if(act==='leave')return reply({left:true})
   const view=snapshot(r,me,rev,Date.now(),note)
+  if(suggestion&&act==='answer'&&view.phase==='play')view.suggestion=suggestion
   if(view.phase==='play'&&view.q&&!r.ball&&!r.kids&&
      judgeTopic({...questionIndex.get(view.q.id),mode:view.q.mode})){
    // Learned terms remain usable when the provider is disabled.

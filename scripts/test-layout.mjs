@@ -5,10 +5,10 @@ import {runInNewContext} from 'node:vm'
 const src=file=>readFileSync('web/'+file+'.js','utf8')
 const game=src('game'),form=game.slice(game.indexOf('function tryAgain('),game.indexOf("document.addEventListener('click'"))
 const sent=[],entry={isConnected:true,focus(){},blur(){},select(){}},button={}
-let now=0,offer
-const fields={'#entry':entry,'#status':{querySelector(){return offer={}}},'form button':button}
+let now=0,offer,decline
+const fields={'#entry':entry,'#status':{querySelector(k){return k==='.decline-fix'?(decline={}):(offer={})}},'form button':button}
 const play=runInNewContext(src('bank')+';let clock;const game={fruits:[0],who:0,topic:questionIndex.get("marketfruit")};'+form+
- ';({start(judge=false){game.judge=judge;clock={end:25000}},submit})',{
+ ';({start(judge=false,id="marketfruit"){game.topic=questionIndex.get(id);game.judge=judge;clock={end:25000}},submit})',{
  $:key=>fields[key],esc:String,actor:()=>'',icon:()=>'',play(){},performance:{now:()=>now},onlineAnswer:word=>sent.push(word)
 })
 function tryFix(){
@@ -36,6 +36,28 @@ play.submit();play.submit()
 assert.equal(sent.at(-1),'tbbx')
 assert.equal(offer,null,'give the actual input a chance before suggesting another answer')
 
+const beforeChoices=sent.length
+const pumpkin=()=>{
+ play.start(true,'s363add6b491c');entry.value='דלעת';entry.disabled=false;button.disabled=false
+ play.submit()
+ assert.match(fields['#status'].innerHTML,/האם התכוונת.*כרכרת דלעת/)
+ assert.equal(entry.value,'דלעת')
+}
+pumpkin();assert.equal(sent.length,beforeChoices)
+offer.onclick();decline.onclick()
+assert.equal(sent.at(-1),'כרכרת דלעת')
+pumpkin();decline.onclick();offer.onclick()
+assert.equal(sent.at(-1),'דלעת')
+pumpkin();entry.value='סוס';offer.onclick();decline.onclick()
+assert.equal(sent.length,beforeChoices+2)
+tryFix();decline.onclick();offer.onclick()
+assert.equal(sent.length,beforeChoices+2)
+for(const word of ['חציל','סלט חצילים']){
+ play.start(true,'hummus');entry.value=word;play.submit()
+ assert.equal(sent.at(-1),word)
+}
+console.log('Explicit yes/no, valid shorthand, refusal, editing and unaltered dishes passed')
+
 const events={},actions={},list={dataset:{}},position={},rows=Array.from({length:20},(_,i)=>({
  place:i===1?1:i+1,nickname:i?'שם '+i:'<test>',score:2000-(i===1?0:i)*10,fruit:i%8,look:i*10
 }))
@@ -60,7 +82,7 @@ assert.equal(list.innerHTML.match(/<li /g).length,20)
 assert.equal(list.innerHTML.match(/data-place="1"/g).length,2)
 assert(!list.innerHTML.includes('<test>'))
 hall.updatePersonal({mine:{place:28,score:720}})
-assert.match(position.textContent,/28.*72K/)
+assert.match(position.textContent,/28.*720/)
 actions.leaveBoard()
 assert.equal(back,1)
 assert.equal(page,'hall')

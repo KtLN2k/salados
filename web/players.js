@@ -66,10 +66,7 @@ function allowedLook(fruit,look,points){
  return {fruit:parts[0],look:packLook(parts)}
 }
 
-// Server totals are persisted in metres. One metre earns 100 points even for
-// records set before the new scoreboard. K/M use exact units so no false ties.
+// One stored metre is one point, including historical scores and unlocks.
 function racePoints(metres){
- const n=Math.round(metres)*100
- const text=n>=1000000?n/1000000+'M':n>=1000?n/1000+'K':String(n)
- return '\u2066'+text+'\u2069'
+ return '\u2066'+String(Math.round(metres))+'\u2069'
 }

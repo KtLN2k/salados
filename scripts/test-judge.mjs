@@ -22,7 +22,11 @@ globalThis.fetch=async(url,opts)=>{
   assert.equal(url,'https://api.openai.com/v1/responses')
   assert.equal(opts.headers.Authorization,'Bearer unit-test-only')
   const p=JSON.parse(opts.body),input=JSON.parse(p.input)
-  assert.deepEqual(Object.keys(input),['question','rule','examples','answer'])
+  assert.deepEqual(Object.keys(input).filter(k=>k!=='familiarElsewhere'),['question','rule','examples','answer'])
+  assert.deepEqual(Object.keys(input.examples),['1','2','3','4','5','6'])
+  assert(Object.values(input.examples).every(row=>row.length>0))
+  assert.deepEqual(p.text.format.schema.properties.tier.enum,[1,2,3,4,5,6])
+  assert(Buffer.byteLength(p.input)<=1800)
   assert(p.text.format.strict&&p.store===false&&p.text.format.schema.required.includes('learn'))
   for(const v of [...token,'שחקן סודי','unit-test-only'])assert(!opts.body.includes(v))
   return await respond(input)
@@ -133,7 +137,7 @@ assert((await send(s,0,'answer',rejected)).note)
 const before=calls
 assert((await send(s,1,'answer',rejected)).note)
 assert.equal(calls,before)
-respond=()=>mock('new','כובע שמש',6)
+respond=()=>mock('new','כובע שמש',7)
 assert((await send(s,0,'answer','כובע שמש')).note)
 respond=()=>Response.json({status:'incomplete'})
 assert((await send(s,0,'answer','חגורת מותניים')).note)
@@ -298,3 +302,81 @@ assert.equal(lastMiss.players[0].result.word,'התשובה לא התקבלה')
 assert.equal(lastMiss.players[1].result.word,'נגמר הזמן')
 assert(!JSON.stringify(terms()).includes('מיץ של חציל'))
 console.log('In-place upgrade, offline reuse, composed concepts and deadline feedback passed')
+
+// The player owns the display text. Only the resolved concept owns counts.
+const flight='s7d1fe61f8070',forest='s363add6b491c'
+for(const [id,original,second,tiers] of [
+ ['hummus','חצילים','סלט חצילים',[1,3]],
+ ['qf22bdbc1ee95','חציל','סלט חצילים',[2,3]],
+ [flight,'פספורט','קרנט אטא',[0,5]],
+ [forest,'דלעת','כרכרת דלעת',[1,1]]
+]){
+ const state=await setup(offline,id),beforeCalls=calls
+ const a=await send(state,0,'answer',original,offline)
+ assert(a.mine.length&&!JSON.stringify(a).includes(original))
+ const result=await send(state,1,'answer',second,offline)
+ const both=result.players.map(p=>p.result)
+ assert.deepEqual(both.map(a=>a.word),[original,second])
+ assert.deepEqual(both.map(a=>a.rank),tiers)
+ assert.notEqual(both[0].key,both[1].key)
+ for(const {key} of both)assert(db.prepare('SELECT uses FROM question_counts WHERE topic=? AND answer_key=?').bind(id,key).first().uses>=1)
+ assert.equal(calls,beforeCalls)
+}
+s=await setup(offline,'hummus')
+await send(s,0,'answer','חציל',offline)
+const sameFood=await send(s,1,'answer','חצילים',offline)
+assert(sameFood.players.every(p=>p.result.score===0))
+assert.deepEqual(sameFood.players.map(p=>p.result.cancelled[0]),['חציל','חצילים'])
+assert.equal(questionIndex.get(flight).entries.length,49)
+assert.equal(resolve(questionIndex.get(flight),'דרכון',false).i,0)
+assert.equal(resolve(questionIndex.get(flight),'ויזת מעבר',false).i,4)
+assert.equal(resolve(questionIndex.get('q5918b8319e7f'),'סלט חצילים',false).i,0)
+
+// New, confidently recognized concepts from the provider can earn the top two bands.
+const high=[]
+for(const [term,tier] of [['נרתיק למצפן ימי',5],['כיסוי למצנח רחיפה',6]]){
+ const stage=await setup()
+ respond=()=>mock('new',term,tier)
+ const input=term+'!'
+ await send(stage,0,'answer',input)
+ const result=await send(stage,1,'answer','ארנק'),a=result.players[0].result
+ assert.equal(a.word,input);assert.equal(a.rank,tier-1);assert.equal(a.score,tier*100+50)
+ assert.equal(terms().find(t=>t.term===term).tier,tier-1)
+ const savedCalls=calls,next=await setup(offline)
+ await send(next,0,'answer',term,offline)
+ assert.equal((await send(next,1,'answer','תיק',offline)).players[0].result.rank,tier-1)
+ assert.equal(calls,savedCalls)
+ high.push(a)
+}
+s=await setup()
+respond=()=>mock('suggest','קלמר',1,false,false)
+const priorTerms=terms().length
+const maybe=await send(s,0,'answer','קלמרר')
+assert.equal(maybe.suggestion,'קלמר')
+assert(!maybe.mine.length)
+assert.equal(terms().length,priorTerms)
+assert(!(await send(s,1,'sync')).suggestion)
+clock+=4500
+await send(s,0,'answer','קלמר')
+const confirmed=await send(s,1,'answer','ארנק')
+assert.equal(confirmed.players[0].result.word,'קלמר')
+assert(confirmed.players[0].result.speed<50)
+s=await setup()
+respond=()=>mock('suggest','קלמר',1,false,false)
+assert(!(await send(s,0,'answer','טרקטור סגול')).suggestion)
+assert.equal(terms().length,priorTerms)
+const counts=(topic,key,n)=>db.prepare('INSERT OR REPLACE INTO question_counts(topic,answer_key,uses) VALUES(?,?,?)').bind(topic,key,n).run()
+counts('hummus','@total',200);counts('hummus',resolve(questionIndex.get('hummus'),'חציל',false).key,50)
+let observed
+s=await setup()
+respond=data=>{observed=data;return mock('reject','',1,false,false)}
+assert((await send(s,0,'answer','חציל')).note)
+assert.equal(observed.familiarElsewhere,'frequent in another question')
+assert(!JSON.stringify(observed).includes('hummus'))
+const {calibrate}=runInNewContext(readFileSync('worker/learning.js','utf8')+';({calibrate})')
+counts(zipper,'@total',480);counts(zipper,'@rounds',52)
+counts(zipper,high[0].key,2);counts(zipper,high[1].key,112)
+const adjusted=await calibrate(db,questionIndex.get(zipper))
+assert.equal(adjusted[high[0].key],1)
+assert.equal(adjusted[high[1].key],-1)
+console.log('Contextual rarity: both top bands, real frequency adjustments, anonymous prior, approval, food, travel and original wording passed')

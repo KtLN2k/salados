@@ -373,3 +373,13 @@ body:has(#standings) main{align-items:flex-start;padding-top:clamp(14px,3svh,36p
 .send-fix:active{transform:translate(2px,2px)}
 .lookup .send-fix{margin-block:8px}
 .playing:is([data-room="tiny"],.split) .send-fix{min-height:34px;padding:2px 7px}
+.playing .status.clarify{display:flex;flex-wrap:wrap;gap:6px 12px;height:auto;overflow:visible;font-weight:790;line-height:1.2;color:var(--ink)}
+.status.clarify>span{overflow-wrap:anywhere;text-align:center}
+.answer-choice{display:flex;gap:7px;justify-content:center;align-items:stretch;max-width:100%}
+.playing .answer-choice button{min-height:42px;margin:0;padding:6px 11px;border:2px solid;box-shadow:2px 2px;font-weight:850;font-size:1rem;line-height:1.15}
+.decline-fix{background:var(--paper)}
+.playing .answer-choice button:active{transform:translate(1px,1px);box-shadow:1px 1px}
+@media(max-width:380px),(max-height:450px){
+ .playing .answer-choice button{font-size:.91rem;padding:4px 7px;min-height:36px}
+ .playing .status.clarify{gap:5px 9px;margin-top:5px}
+}
