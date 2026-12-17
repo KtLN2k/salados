@@ -62,6 +62,7 @@ starters.cafeTable=/^(?:המלצר |המלצרית )?(?:מביא|מביאה|מג
 starters.storePhone=/^(?:אני )?(?:מוחק|מוחקת|מחקתי|למחוק|מוחקים|מסיר|מסירה|מסירים) (?:את |לי )?/
 starters.meals=/^(?:אני )?(?:אוכל|אוכלת|אכלתי|הכנתי|בישלתי|מנה של|צלחת של) /
 function formsFor(s,topic){
+ const grammar=topic.sourceMain||topic.main
  const p=plain(s),variants=new Set([p])
  // Strip an action only in questions about putting in a specific topping.
  if(topic.mix||topic.family==='fillings'){
@@ -70,19 +71,19 @@ function formsFor(s,topic){
  if(starters[topic.id])variants.add(p.replace(starters[topic.id],''))
  // A short sentence must still describe one complete answer to the prompt.
  // Neither dropping arbitrary first words nor matching just a substring is safe.
- if(!topic.prefix&&topic.type==='R'&&topic.main){
-  if(/^(?:מה |משהו ש)(?:רואים|יש |מוצאים|אפשר (?:למצוא|לראות)|נמצא|שומעים)/.test(topic.main))
+ if(!topic.prefix&&topic.type==='R'&&grammar){
+  if(/^(?:מה |משהו ש)(?:רואים|יש |מוצאים|אפשר (?:למצוא|לראות)|נמצא|שומעים)/.test(grammar))
    variants.add(p.replace(/^(?:(?:אני|אנחנו) )?(?:יש|מצאתי|מצאו|ראיתי|רואה|ראינו|רואים|אפשר למצוא|אפשר לראות|שמעתי|שומעים|שומע|שומעת) (?:שם |פה )?(?:את )?/,''))
-  if(/(?:אורזים|מכניסים|מביאים|שמים|לוקחים|מניחים|קונים|מוסיפים|להביא|לקחת)/.test(topic.main))
+  if(/(?:אורזים|מכניסים|מביאים|שמים|לוקחים|מניחים|קונים|מוסיפים|להביא|לקחת)/.test(grammar))
    variants.add(p.replace(/^(?:(?:אני|אנחנו|אפשר|כדאי|צריך) )?(?:לוקחים|לוקחת|לוקח|לקחתי|לקחת|אקח|מביאים|מביא|מביאה|הבאתי|להביא|אורזים|אורזת|ארזתי|מכניסים|מכניסה|מכניס|להכניס|לשים|שמים|שם|שמה|שמתי|מניחים|מניח|מניחה|קניתי|קונים|לקנות|מוסיפים|להוסיף|הוספתי) (?:איתי |איתנו )?(?:את )?/,''))
-  if(/(?:מה עושים|שעושים|פעולה ש|מה אפשר לעשות|מה מנסים להספיק)/.test(topic.main))
+  if(/(?:מה עושים|שעושים|פעולה ש|מה אפשר לעשות|מה מנסים להספיק)/.test(grammar))
    variants.add(p.replace(/^(?:אני|אנחנו|אפשר|אוהב|אוהבת|כדאי|אני אוהב|אני אוהבת) /,''))
   // Only allow the preposition requested by this question. The rest of
   // the phrase still has to match a complete answer in this topic.
-  if(/^(?:לאן |ליד מי |למי )/.test(topic.main)||topic.family==='finish-line'&&topic.main.endsWith(' ל…״'))
+  if(/^(?:לאן |ליד מי |למי )/.test(grammar)||topic.family==='finish-line'&&grammar.endsWith(' ל…״'))
    variants.add(p.replace(/^ל(?=[א-ת]{2})/,''))
   if(topic.family==='finish-line'){
-   const before=plain(topic.main.split('…')[0])
+   const before=plain(grammar.split('…')[0])
    if(before&&p.startsWith(before+' '))variants.add(p.slice(before.length+1))
    if(before.endsWith(' ב'))variants.add(p.replace(/^ב(?=[א-ת]{2})/,''))
   }
@@ -92,17 +93,17 @@ function formsFor(s,topic){
    variants.add(v)
    variants.add(v.replace(/^(\S+) את /,'$1 '))
   }
-  if(/^(?:איפה |באיזה |באיזו |במה |מקום ש|מקום ל)/.test(topic.main))
+  if(/^(?:איפה |באיזה |באיזו |במה |מקום ש|מקום ל)/.test(grammar))
    variants.add(p.replace(/^ב(?=[א-ת]{2})/,''))
-  if(/^(?:על מה |איפה מניחים |איפה אפשר לראות |באיזה מקום )/.test(topic.main))
+  if(/^(?:על מה |איפה מניחים |איפה אפשר לראות |באיזה מקום )/.test(grammar))
    variants.add(p.replace(/^על /,''))
-  if(/^למי /.test(topic.main))
+  if(/^למי /.test(grammar))
    variants.add(p.replace(/^ל(?=[א-ת]{2})/,''))
-  if(/^(?:למי |מי מתקשר )/.test(topic.main))
-   variants.add((topic.main.startsWith('למי ')?p.replace(/^ל(?=[א-ת]{2})/,''):p).replace(/ (?:שלי|שלנו)$/,''))
-  if(/^(?:מה מבקשים |מה אורח מבקש |משהו שאורח מבקש )/.test(topic.main))
+  if(/^(?:למי |מי מתקשר )/.test(grammar))
+   variants.add((grammar.startsWith('למי ')?p.replace(/^ל(?=[א-ת]{2})/,''):p).replace(/ (?:שלי|שלנו)$/,''))
+  if(/^(?:מה מבקשים |מה אורח מבקש |משהו שאורח מבקש )/.test(grammar))
    variants.add(p.replace(/^(?:(?:אפשר|תביאו|תביא|תביאי|תן|תני|רוצה|אני רוצה|מבקש|מבקשת|מבקשים) )?(?:(?:לי|לנו|לקבל) )?(?:בבקשה )?(?:את )?/,'').replace(/ בבקשה$/,''))
-  if(/^(?:למה |סיבה |מה גורם |מה יכול לגרום )/.test(topic.main))
+  if(/^(?:למה |סיבה |מה גורם |מה יכול לגרום )/.test(grammar))
    variants.add(p.replace(/^(?:יש|כי יש|כי|בגלל|בגלל ה|בגלל שיש|היה|הייתה) /,''))
  }
  if(['seaBag','skin','beach','camp','dive'].includes(topic.id)){
@@ -226,7 +227,7 @@ function resolve(topic,s,typos=true){
   s=s.replace(/^\s*(?:התשובה שלי היא|התשובה שלי|אני בוחר ב|אני בוחרת ב|אני בוחר|אני בוחרת|אני אומר|אני אומרת|אני הולך על|אני הולכת על|התשובה היא|למשל|לדוגמה|לדוגמא)\s+/,'')
  }
  if(topic.type==='R'&&!topic.prefix){
-  const subject=topic.main||''
+  const subject=topic.sourceMain||topic.main||''
   if(subject==='שם של נחל בישראל')s=plain(s).replace(/^נחל /,'')
   if(subject==='שם של הר בישראל')s=plain(s).replace(/^הר /,'')
   if(subject==='שם של אגם בעולם')s=plain(s).replace(/^(?:ימת|אגם) /,'')
@@ -284,8 +285,10 @@ function resolve(topic,s,typos=true){
  return match
 }
 // Preserve the ID index for in-flight games and old daily snapshots only.
-const playable=t=>!!t&&!t.reference&&!t.lex&&t.id!=='aleph'
-const activeQuestions=catalog.filter(playable)
+const indexedQuestion=t=>!!t&&!t.reference&&!t.lex&&t.id!=='aleph'
+const historyQuestions=catalog.filter(indexedQuestion)
+const playable=t=>t?.approved===true
+const activeQuestions=historyQuestions.filter(playable)
 // Six seen flags per character. Only question positions, never answers or
 // identities, travel with a join request. A stale or malformed mask is ignored.
 const historyChars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
@@ -430,7 +433,7 @@ if(Array.isArray(oldDiscoveries))for(const row of oldDiscoveries.slice(0,350)){
 }
 // The same mix applies to a local game and to an online room. Choose only
 // among unseen prompts. Keep large subjects moving throughout a full cycle.
-const familyOf=t=>t.family||t.id
+const familyOf=t=>t.group||t.family||t.id
 function choosePrompt(pool,recentIds,opening){
  const recent=recentIds.slice(-8).map(id=>questionIndex.get(id)).filter(Boolean)
  const families=new Set(recent.map(familyOf))
@@ -439,13 +442,14 @@ function choosePrompt(pool,recentIds,opening){
  // Pick uniformly from eligible prompts instead of always favoring the
  // largest domains. Relax constraints only as the unseen pool runs out.
  const lastDomains=new Set(recent.slice(-4).map(t=>t.domain))
+ const sessionDomains=new Set(recent.map(t=>t.domain))
  let candidates=[],best=Infinity
  for(const t of pool){
   if(!playable(t))continue
   const cost=(recent.includes(t)?128:0)+(opening&&t.broad?64:0)
    +(last?.domain===t.domain?32:0)+(lastDomains.has(t.domain)?16:0)
    +(families.has(familyOf(t))||related.has(t.id)?8:0)
-   +(opening&&(!t.edited||t.type!=='R'||t.prefix)?4:0)
+   +(sessionDomains.has(t.domain)?4:0)+(opening&&!t.opener?2:0)
   if(cost>best)continue
   if(cost<best){best=cost;candidates=[]}
   candidates.push(t)
@@ -468,7 +472,7 @@ function makeDeck(n){
  }
  save('question-cycle-v2',[...seen])
  save('previous-deck',deck.map(t=>t.id))
- return deck.map(t=>({...t,mode:t.type==='T'?(rand(2)?'old':'new'):t.type==='H'?'history':'rare'}))
+ return deck.map(t=>({...t,mode:'rare'}))
 }
 function effectiveRank(t,entry){
  if(t.mode==='old')return 5-entry.i

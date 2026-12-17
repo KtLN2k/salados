@@ -1,0 +1,463 @@
+# Reviewed race prompts only. Stable ID | displayed title | related topic | easy opener
+sea|בעל חיים שחי בים|animals|start
+music|כלי נגינה|music|start
+winds|כלי נשיפה|music|
+strings|כלי מיתר|music|
+drums|כלי הקשה|music|
+dances|סוג של ריקוד||start
+genres|סגנון מוזיקה|music|start
+ball|משחק כדור|sports|start
+water|ספורט ימי|sports|
+winter|ספורט חורף|sports|
+run|תחרות באתלטיקה קלה|sports|
+fitness|ציוד לחדר כושר|sports|start
+football|עמדה בכדורגל|sports|
+tabletop|משחק קופסה|games|start
+yard|משחק שמשחקים בהפסקה|games|start
+cards|משחק קלפים|games|start
+console|קונסולת משחקים|games|start
+pc|רכיב בתוך מחשב||
+coding|שפת תכנות||
+photo|ציוד לצילום חוץ ממצלמה||
+film|תפקיד בהפקת סרט|occupations|
+dairy|מוצר חלב|food|start
+legume|דגן או קטנייה|food|
+greens|תבלין|food|start
+nuts|אגוז או גרעין למאכל|food|
+roots|ירק שגדל מתחת לאדמה|food|
+bread|סוג של לחם|food|start
+pasta|סוג של פסטה|food|
+sauce|סוג של רוטב או מטבל|food|
+soup|סוג של מרק|food|start
+sweet|קינוח שמגישים קר|food|
+pizza|תוספת לפיצה|food|start
+pita|משהו ששמים בפיתה|food|start
+chef|פעולה בהכנת אוכל|food|
+birds|ציפור|animals|start
+flying|חיה מעופפת שאינה ציפור|animals|
+reptile|זוחל|animals|
+bugs|חרק|animals|start
+dogs|גזע כלבים|animals|start
+fish|סוג של דג|animals|
+trees|סוג של עץ||start
+flowers|פרח||start
+weather|תופעת מזג אוויר||
+space|גוף שמימי|space|
+skin|משהו שמורחים על העור בים||
+coffeegear|כלי להכנת קפה||
+wear|בגד לחורף|clothes|start
+shoes|סוג של נעליים|clothes|start
+head|משהו ששמים על הראש|clothes|
+textiles|סוג של בד|clothes|
+furniture|רהיט||start
+clean|משהו שמנקים איתו||
+art|כלי לציור||
+pencil|משהו שיש בקלמר|school|start
+class|מקצוע בבית ספר|school|start
+vehiclepart|חלק ברכב|vehicles|start
+stationstaff|מקצוע בתחבורה הציבורית|occupations|
+weddingstaff|בעל מקצוע בחתונה|occupations|
+stone|אבן חן בתכשיט||
+desert|חיית מדבר|animals|
+farm|חיית משק|animals|start
+cats|חיה ממשפחת החתולים|animals|
+monkeys|סוג של קוף|animals|
+bodybone|עצם בגוף האדם||
+keyboard|מקש פעולה או סימן במקלדת||
+shapes|צורה גאומטרית שטוחה||
+solids|גוף גאומטרי תלת־ממדי||
+air|כלי טיס|vehicles|start
+dessertshop|מאפה מתוק|food|start
+marketfruit|פרי|food|start
+coffee|משקה בבית קפה|food|start
+salads|סוג של סלט|food|
+cakes|סוג של עוגה|food|start
+kitchenhand|כלי מטבח ידני||
+kitchenpower|מכשיר חשמלי במטבח||start
+dive|ציוד לשחייה או לצלילה|sports|
+sleep|ציוד לקמפינג||start
+doctor|סוג של רופא|occupations|
+tech|מקצוע בתחום המחשבים|occupations|
+autoTool|כלי עבודה במוסך||
+ice|טעם של גלידה|food|start
+shake|מרכיב בשייק פירות|food|
+jams|פרי שמכינים ממנו ריבה|food|
+saladveg|מרכיב בסלט ירקות|food|start
+medicalstaff|מקצוע בבית חולים|occupations|start
+campfood|אוכל יבש שלוקחים לטיול|food|
+coffeepeople|תפקיד במסעדה או בבית קפה|occupations|
+cities|עיר בישראל|geo|start
+states|מדינה בארצות הברית|geo|
+nameTree|שם פרטי שהוא גם שם של צמח|names|
+magnet|משהו שתולים על המקרר||
+pair|משהו שקונים בזוגות||start
+noise|משהו שמעיר משינה||start
+remote|משהו שמפעילים עם שלט||
+line|מקום שלוקחים בו מספר לתור||
+lost|משהו שנופל בין כריות הספה||
+balloon|משהו שמנפחים||start
+costume|תחפושת לפורים||start
+birthday|משחק למסיבת יום הולדת||
+hummus|משהו שמגישים עם חומוס|food|start
+hanukkah|מילוי לסופגנייה|food|start
+bands|להקה ישראלית|music|
+kidsTv|סדרת ילדים ישראלית||
+israeliSnack|חטיף מלוח|food|start
+book|משהו על כריכה של ספר||
+seaBorder|מדינה לחוף הים התיכון|geo|
+teeth|חפץ שיש לו שיניים||
+alarm|מכשיר שמצפצף כשהוא מסיים||
+basket|קבוצה ששיחקה ב־NBA|sports|
+wheels|משהו עם גלגלים ובלי מנוע||
+hebrewMonth|חג או מועד יהודי||start
+seaBag|משהו שמתמלא בחול בים||
+fridgeDoor|משהו שיש בדלת המקרר||start
+couchSnack|נשנוש שמשאיר פירורים|food|
+suitPocket|משהו בארנק חוץ מכסף מזומן||start
+tin|אוכל בקופסת שימורים|food|
+birthdayCake|קישוט לעוגת יום הולדת|food|start
+schoolBell|תירוץ לאיחור לשיעור|school|start
+chalk|ציוד לשיעור אמנות|school|
+falafelBar|תוספת למנת פלאפל|food|start
+bbq|משהו שצולים על האש חוץ מבשר|food|
+keyboardShortcut|פעולה עם קיצור מקלדת||
+storePhone|משהו שמוחקים מהטלפון||
+plug|משהו שמתחבר בבלוטות׳ לטלפון||
+poolGear|משהו שצף בבריכה|matter|
+filmSet|משהו על סט צילום||
+showticket|פרט שמופיע בכרטיס להופעה||
+souvenir|מזכרת מחנות במוזיאון||
+treeFruit|פרי שגדל על עץ|food|start
+giftWrap|משהו שאורזים איתו מתנה||
+busStop|פריט בתחנת אוטובוס||
+recipe|יחידת מידה במתכון||
+doorman|מישהו שמופיע על במה||
+pancakeDough|מרכיב בפנקייק|food|
+soupTopping|תוספת למרק|food|
+greenMarket|עשב תיבול|food|
+cookHeat|שיטת בישול בחום|food|
+bakeTools|כלי לאפייה||
+fryFood|מאכל שמטגנים בשמן עמוק|food|
+qbc0ec1c44031|משהו ששמים ליד דלת הכניסה||
+qe98e40a5610a|משהו ששוכחים בכיס לפני כביסה||start
+qd415ca4f98ff|משהו שתולים מהתקרה||
+q3e0e3f3fddb0|משהו שפותחים במפתח|locks|start
+q058aeb6de26d|משהו שמחפשים בהפסקת חשמל||
+qf74b3b6c2739|משהו שעושים לפני השינה||
+qf964913afb12|משהו שמסובבים כדי לפתוח||
+qb0f6f65b493e|משהו שנדבק לנעל||
+q22262278f94c|משהו שמדליקים עם גפרור||
+qc3bb74302266|משהו במגירה ליד המיטה||
+q9c579eac625a|משהו שעושים מול מראה||start
+qd2b7f7023f24|משהו שבונים בחול||
+qb352b281677b|משהו בתיק של ילד בגן||
+q99655e17a4ad|צעצוע לאמבטיה||
+qa3fbe5f57572|משהו שתלוי בכיתה|school|
+qb6af6baf13d2|תוספת לשווארמה|food|
+q07bbd40ee458|מאכל לפסח|food|
+q8207da2ba204|משהו במשלוח מנות|food|start
+q9e82b21bb089|משהו לבניית סוכה||
+qb4443c6b6fe7|מאכל לשבועות|food|
+q36c665922fd2|משהו שקונים בפיצוצייה||
+q0f805903b8a4|מילוי לסושי|food|
+q5d7a3c309068|מילוי לבורקס|food|start
+q1222380e7378|מילוי לרביולי|food|
+q9485daf1d557|תוספת לגלידה|food|start
+q915ade9b537a|משהו שמגישים על שיפוד|food|
+q97123bcb21fe|משהו שטובלים בתה|food|
+q353b8f47c5a7|משהו שמגישים עם פנקייקים|food|
+q35888c443dd6|מילוי לעוגת שכבות|food|
+q5a51e1537659|משהו שאפשר לכבוש בצנצנת|food|
+q378ae47c90a3|מאכל מתפוחי אדמה|food|
+q193201ec06e6|מאכל עם אורז|food|
+qa7f6765c930a|תוספת לתה|food|
+q36cb54ceb5fb|סוג של גבינה|food|start
+q22460f0c9cb5|משהו שאוכלים בבופה של מלון|food|
+q4a7f98d6c931|תוספת לחביתה|food|
+q13635839f435|סוג או מותג שוקולד|food|
+q6604166f0660|משהו עם רוכסן||start
+qf19eeb2cf1bc|משהו שנמכר בגליל||
+qc03dad66d6ae|משהו שמחזיקים בכספת||
+q1addbb239709|משהו עם שרוכים||
+qe3b3ed94af79|משהו מזכוכית||
+qdbc58d262d0d|משהו שקונים לפי מטר||
+q4b29e15f44e9|משהו שמחברים ל־USB||
+q93fce232368b|משהו שעובד על סוללות||
+q0ce5dc6e1732|משהו שזז על מסילה||
+q8bf906c7e3af|משהו שקונים בדיוטי פרי||
+qe2f446d5cc6b|ציוד לחופשה בשלג||
+q386f75452a2d|משהו שעושים בפקק||
+q1937c50335cf|ציוד מתקפל לקמפינג||
+q8f5fe3e8c49d|פריט לבוש של כדורגלן|clothes|
+qbdff969c3217|משהו שיש במשחק קופסה||
+qbf42cf9c8fd2|פרס בתחרות||
+q5300ba89eef8|שפה מדוברת||start
+qe591b5de96f5|מטבע של מדינה||
+q3ce6755fbd0a|נהר או נחל|geo|
+q6aed39247636|אי או קבוצת איים|geo|
+q49fbaa1c7e27|עיר בארצות הברית|geo|
+qb68981326c34|עיר באיטליה|geo|
+qefc20c234956|עיר בספרד|geo|
+q8d49c3b15fa0|הר או רכס הרים|geo|
+qea829663165e|ים או אוקיינוס|geo|
+q965ffe9ac5c8|שם של בן|names|start
+q705c5fee1a6c|שם של בת|names|start
+q9a74864fdf3d|שם שמתאים לבנים ולבנות|names|start
+q8e60f393379c|שם מהתנ״ך|names|
+q80c8d7f14ce6|שם משפחה ישראלי|names|
+q3fa1c775839a|חלק בגוף שאפשר להזיז||
+q34f3779010f3|איבר פנימי בגוף||
+q9998f4ef7429|יסוד כימי||
+q09d5e27c53ed|יחידת אורך||
+q15f287020d84|משהו במעבדת מדעים||
+qcefb093174e2|משהו שרואים בשמיים בלילה|space|
+q959d2c5ab15c|צבע או גוון|colors|start
+qbe1b0f52b6f8|רשת חברתית||start
+q0bfac6debe67|חלק באופניים|vehicles|
+q8cae98a49d0a|ענף ספורט עם מחבט או מקל|sports|
+q1bb7fe8ae881|כפתור בשלט של הטלוויזיה||
+q570fc578f7c6|משהו שטובלים בשוקולד|food|
+q91e682548dad|משהו על שולחן ליל הסדר||
+q8729dc0df5e2|משהו שמחברים לצרור מפתחות||
+q934ac00e2621|חיה עם פסים|animals|start
+qdc38606cf2df|חומר שמוליך חשמל||
+q8fcaee6943cf|קישוט לסוכה||
+qa662854fa6f2|משהו בתיק של שחקן טניס|sports|
+q37589d2605d0|תרגיל כושר על מזרן|sports|
+q400fc1f2502c|הגדרה במשחק מחשב|games|
+q5cbb658f5fa5|משהו על הבמה בהופעת רוק|music|
+qfe2a257a9751|משהו שאוספים בחוף הים||
+qe4d2c38f9a43|חיה שחיה בלהקה|animals|
+qcf406697b7ba|כלי למדידת אורך||
+q9b9162552349|משהו שבונים מקוביות||
+q1f0b7a437042|תוספת לחלה לפני האפייה|food|
+q5918b8319e7f|מאכל עם חצילים|food|
+q17e24e41a503|תוספת לבצק עוגיות|food|
+qae09bd317658|מאפה מבצק עלים|food|
+qd57b62f674c7|מרכיב בקרטיב ביתי|food|
+qc724a60a850c|משהו שמקפלים||
+qa7499aaa8be1|משהו בתא הכפפות ברכב||
+qfcc7f6d2a275|מונח בשחמט|games|
+qca8f710712e7|משהו במגרש טניס|sports|
+qbdf11b22bac4|כלי בתוכנת ציור||
+q63b8a2680908|חיה עם קרניים|animals|start
+q9ccc1ce289b6|משהו שמוצאים באדמה בגינה||
+q298200f37975|משהו בערכת תפירה||
+q6da87fae9b48|משהו על שולחן ראש השנה||
+qda2204307255|משהו בחנות לציוד טיולים||
+q4fad9038d6a4|ממרח מתוק ללחם|food|
+q488ad3942949|משהו שקונים לפי משקל||
+q99342555505f|רעש ששומעים מהשכנים||
+qae2f54ef030d|חפץ עם קפיץ||
+q5d4fca86ae42|משהו שנסגר בסקוץ׳||
+qe5408dffd6f5|משהו בתיק רחצה||start
+qb9d8f37d5d91|משהו על הכידון של האופניים||
+qc5fd6788157e|משהו בחנות תאורה||
+q040c86d88fee|סוג של משחק וידאו|games|
+q3f6f231a6599|משהו שמוסיפים למצגת||
+q29e096e0ca04|סוג של מרוץ רגלי|sports|
+qdc340d7811bd|ציוד ליוגה|sports|
+q4b464798b7bc|משהו באתר קמפינג||
+q33820389c056|ז׳אנר של סרטים||start
+qbab68b05266d|משהו שקונים במזנון בקולנוע||
+q63f527cc1778|מדור בעיתון||
+qf8db5026fc1f|סוג של ספר||
+q84fc61879034|חלק בגיטרה|music|
+q4dd333144f15|תפקיד בלהקת רוק|occupations|
+q69f4fac1fbbc|ציוד באולפן הקלטות|music|
+q837716d89d32|מקצוע בתחום התעופה|occupations|
+qc6840846a580|בעל מקצוע שעובד עם סרט מדידה|occupations|
+q114a8b25372d|מקצוע שקשור לבעלי חיים|occupations|
+qf172a12e6218|תפקיד בבית מלון|occupations|
+q5f69fd4e6f51|תפקיד בבית ספר חוץ ממורה|occupations|
+qcec0b95f6a76|חיה עם זנב ארוך|animals|start
+q63294777ba0c|חיה בספארי באפריקה|animals|start
+q8827eed50f52|חיה שחיה במים מתוקים|animals|
+q2b4a955e6f6e|משהו שגדל בגינת ירק||
+q84bc90f69612|חיה שפעילה בלילה|animals|
+q8b1de32d94e3|משהו במאפייה חוץ מלחם|food|
+q385164d14aad|מאכל מבצק ממולא|food|
+q64e20dd6e9e8|מרכיב במרק ראמן|food|
+qdaef9e5d6c2b|משקה חם חוץ מקפה|food|
+qdd39f50759af|משהו בארגז החול||
+q153ac1687f9c|מתנת סוף שנה למורה||
+qc12f5a32a8f8|משהו מתחת לכיור במטבח||
+q5e85b8097ac8|סימן שיש חתול בבית||
+qf69a5d2b4c24|משהו על שידת החתלה||
+q6a87aebc7afc|משהו שמציירים במחברת בשיעור|school|
+q3f9a10d792d2|סיבה לריב בין אחים||
+q383676604120|משהו בחצר של גן ילדים||
+qe53403f0602a|משהו שמפעילים עם מטבע||
+q939537e760bc|משהו בחנות לחיות מחמד||
+q671eb254b743|ציוד לצביעת קירות||
+q35b613bf0462|חפץ שמדפיסים עליו לוגו||
+q45e6684ec1eb|משהו בדוכן תכשיטים||
+q959c1caf770d|משהו שמפעילים עם דוושה||
+q1c37906f1f50|משהו מעץ חוץ מרהיטים||
+q0aa88d47fca5|מוצר שמגיע בשפופרת||
+q2993a26e4996|ציוד למסיבה||
+q3983e12a1a9a|בעל מקצוע שמזמינים לשיפוץ|occupations|
+qe798accfb783|מקצוע עם משמרות לילה|occupations|
+q1fccbad15e8e|תפקיד בסופרמרקט|occupations|
+q05d8f2a09ef3|מקצוע שמשתמשים בו במצלמה|occupations|
+q7b09106486e2|מקצוע שעובדים בו עם כפפות|occupations|
+q98bd7ad93da6|מרכיב בשקשוקה|food|
+qef4667780c27|משקה שמגישים עם קרח|food|
+q47d7b5d13840|משהו שמגררים בפומפייה|food|
+q2733520dab99|קינוח שאוכלים ביד|food|
+q561c465104e0|תוספת לנאצ׳וס|food|
+q59fdfeafe9ab|משהו שמכינים במדורה|food|
+qe11d4917be42|תוספת לסלט חסה|food|
+q7af1505ebd99|תוספת חמה לשניצל|food|
+q76fedeee6ff8|קול ששומעים ביער בלילה||
+q9791790b389b|משהו שבולט מעל גגות העיר||
+qec910edba52b|משהו ששט באגם|vehicles|
+qd998fe3f700b|סיבה לפספס טיסה||
+q04fd00b196f9|משהו ליד מסוע מזוודות בשדה||
+qf15b93d248d1|משהו שעושים ברכבת||
+q871e68b4e3ac|משהו שמנופפים בו ביציע||
+q0728d19ebcde|ספורט קבוצתי|sports|start
+qc51f16120ec7|תרגיל כושר בלי ציוד|sports|
+q4077d7f9acb5|משהו שאוספים במשחק פלטפורמה|games|
+q7f29001d8764|משהו שבונים במשחק ניהול עיר|games|
+qb4d333a5dbd0|שדרוג לרכב במשחק מרוצים|games|
+qb191eb8d2299|כוח מיוחד במשחק פנטזיה|fantasy|
+qb8e2290b801e|משהו שמחפשים בחדר בריחה|games|
+qaa6fbabd9ea5|חיה שבוקעת מביצה|animals|start
+q8483e61f7c37|חיה עם פרסות|animals|
+q06f1eb457a61|חיה שמתקדמת בקפיצות|animals|
+q126cae587373|חיה עם כתמים|animals|
+q00159fe55bd1|חיה עם מקור|animals|
+q50e82814da48|חיה שחיה ליד אגם|animals|
+qf735d5d2c6e5|חלק של צמח||
+qf3ff5fa7760f|חומר לבניית קן ציפורים||
+q243b168a9c3c|חיה שמגדלים באקווריום|animals|
+qc5375f3dca15|צורת נוף במדבר||
+q33bf6dab44ca|מקור מים בטבע||
+q06cadeffa1e3|כלי בתזמורת סימפונית|music|
+q07e4717dc460|משהו שמרעיש כשמנערים אותו||
+q845f39966d12|מקום ששומעים בו מוזיקה חיה|music|
+q67989b0ffd2d|חלק בשיר|music|
+q87106e3ab2db|פעולה עם עכבר המחשב||
+q74be287d8b54|סוג קובץ ששולחים במייל||
+q79790f427a3c|סיבה שהטלפון רוטט||
+q1ed9b6c1fa98|משהו שמוסיפים לסטורי||
+q2117e69d9901|משהו שבודקים בשעון חכם||
+qb523e13aa4cf|סוג של סרטון ביוטיוב||
+qe8927eba8fd4|מוצג במוזיאון ארכאולוגי||
+qb5027a57e707|חומר לפיסול||
+q96b712fefe94|אביזר לתחפושת||
+q37973c64c358|פעלול בקרקס||
+qbdb1f594193d|אביזר של קוסם||
+qd5557f20764d|דמות מהאגדות||start
+q7400b44ae098|צורה שמקפלים באוריגמי||
+qf14547444362|משהו שקוף||start
+qe345a7d8cc90|משהו שרואים בו השתקפות||
+q2475f6fb74b6|מכשיר מדידה||
+qa1917fde81a2|יחידת זמן||
+q19f8be169754|משהו שמסתובב סביב ציר||
+q72ba8ea5c633|משהו שזז ברוח||
+q89d06dec781b|מדינה בלי חוף ים|geo|
+q42fab1d0b182|מדינה עם כוכב בדגל|geo|
+q8d0065c3e8b1|שם של אגם|geo|
+qe72e00318a7f|אתר בירושלים|geo|
+q3c2e2a8e0343|אתר בתל אביב־יפו|geo|
+qe6657ccf9b76|נחל בישראל|geo|
+qcf4105fa98fd|הר בישראל|geo|
+q7e30d37e1a8f|משהו שיש בפארק עירוני||start
+qd96c68be46de|פרח בר בישראל||
+q5864fbd7674f|מחבוא לאפיקומן||
+qe0be04ff04e1|מתנה לחנוכת בית||
+qffaff5c9e67d|משהו שקשה לסחוב לבד||
+qe62ad853acb0|משהו שיכול לשמש כסימנייה||
+q9c2e2ac2907b|משהו באולם באולינג חוץ מכדור||
+mix396bd69531d1|מילוי לכריך לבית הספר|food|
+mixa127d44d4af0|תוספת ליוגורט|food|
+mix33d3bf525db4|תוספת לאטריות מוקפצות|food|
+mix1fbe40960b73|תוספת להמבורגר|food|
+mix98fd2e85256a|משהו ששמים בטוסט|food|
+mix3548d3858b51|מילוי לטורטייה|food|
+countrieseurope|מדינה באירופה|geo|
+countriesasia|מדינה באסיה|geo|
+countriesafrica|מדינה באפריקה|geo|
+globe|מדינה בעולם|geo|start
+capitals|עיר בירה|geo|start
+animals|בעל חיים|animals|start
+trades|מקצוע שמתפרנסים ממנו|occupations|start
+sports|ענף ספורט|sports|start
+meals|מאכל|food|start
+kitchenware|כלי להכנת אוכל||start
+qa100f4688cf6|תירוץ להפסד במשחק מחשב|games|
+q1f30b43e5f3d|משהו שמוצאים מתחת לאבן||
+qe444e78eca90|משהו שמושך נמלים||
+s04bd5d5dd009|יישוב בישראל|geo|
+s548b5f0ab9ca|קיבוץ בישראל|geo|
+s22bcd0c829fc|מושב בישראל|geo|
+s199e8463545f|עיר באירופה|geo|
+s0e342ed6ec88|עיר באסיה|geo|
+s9e3f0515bd9a|עיר בדרום אמריקה|geo|
+s0652c8cd1515|עיר באפריקה|geo|
+se0317683216a|משהו שטובלים בקטשופ|food|
+s62d2cde1585a|משהו שאפשר למחזר||
+s42322ec2d174|מקום לעבוד בו בחופש הגדול||
+s0c6342b4fc7e|חוג אמנות||
+scace013fee11|ציוד של בלש||
+sf9031109296f|משהו שפולט חום||start
+s874b9e6b23b8|משהו שיוצר בועות|bubbles|
+s6d51e9414ea5|משהו שיוצר קצף|bubbles|
+s363add6b491c|כלי תחבורה מהאגדות||
+s61b0a4a86029|משהו בתיבת אוצר||
+s8dc7fb4dc4c9|סימן היכר של שודד ים||
+s8a2bbea019e9|המצאה מסרט מדע בדיוני||
+s06826b650585|משהו שרואים בשמיים|space|start
+s55bb14cd0c0e|צליל שמזכיר חורף||start
+s49f4b9cf1875|משהו במרפאה וטרינרית||
+sc8ad1789b070|פקודה לכלב||start
+s2b6e71fb54c1|משהו במגירת השולחן||
+sabdea32ad2a1|בעל מקצוע עם ארגז כלים|occupations|
+sce4b6d60f6e6|מקצוע שעובדים בו עם ילדים|occupations|
+s05fa1e8f1f96|מקצוע שלובשים בו חלוק לבן|occupations|
+s18728bfcaba7|כישרון שאפשר להציג על במה||
+sf7e6e355cde2|משהו שנדבק לידיים||start
+s6f2f6309f2fa|משהו שמרשרש||
+s0e2102a221c8|ניחוח לנר||
+se06aa59dbc6d|מאכל פריך|food|
+s93cf2d40be58|משהו שכיף ללטף||
+sfbe075a842ea|ציוד לשליטה במשחק מחשב|games|
+s5b43c90337a6|מילה שצועקים במשחק כדורגל|sports|
+sd30e73bf6b14|מקום עם מושבים ממוספרים||
+s5718cad92296|מקום שקט לקרוא בו||
+s2fa96f489952|חיית בר בישראל|animals|
+s40bf0890b342|חיה שאוכלת בעיקר צמחים|animals|
+se7ad0959cea9|מכרסם|animals|
+s68fd6e7822e0|חיה שחיה באזור הקוטב|animals|
+s2c23630b7cc8|בעל חיים שטורף|animals|
+sf5808482c095|חיית מחמד|animals|start
+sb6e5e4c49157|חיה שיודעת לטפס|animals|
+s1cf04dedcb6a|חיה שעוקצת או צורבת|animals|
+sc6a628823407|יצור שחי בשונית אלמוגים|animals|
+sdb98a1eef410|חיה בלי רגליים|animals|
+sb29127b768c4|דג למאכל|animals|
+s26b09b860832|משהו שמכינים מחימר||
+s096cd964f41d|משהו שעושים לשיער במספרה||
+sac9a8fbc56ad|כלי או מוצר במספרה||
+scc5da0642a16|ציוד להופעה חיה|music|
+s814758f2c8d6|טעם של סוכרייה|food|
+s68a521efe80e|תחום לימודים באקדמיה|school|
+sbe2eeb6f7a74|מחלקה בחברה גדולה||
+sf52c9719fe39|סוג של כבל||
+s7b7e54df9ff8|סוג של רכב|vehicles|
+s14eaf56a0f46|סוג של אופניים|vehicles|
+s1bfb95333254|כלי שיט|vehicles|
+s8133199564ff|תמרור||
+s7d1fe61f8070|כרטיס או מסמך לנסיעה||
+s2dd26387adc5|מתקן בלונה פארק||start
+sf92ce6579618|סוג של כיסא||
+sf05e924ddf7a|סוג של שולחן||
+saf5e95a6c514|סוג של שעון||
+s692896c37814|כלי הגשה||
+s4844afa083cc|סוג של מברשת||
+s328eb111f9b0|סוג של תיק|clothes|
+s3d730f7a000c|סוג של חולצה|clothes|
+sa727a1a8400f|סוג של כובע|clothes|
+s4feff2123b91|סוג של כפפות|clothes|

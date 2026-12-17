@@ -15,7 +15,7 @@ const recentPrompts=()=>{
 }
 function raceHistory(){
  const recent=recentPrompts()
- return {recent:recent.slice(-14),raceSeen:packHistory(recent.map(id=>activeQuestions.indexOf(questionIndex.get(id))),activeQuestions.length)}
+ return {recent:recent.slice(-14),raceSeen:packHistory(recent.map(id=>historyQuestions.indexOf(questionIndex.get(id))),historyQuestions.length)}
 }
 const ballCardCount=7000
 const ballSizeText=ballCardCount.toLocaleString('en-US')+' שאלות'

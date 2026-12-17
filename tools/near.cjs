@@ -4,7 +4,7 @@
 module.exports=({catalog,forms,normalize})=>{
  const index=new Map(),sizes=new Map()
  for(const t of catalog){
-  if(t.reference||t.lex||t.id==='aleph')continue
+  if(!t.approved)continue
   const words=t.rows.flat()
   const hits=new Map()
   for(const [n,w] of words.entries()){

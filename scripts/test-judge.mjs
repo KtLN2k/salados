@@ -56,6 +56,9 @@ async function setup(env=enabled,id=zipper){
 const word='נרתיק לעטים צבעוניים'
 // The exact reported words must work without a model, even in a two-seat room.
 for(const [id,words] of [
+ ['q-orange',['גזר','גלגל הצלה','דג זהב']],
+ ['class',['מתמטיקה','מדעי הים','ביוטכנולוגיה']],
+ ['q-ancient',['חרב','גלדיוס','פלקטה']],
  ['q9c2e2ac2907b',['נעליים','נקניקיות','שקיות נעליים']],
  ['sf7e6e355cde2',['ממתקים','נצנצים','חמצוצים']],
  ['s363add6b491c',['דלעת']]

@@ -58,7 +58,7 @@ for(const t of [...topics,...Array.from(bank.values()).filter(t=>t.lex)]){
  if(t.lex)assert.equal(resolve(t,'אני ממציא',false),null)
 }
 const forName=title=>topics.find(t=>t.main===title)
-const eye=forName('מילה שבאה אחרי ״עין״')
+const eye=Array.from(bank.values()).find(t=>t.main==='מילה שבאה אחרי ״עין״')
 // A plural already present elsewhere in the lexicon still shares the
 // dessert's local score and its duplicate key in a room.
 const layers=bank.get('q35888c443dd6')
