@@ -451,4 +451,10 @@ const displayHash=location.hash.match(/^#screen=([a-f0-9-]{36})$/)
 if(displayHash&&/^\d{6}$/.test(codeFromURL()))openDisplay(codeFromURL(),displayHash[1])
 else if(/^\d{6}$/.test(codeFromURL()))resumeRoom()
 else if(location.hash==='#leaders')openBoard()
-else if($('#hall'))startHall()
+else if($('#hall')){
+ startHall()
+ if(location.hash==='#daily'&&!codeFromURL())actions.spark()
+}
+window.addEventListener('hashchange',()=>{
+ if(location.hash==='#daily'&&!codeFromURL()&&$('#hall')&&!dialog.open)actions.spark()
+})
