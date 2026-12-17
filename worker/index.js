@@ -76,7 +76,18 @@ async function next(r,now,db){
   r.deck=r.deck.filter(id=>allowed.has(id))
   if(!r.deck.length)r.deck=Array.from(allowed)
  }
- const pool=r.deck.map(id=>questionIndex.get(id))
+ let pool=r.deck.map(id=>questionIndex.get(id))
+ if(r.computer){
+  // Prefer played questions, preserving recent exclusions and the seven
+  // distinct rounds even on a new database with little or no history.
+  if(!r.played){
+   const {results}=await db.prepare("SELECT topic FROM question_counts WHERE answer_key='@total' AND uses>0").bind().all()
+   const played=new Set(results.map(row=>row.topic))
+   r.played=r.deck.filter(id=>played.has(id))
+  }
+  const played=new Set(r.played),preferred=pool.filter(t=>played.has(t.id))
+  if(preferred.length)pool=preferred
+ }
  const seen=new Set(readRaceHistory(r.raceSeen).map(i=>historyQuestions[i]))
  const fresh=pool.filter(t=>!seen.has(t))
  const t=choosePrompt(fresh.length>=Math.min(12,pool.length)?fresh:pool,r.recent,!r.number)
@@ -84,10 +95,12 @@ async function next(r,now,db){
  r.recent=[...r.recent.slice(-7),t.id]
  r.number++;r.phase='play';r.turn=crypto.randomUUID()
  r.q={id:t.id,mode:'rare',main:t.main,prompt:t.prompt,rule:''}
- r.q.adjust=await calibrate(db,t)
+ const counts=await questionCounts(db,t)
+ r.q.adjust=await calibrate(db,t,counts)
  delete r.judged
  for(const p of r.players){delete p.judging;delete p.checkResult}
  r.start=Date.now()+(r.number===1?4000:0);r.end=r.start+ROUND_MS
+ if(r.computer)r.computerMove=computerMove({...t,...r.q},counts,r.start)
  for(const p of r.players){p.done=!!p.out;p.answers=[];delete p.result}
 }
 function settle(r,now){
@@ -105,7 +118,7 @@ function settle(r,now){
   return true
  }
  const sets=r.players.map(p=>p.out?[]:p.answers)
- r.samples=sets.flatMap(set=>set.length?[set[0].key]:[])
+ r.samples=sets.flatMap((set,i)=>set.length&&!r.players[i].computer?[set[0].key]:[])
  const results=r.unique?tally(sets):sets.map(a=>tally([a])[0])
  r.players.forEach((p,i)=>{
   if(!p.answers.length&&!p.out&&(p.checkResult||p.judging)){
@@ -150,11 +163,11 @@ function snapshot(r,p,rev,now,note){
   const {id,gap,answer,valid,why,group,...prompt}=q
   q={...prompt,multiple:!!valid}
  }
- return {code:r.code,rev,now,duel:r.duel,reason:r.reason,ranked:r.ranked,replay:r.replay,scoreDay:r.phase==='final'?r.scored:undefined,...reviewState(r,now),ball:r.ball&&publicBall(r.ball),kids:r.kids,teams:!!r.teams,displayKey:r.host===p.id?r.displayKey:undefined,me:p.id,host:r.host,limit:r.limit,length:r.length,phase:r.phase,unique:r.unique,
+ return {code:r.code,rev,now,duel:r.duel,computer:r.computer,reason:r.reason,ranked:r.ranked,replay:r.replay,scoreDay:r.phase==='final'?r.scored:undefined,...reviewState(r,now),ball:r.ball&&publicBall(r.ball),kids:r.kids,teams:!!r.teams,displayKey:r.host===p.id?r.displayKey:undefined,me:p.id,host:r.host,limit:r.limit,length:r.length,phase:r.phase,unique:r.unique,
   number:r.number,turn:r.turn,start:r.start,end:r.end,q,note,revealed:revealed?r.revealed:undefined,
   myStreak:r.kids?p.streak||0:undefined,myMisses:r.kids?p.misses||0:undefined,
   myXP:revealed?p.xp||0:undefined,mine:p.answers.length?[{locked:true}]:[],players:r.players.map(x=>({id:x.id,team:x.team,name:x.name,tone:x.tone,fruit:validFruit(x.fruit),look:x.look||0,total:x.total,
-   out:!!x.out,knocked:r.ball?!!x.knocked:undefined,online:!x.out&&now-x.last<STALE,done:x.done,best:r.duel&&r.phase==='final'?x.best:undefined,result:revealed?x.result:undefined}))}
+   out:!!x.out,knocked:r.ball?!!x.knocked:undefined,online:!x.out&&(!!x.computer||now-x.last<STALE),done:x.done,best:r.duel&&r.phase==='final'?x.best:undefined,result:revealed?x.result:undefined}))}
 }
 async function rooms(req,db,kids=false,env={}){
  if(req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/json'))return problem('בקשה לא תקינה')
@@ -175,7 +188,7 @@ async function rooms(req,db,kids=false,env={}){
  }
  if(!kids&&['spark','sparkVote','sparkStatus'].includes(act))return sparkRequest(db,b,await boardPlayer(b.token),now)
  if(!kids&&['pulse','board'].includes(act))return lobbyInfo(db,b,await boardPlayer(b.token),now)
- if(!kids&&['find','cancelSearch'].includes(act))return findDuel(db,b,now,await boardPlayer(b.profile))
+ if(!kids&&['find','cancelSearch','computer'].includes(act))return findDuel(db,b,now,await boardPlayer(b.profile))
  let style
  if(!kids&&(act==='create'||act==='join')){
   const who=await boardPlayer(b.profile)

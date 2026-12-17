@@ -130,3 +130,104 @@ for(const s of results){
  assert.deepEqual(s.players,results[0].players)
 }
 console.log('20 concurrent seats, answers and synchronized totals passed',Math.round(performance.now()-bench),'ms on local sqlite')
+
+// Replay only approved concepts from past choices. This isolated database
+// also exercises a cold start, late polls and a simultaneous human pairing.
+{
+ const db=dbForPreview()
+ const one=sql=>db.prepare(sql).bind().first()
+ const person={nickname:'אור',profile:crypto.randomUUID(),fruit:2}
+ const call=async(token,action,r={},extra={})=>{
+  const data={action,token,code:r.code,turn:r.turn,...person,...extra}
+  const response=await worker.fetch(new Request('https://example.org/api/room',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)}),{DB:db})
+  const view=await response.json()
+  assert.equal(response.status,200,view.error)
+  assert(!JSON.stringify(view).includes(token))
+  assert(!view.computerMove&&!view.played)
+  return view
+ }
+ const wait=async token=>{
+  const queue=await call(token,'find')
+  assert.equal(queue.computerAt,time+10000)
+  time+=6000
+  assert.equal((await call(token,'find')).computerAt,queue.computerAt)
+  time+=3999
+  assert((await call(token,'computer')).waiting)
+  time++
+ }
+ const chosen=new Map()
+ for(const t of questions.values()){
+  if(!t.approved||t.type!=='R'||t.archived||t.redirect)continue
+  const e=t.entries.find(e=>e.i===4)
+  if(!e)continue
+  chosen.set(t.id,e)
+  for(const key of ['@rounds','@total',e.key])db.prepare('INSERT INTO question_counts VALUES(?,?,1)').bind(t.id,key).run()
+  if(chosen.size===7)break
+ }
+ const token=crypto.randomUUID()
+ assert((await call(token,'computer')).cancelled)
+ await wait(token)
+ const [room,again]=await Promise.all([call(token,'computer'),call(token,'computer')])
+ assert(room.code&&room.code===again.code)
+ assert.equal(one('SELECT count(*) n FROM rooms').n,1)
+ assert.equal((await call(person.profile,'board')).waitingCount,0)
+ assert.equal((await call(person.profile,'board')).online,1)
+ let state=await call(token,'sync',room)
+ const used=new Set()
+ for(let i=1;i<=7;i++){
+  assert(state.computer&&state.duel&&!state.ranked&&state.number===i)
+  assert.equal(state.players[0].name,'המחשב')
+  time=state.start+200
+  state=await call(token,'sync',state)
+  const id=state.q.id,expected=chosen.get(id)
+  assert(expected&&!used.has(id),id)
+  used.add(id)
+  const word=questions.get(id).rows[0][0]
+  if(i===1){
+   time=state.start+15000
+   state=await call(token,'sync',state)
+   assert(state.players[0].done&&!state.players[0].result)
+   assert(!JSON.stringify(state).includes(expected.word))
+   time=state.end+50
+   state=await call(token,'sync',state)
+  }else{
+   state=await call(token,'answer',state,{word})
+   assert.equal(state.phase,'play')
+   assert(!state.players[0].done)
+   time=state.start+14000
+   state=await call(token,'sync',state)
+  }
+  assert.equal(state.phase,'results')
+  const bot=state.players[0].result
+  assert.equal(bot.word,expected.word)
+  assert.equal(bot.rank,4)
+  assert(bot.score>=524&&bot.score<=543)
+  assert.equal(db.prepare('SELECT uses FROM question_counts WHERE topic=? AND answer_key=?').bind(id,expected.key).first().uses,1)
+  time=state.autoAt
+  state=await call(token,'sync',state)
+ }
+ assert.equal(state.reason,'complete')
+ assert(!state.replay)
+ assert.equal(one('SELECT count(*) n FROM duel_scores').n,0)
+ assert.equal(one("SELECT sum(uses) n FROM question_counts WHERE answer_key='@total'").n,13)
+ db.prepare('DELETE FROM question_counts').bind().run()
+ const cold=crypto.randomUUID()
+ await wait(cold)
+ state=await call(cold,'sync',await call(cold,'computer'))
+ time=state.start+14000
+ state=await call(cold,'sync',state)
+ assert(state.players[0].done&&!state.players[0].result)
+ state=await call(cold,'answer',state,{word:questions.get(state.q.id).rows[0][0]})
+ assert(state.players[0].result.score>0&&state.players[0].result.rank<=2)
+ await call(cold,'leave',state)
+ const daily=crypto.randomUUID()
+ await wait(daily)
+ await call(daily,'cancelSearch')
+ assert((await call(daily,'computer')).cancelled)
+ const race=crypto.randomUUID()
+ await wait(race)
+ const [choice,other]=await Promise.all([call(race,'computer'),call(crypto.randomUUID(),'find',{},{nickname:'גיל',profile:crypto.randomUUID()})])
+ assert(choice.code&&(other.waiting||other.code===choice.code))
+ assert.equal(one('SELECT count(*) n FROM rooms').n,3)
+ console.log('10s queue, explicit computer choice, private history, seven unranked rounds, cold start and racing claims passed')
+}

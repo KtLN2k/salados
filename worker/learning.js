@@ -10,11 +10,14 @@ function countWrites(db,room,rev){
   'INSERT INTO question_counts(topic,answer_key,uses) SELECT ?,?,? WHERE EXISTS (SELECT 1 FROM rooms WHERE code=? AND rev=?) ON CONFLICT(topic,answer_key) DO UPDATE SET uses=uses+excluded.uses'
  ).bind(room.q.id,key,n,room.code,rev))
 }
-async function calibrate(db,topic){
+async function questionCounts(db,topic){
+ const {results}=await db.prepare('SELECT answer_key,uses FROM question_counts WHERE topic=?').bind(topic.id).all()
+ return new Map(results.map(r=>[r.answer_key,r.uses]))
+}
+async function calibrate(db,topic,counts){
  // Chronology and historical composite scores cannot be voted away.
  if(topic.type!=='R')return
- const {results}=await db.prepare('SELECT answer_key,uses FROM question_counts WHERE topic=?').bind(topic.id).all()
- const counts=new Map(results.map(r=>[r.answer_key,r.uses]))
+ counts??=await questionCounts(db,topic)
  const total=counts.get('@total')||0
  if(total<100||(counts.get('@rounds')||0)<24)return
  const adjust=Object.create(null),remaining=topic.rows.map(row=>row.length)

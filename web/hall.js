@@ -192,7 +192,7 @@ function duelFinal(r){
    actor(p.fruit,left||tie?'idle':won?'win':'loss','vs-fruit',p.tone,p.look)+
    '<strong>'+racePoints(p.total)+'</strong>'+(left?'':best?'<div class="peak">'+rank(best.rank)+'<span>'+esc(best.word)+' <bdi>+'+racePoints(best.score)+'</bdi></span></div>':'<div class="peak">אין תשובה שננעלה</div>')+'</div>'
  }
- const sub=left?'המרוץ נעצר בלי הכרעה.':(tie?'שניכם עם אותו ניקוד':racePoints(Math.abs(me.total-other.total))+' הפרש')+' · '+(r.ranked?'משחק דירוג':'משחק ידידותי')
+ const sub=left?'המרוץ נעצר בלי הכרעה.':(tie?'שניכם עם אותו ניקוד':racePoints(Math.abs(me.total-other.total))+' הפרש')+' · '+(r.ranked?'משחק דירוג':r.computer?'משחק ידידותי מול המחשב':'משחק ידידותי')
  show('<section class="duel-end"><div id="offer-strip" role="status" aria-live="polite"></div>'+
   '<h1>'+title+'</h1><div class="win-margin">'+sub+'</div><div id="earned-place"></div><div class="duel-podium">'+card(me)+card(other)+'</div>'+
   '<div class="duel-actions"><div id="replay-action"></div><div class="after-nav">'+btn('יריב חדש','newDuel','play','btn alt')+btn('חזרה ללובי','duelHome','friends','btn alt')+'</div></div>'+progress+'</section>',winner&&!left?'#c0fa34':'#bcaaff')
