@@ -167,7 +167,11 @@ async function rooms(req,db,kids=false,env={}){
   b.teams=false;b.unique=false;b.limit=10
  }
  const now=Date.now(),act=b.action
- if(!kids&&['spark','sparkVote'].includes(act))return sparkRequest(db,b,await boardPlayer(b.token),now)
+ if(!kids&&['pushInfo','pushOn','pushOff'].includes(act)){
+  try{return await reminderRequest(db,b,await boardPlayer(b.token),req,now)}
+  catch{return problem('לא הצלחנו לעדכן את התזכורת. נסו שוב',503)}
+ }
+ if(!kids&&['spark','sparkVote','sparkStatus'].includes(act))return sparkRequest(db,b,await boardPlayer(b.token),now)
  if(!kids&&['pulse','board'].includes(act))return lobbyInfo(db,b,await boardPlayer(b.token),now)
  if(!kids&&['find','cancelSearch'].includes(act))return findDuel(db,b,now,await boardPlayer(b.profile))
  let style
@@ -378,6 +382,9 @@ async function rooms(req,db,kids=false,env={}){
  return problem('החדר מתעדכן, נסו שוב',503)
 }
 export default {
+ async scheduled(controller,env){
+  await dailyReminders(env,controller.scheduledTime)
+ },
  async fetch(req,env){
   const path=new URL(req.url).pathname
   if(path==='/api/judge/status'&&req.method==='GET')return reply({configured:!!judgeLimit(env)})
