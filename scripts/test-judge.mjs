@@ -107,14 +107,31 @@ respond=()=>mock('new','כובע שמש',6)
 assert((await send(s,0,'answer','כובע שמש')).note)
 respond=()=>Response.json({status:'incomplete'})
 assert((await send(s,0,'answer','חגורת מותניים')).note)
-const limited=calls
+// No personal ceiling. A fourth attempt can fail and a fifth can teach a new concept.
+const afterThree=calls
+respond=()=>mock('reject','',1,false)
 assert((await send(s,0,'answer','סל נשיאה')).note)
-assert.equal(calls,limited)
-assert((await send(s,0,'answer','תיק')).mine.length)
+assert.equal(calls,afterThree+1)
+assert((await send(s,0,'answer','סל נשיאה')).note)
+assert.equal(calls,afterThree+1,'the same rejected idea reuses its verdict')
+const learned='נרתיק מרופד לרחפן'
+respond=()=>mock('new','נרתיק לרחפן',3)
+assert((await send(s,0,'answer',learned)).mine.length)
+assert.equal(calls,afterThree+2)
+await send(s,0,'answer','תיק',enabled,409)
+const finished=await send(s,1,'answer','ארנק')
+assert.equal(finished.players[0].result.rank,2)
+assert.equal(finished.players[0].result.judged,true)
+s=await setup()
+assert((await send(s,1,'answer',learned)).mine.length)
+assert.equal(calls,afterThree+3,'independent confirmation in another room')
+const limited=calls
 const noQuota={...enabled,JUDGE_DAILY_LIMIT:String(calls)}
 s=await setup(noQuota)
+assert((await send(s,0,'answer',learned,noQuota)).mine.length,'confirmed fifth idea works on exhausted budget')
 assert((await send(s,1,'answer','נרתיק למצלמה',noQuota)).note)
 assert.equal(calls,limited)
+s=await setup()
 respond=()=>new Response('',{status:429})
 assert((await send(s,1,'answer','תיק למצלמת וידאו')).note)
 assert.equal(calls,limited+1)
@@ -154,3 +171,27 @@ finish(mock('new','תיק מצלמה',3))
 await delayed
 assert.equal((await send(s,0,'sync')).players[0].total,0)
 console.log('Simultaneous submissions, expired leases and stale response rejection passed')
+
+// Two rooms contend for the last daily call. Use an isolated SQLite counter,
+// never send hundreds of requests to OpenAI.
+clock=Date.parse('2026-12-17T21:58:00Z')
+const roomA=await setup(),roomB=await setup()
+db.prepare('INSERT OR REPLACE INTO judge_budget(day,calls) VALUES (?,599)').bind('2026-12-17').run()
+const at599=calls
+respond=()=>mock('reject','',1,false)
+await Promise.all([
+ send(roomA,0,'answer','כוס קפה גדולה'),
+ send(roomB,1,'answer','מיץ תפוזים טבעי')
+])
+assert.equal(calls,at599+1)
+const count=day=>db.prepare('SELECT calls FROM judge_budget WHERE day=?').bind(day).first().calls
+assert.equal(count('2026-12-17'),600)
+await send(roomA,1,'answer','אגרטל זכוכית',{...enabled,JUDGE_DAILY_LIMIT:'999'})
+assert.equal(calls,at599+1,'hard limit even with a larger override')
+assert((await send(roomA,0,'answer','ארנק')).mine.length)
+clock=Date.parse('2026-12-17T22:00:00Z')
+s=await setup()
+await send(s,0,'answer','עוגת דבש')
+assert.equal(calls,at599+2)
+assert.equal(count('2026-12-18'),1)
+console.log('Unlimited sequential attempts, fifth-answer learning, daily 600 cap and Israel midnight reset passed')

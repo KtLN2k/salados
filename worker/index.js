@@ -84,7 +84,7 @@ async function next(r,now,db){
  r.q={id:t.id,mode:t.type==='T'?(rand(2)?'new':'old'):t.type==='H'?'history':'rare'}
  r.q.adjust=await calibrate(db,t)
  delete r.judged
- for(const p of r.players){delete p.judging;delete p.checks}
+ for(const p of r.players)delete p.judging
  r.start=Date.now()+(r.number===1?4000:0);r.end=r.start+ROUND_MS
  for(const p of r.players){p.done=!!p.out;p.answers=[];delete p.result}
 }
@@ -273,13 +273,13 @@ async function rooms(req,db,kids=false,env={}){
     if(!answer&&judgeTopic(t)&&judgeText(b.word)&&!correctionFor(t,b.word)&&(job||judgeLimit(env))){
      const digest=await judgeHash(plain(b.word))
      let verdict=r.judged?.[digest]
-     if(!job&&!verdict&&(me.checks||0)<3&&alive(r).length>=2){
+     if(!job&&!verdict&&alive(r).length>=2){
       // Commit the reservation before spending quota. On CAS contention the
       // network call runs only once, and another seat can still finish.
       const until=received+judgeWindow
       if(now<until){
        const id=crypto.randomUUID()
-       me.judging={id,until};me.checks=(me.checks||0)+1
+       me.judging={id,until}
        r.judgeWitness??=crypto.randomUUID()
        const held=await db.prepare('UPDATE rooms SET rev=rev+1,body=? WHERE code=? AND rev=?')
         .bind(JSON.stringify(r),r.code,row.rev).run()
