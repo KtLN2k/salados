@@ -145,3 +145,16 @@ const adapted={...smoothie,adjust:await calibrate(db,smoothie)}
 assert.equal(adapted.adjust[blended.key],-1)
 assert.equal(ctx.effectiveRank(adapted,blended),Math.max(0,blended.i-1))
 assert.equal(resolve(adapted,'badword',false),null)
+
+// Read aliases counted by previous releases under the current concept.
+{
+ const topic=bank.get('flying'),key=ctx.normalize('יתוש')
+ for(const [label,n] of [['יתוש',3],['יתושה',2],['יתוש זכר',5],['@total',10],['@rounds',5]])
+  db.prepare('INSERT OR REPLACE INTO question_counts VALUES(?,?,?)').bind(topic.id,label.startsWith('@')?label:ctx.normalize(label),n).run()
+ const {questionCounts}=runInNewContext(read('worker/learning.js','utf8')+';({questionCounts})')
+ const counts=await questionCounts(db,topic)
+ assert.equal(counts.get(key),10)
+ assert.equal(counts.get('@total'),10)
+ assert.equal(counts.get('@rounds'),5)
+ assert(!counts.has(ctx.normalize('יתוש זכר')))
+}

@@ -383,3 +383,17 @@ const adjusted=await calibrate(db,questionIndex.get(zipper))
 assert.equal(adjusted[high[0].key],1)
 assert.equal(adjusted[high[1].key],-1)
 console.log('Contextual rarity: both top bands, real frequency adjustments, anonymous prior, approval, food, travel and original wording passed')
+
+for(const [id,a,b] of [
+ ['flying','יתוש','יתוש זכר'],['flying','פרפר לבן','פרפר'],['flying','דבורת דבש','דבורה'],
+ ['flying','עש','עש הבגדים'],['flying','דבור','צרעה מזרחית'],['q42fab1d0b182','לוב','ליביה']
+]){
+ const state=await setup(enabled,id),before=calls
+ await send(state,0,'answer',a)
+ const result=await send(state,1,'answer',b)
+ assert.equal(result.phase,'results')
+ assert(result.players.every(p=>p.result.score===0))
+ assert.deepEqual(result.players.map(p=>p.result.cancelled[0]),[a,b])
+ assert.equal(calls,before)
+}
+console.log('Animal and country variants cancel as duplicates with original labels and no AI call')

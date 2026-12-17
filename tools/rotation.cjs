@@ -52,6 +52,23 @@ function review({read,catalog,normalize}){
   }
   t.approved=t.edited=true
  }
+ // Collapse reviewed descriptions after grading. A change of label must
+ // not redistribute the rest of the question across the six bands.
+ for(const line of lines('answer-groups.txt')){
+  const [scope,terms]=line.split('|'),[base,...variants]=terms.split(',')
+  for(const id of scope.split(' ')){
+   const t=byId.get(id)
+   if(!t?.rows.flat().includes(base)||variants.includes(base)||!variants.length||variants.some(v=>!normalize(v)||v.length>50||/[<>]/.test(v)))throw Error('Missing base '+id+' '+base)
+   const aliases=new Set([...(t.spellings[base]||[]),...variants])
+   t.rows=t.rows.map(row=>row.filter(word=>{
+    if(!variants.includes(word))return true
+    for(const form of t.spellings[word]||[])aliases.add(form)
+    delete t.spellings[word]
+    return false
+   }))
+   t.spellings[base]=[...aliases]
+  }
+ }
  for(const line of lines('rotation.txt')){
   const [id,title,group,opening,...extra]=line.split('|'),t=byId.get(id)
   if(!t||extra.length||!['','start'].includes(opening)||!/^[a-z-]*$/.test(group))throw Error('Invalid approval '+id)
