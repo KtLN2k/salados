@@ -19,6 +19,11 @@ const vote=(i,day,answer,status)=>request(i,{action:'sparkVote',day,answer},stat
 const first=await request(0)
 assert.deepEqual(Object.keys(first).sort(),['art','day','kind','options','prompt'])
 assert.equal(first.day,'2026-12-17')
+assert.equal(first.art.chests.length,3)
+const candidates=[0,1,2].filter(x=>[x!==1,x===0,x!==0].filter(Boolean).length===1)
+assert.deepEqual(candidates,[sparkFor(first.day).correct])
+const weekdays=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת']
+let calendarQuestions=0
 for(const invalid of [null,true,'1',-1,4,0.5,{}])await vote(0,first.day,invalid,400)
 assert(!(await request(0)).result)
 await Promise.all(Array.from({length:20},(_,i)=>vote(0,first.day,i%4)))
@@ -62,6 +67,15 @@ for(let i=0;i<371;i++){
  assert(c.why.length>20&&c.answers[c.correct])
  if(c.kind==='choice')assert.equal(new Set(d.options).size,4,JSON.stringify(d))
  else assert(!d.options)
+ const calendar=c.prompt.match(/^שלשום היה יום (.+?)\. איזה יום יהיה בעוד (\d+) ימים מהיום/)
+ if(calendar){
+  const start=weekdays.indexOf(calendar[1])
+  assert.notEqual(start,-1)
+  const date=new Date(Date.UTC(2026,0,4+start))
+  date.setUTCDate(date.getUTCDate()+2+Number(calendar[2]))
+  assert.equal(c.answers[c.correct],weekdays[date.getUTCDay()])
+  calendarQuestions++
+ }
  prompts.add(JSON.stringify([d.prompt,d.art]))
  const solved=await vote(36,d.day,c.kind==='choice'?c.correct:c.answers[c.correct].split('|')[0])
  assert(solved.result.won,d.day)
@@ -69,6 +83,7 @@ for(let i=0;i<371;i++){
  assert.equal(solved.result.distribution.reduce((s,x)=>s+x.n,0),solved.result.total)
 }
 assert.equal(prompts.size,371)
+assert.equal(calendarQuestions,17)
 time=Date.parse('2027-07-10T20:59:59Z')
 assert.equal((await request(0)).day,'2027-07-10')
 time+=1000

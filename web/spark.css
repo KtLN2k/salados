@@ -59,3 +59,11 @@ dialog:has(#spark) #heading{font-size:clamp(24px,7vw,34px);font-weight:950;lette
 .spark-art strong,.spark-art b{max-width:100%;overflow-wrap:anywhere}
 .spark-art b{font-size:clamp(19px,5.6vw,28px);white-space:pre-wrap}
 .spark-art{grid-template-columns:minmax(0,1fr)}
+.spark-lamp::after{content:"";position:absolute;right:1px;top:2px;width:9px;height:9px;background:#ff6668;border:2px solid;border-radius:50%}
+.spark-lamp.played::after{background:var(--lime)}
+.spark-lamp.played svg{animation:none}
+#spark .spark-chest{display:flex;align-items:center;gap:10px;padding:4px 9px;font-size:clamp(16px,4.4vw,20px)}
+#spark .spark-chest svg{width:43px;height:36px}
+.spark-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#spark .spark-luck{margin:12px 0 0;font-size:15px;font-weight:750}
+#spark .spark-share{font-size:16px}

@@ -246,7 +246,7 @@ installSettings()
 scorePlayer.install()
 if(!openSettingsRoute()){
  home()
- if(!new URLSearchParams(location.search).has('room')&&location.hash!=='#leaders')launchSalados()
+ if(!new URLSearchParams(location.search).has('room')&&!['#leaders','#daily'].includes(location.hash))launchSalados()
 }
 actions.dictionary=()=>{
  const total=answerCount
