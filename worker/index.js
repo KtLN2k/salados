@@ -168,7 +168,7 @@ async function rooms(req,db,kids=false,env={}){
  }
  const now=Date.now(),act=b.action
  if(!kids&&['pushInfo','pushOn','pushOff'].includes(act)){
-  try{return await reminderRequest(db,b,await boardPlayer(b.token),req,now)}
+  try{return await reminderRequest(db,b,await boardPlayer(b.token),req,now,env)}
   catch{return problem('לא הצלחנו לעדכן את התזכורת. נסו שוב',503)}
  }
  if(!kids&&['spark','sparkVote','sparkStatus'].includes(act))return sparkRequest(db,b,await boardPlayer(b.token),now)
@@ -382,9 +382,6 @@ async function rooms(req,db,kids=false,env={}){
  return problem('החדר מתעדכן, נסו שוב',503)
 }
 export default {
- async scheduled(controller,env){
-  await dailyReminders(env,controller.scheduledTime)
- },
  async fetch(req,env){
   const path=new URL(req.url).pathname
   if(path==='/api/judge/status'&&req.method==='GET')return reply({configured:!!judgeLimit(env)})

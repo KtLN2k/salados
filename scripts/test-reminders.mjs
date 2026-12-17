@@ -3,10 +3,23 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {dbForPreview} from './sqlite.mjs'
-import worker from '../dist/salados/index.js'
+import worker,{ReminderClock} from '../dist/salados/index.js'
 const DB=dbForPreview(),env={DB},tokens=Array.from({length:35},()=>crypto.randomUUID())
 let now=Date.parse('2026-12-17T10:20:00Z')
 Date.now=()=>now
+const config=JSON.parse(readFileSync('wrangler.example.json','utf8'))
+assert.equal(config.durable_objects.bindings.find(b=>b.name==='REMINDER_CLOCK').class_name,'ReminderClock')
+assert(config.migrations.some(m=>m.new_sqlite_classes?.includes('ReminderClock')))
+assert.equal(config.triggers,undefined)
+let wake=null
+const storage={async getAlarm(){return wake},async setAlarm(time){wake=time}}
+const clock=new ReminderClock({storage},env)
+env.REMINDER_CLOCK={getByName(name){
+ assert.equal(name,'daily')
+ return {fetch:()=>clock.fetch()}
+}}
+const scheduledAt=iso=>assert.equal(wake,Date.parse(iso))
+
 const request=async(i,action,fields={},status=200,origin='https://salados.co.il')=>{
  const res=await worker.fetch(new Request('https://salados.co.il/api/room',{method:'POST',headers:{'Content-Type':'application/json',origin},
   body:JSON.stringify({token:tokens[i],action,...fields})}),env)
@@ -22,6 +35,7 @@ const result=await request(0,'sparkVote',{day:due.day,answer:0})
 assert(result.result)
 assert((await request(0,'sparkStatus')).played)
 const [a,b]=await Promise.all([request(0,'pushInfo'),request(1,'pushInfo')])
+scheduledAt('2026-12-17T16:00Z')
 assert.equal(a.key,b.key)
 assert.deepEqual(Object.keys(a).sort(),['enabled','key'])
 assert.equal(a.enabled,false)
@@ -45,11 +59,14 @@ globalThis.fetch=async(endpoint,opts)=>{
 }
 const tick=async iso=>{
  now=Date.parse(iso)
- await worker.scheduled({scheduledTime:now},env)
+ wake=null
+ await clock.alarm()
 }
 await tick('2026-12-17T15:00Z')
 assert.equal(sends.length,0)
+scheduledAt('2026-12-17T16:00Z')
 await Promise.all([tick('2026-12-17T16:00Z'),tick('2026-12-17T16:00Z')])
+scheduledAt('2026-12-18T16:00Z')
 assert.deepEqual(sends.map(x=>x.endpoint).sort(),[url(1),url(2),url(4)].sort())
 assert(!(await request(2,'pushInfo',{endpoint:url(2)})).enabled)
 await enable(1)
@@ -79,7 +96,9 @@ now=Date.parse('2027-07-10T08:00Z')
 for(let i=0;i<30;i++)await enable(i)
 await tick('2027-07-10T15:00Z')
 assert.equal(sends.length,20)
-await tick('2027-07-10T15:01Z')
+scheduledAt('2027-07-10T15:00:10Z')
+await tick('2027-07-10T15:00:10Z')
+scheduledAt('2027-07-11T15:00Z')
 await tick('2027-07-10T16:00Z')
 assert.equal(sends.length,30)
 assert.equal(new Set(sends.map(x=>x.endpoint)).size,30)
@@ -150,3 +169,19 @@ assert.equal(client.actions.at(-1),'pushOff')
 assert.equal(client.attempts(),1)
 assert.equal((await request(32,'pushInfo',{endpoint:url(32)})).enabled,false)
 console.log('Reminder UI: iOS instructions, blocked permission, explicit opt-in, renewal, double-click and disable passed')
+
+// Persist across restarts, deadline changes and transient database failures.
+await tick('2027-03-25T16:00Z')
+scheduledAt('2027-03-26T15:00Z')
+await tick('2027-10-30T15:00Z')
+scheduledAt('2027-10-31T16:00Z')
+now=Date.parse('2027-10-31T16:00Z')
+const restarted=new ReminderClock({storage},env)
+await restarted.fetch()
+scheduledAt('2027-10-31T16:00Z')
+const outage=new ReminderClock({storage},{DB:{prepare(){throw Error('offline')}}})
+await assert.rejects(outage.alarm(),/offline/)
+scheduledAt('2027-10-31T16:01Z')
+await tick('2027-10-31T16:01Z')
+scheduledAt('2027-11-01T16:00Z')
+console.log('Reminder alarm: winter, summer, both DST boundaries, resumption, backoff and next batch passed')

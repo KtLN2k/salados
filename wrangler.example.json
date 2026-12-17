@@ -11,7 +11,10 @@
     }
   ],
   "workers_dev": true,
-  "triggers": { "crons": ["* 15,16 * * *"] },
+  "durable_objects": {
+    "bindings": [{ "name": "REMINDER_CLOCK", "class_name": "ReminderClock" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ReminderClock"] }],
   "routes": [
     { "pattern": "salados.co.il", "custom_domain": true },
     { "pattern": "www.salados.co.il", "custom_domain": true }
