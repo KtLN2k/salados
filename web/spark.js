@@ -53,12 +53,13 @@ const dailySpark=(()=>{
   let d,busy=false,timer
   const active=()=>dialog.open&&el.isConnected&&serial===seq
   function render(){
-   $('.spark-lamp')?.classList.toggle('played',!!d.result)
-   if(d.result)save('spark-done',d.day)
+   lobbyNews.syncLamp(d.day,!!d.result)
    el.innerHTML='<div class="spark-day">'+stamp(d.day)+' · '+(d.result?'התוצאות של היום':'שאלה אחת ביום')+'</div><h3 class="spark-q">'+esc(d.prompt)+'</h3>'+
     (d.art?'<div class="spark-art">'+figure(d.art)+'</div>':'')+(d.result?'<div class="spark-stats">'+stats(d.result)+'</div><button type="button" class="spark-send spark-share">אתגרו חברים בלי לגלות את הפתרון</button>':ballot(d))
    dialog.scrollTop=0
    if(d.result){
+    el.insertAdjacentHTML('beforeend','<div class="reminder-slot"></div>')
+    dailyAlerts.mount(el.querySelector('.reminder-slot'))
     el.querySelector('.spark-share').onclick=e=>share(d.result,d.day,e.currentTarget)
     return
    }

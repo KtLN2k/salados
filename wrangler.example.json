@@ -11,6 +11,7 @@
     }
   ],
   "workers_dev": true,
+  "triggers": { "crons": ["* 15,16 * * *"] },
   "routes": [
     { "pattern": "salados.co.il", "custom_domain": true },
     { "pattern": "www.salados.co.il", "custom_domain": true }

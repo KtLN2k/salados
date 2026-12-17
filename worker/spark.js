@@ -1,6 +1,11 @@
 // Only the server selects the card and closes the day. Keep the first valid
 // vote, including when multiple tabs submit different answers at once.
 const sparkReady=new WeakSet()
+async function ensureSpark(db){
+ if(sparkReady.has(db))return
+ for(const sql of sparkDDL)await db.prepare(sql).bind().run()
+ sparkReady.add(db)
+}
 function sparkKey(s){
  return s.normalize('NFKC').replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c7]/g,'')
   .replace(/['"״׳]/g,'').trim().replace(/[\s־-]+/g,' ').replace(/^0+(?=\d)/,'')
@@ -27,14 +32,12 @@ async function sparkRequest(db,b,who,now){
  if(submitting&&b.day!==day)return problem('החידה התחלפה. פתחו את החידה החדשה',409)
  const bucket=submitting?await sparkBucket(card,b.answer,day):null
  if(submitting&&bucket===null)return problem(kind==='number'?'כתבו עד חמש ספרות':'יש להזין תשובה קצרה בעברית')
- if(!sparkReady.has(db)){
-  await db.batch(sparkDDL.map(sql=>db.prepare(sql).bind()))
-  sparkReady.add(db)
- }
+ await ensureSpark(db)
  if(submitting){
   await db.prepare('INSERT INTO spark_votes(day,player,bucket) VALUES(?,?,?) ON CONFLICT(day,player) DO NOTHING').bind(day,who,bucket).run()
  }
  const mine=await db.prepare('SELECT bucket FROM spark_votes WHERE day=? AND player=?').bind(day,who).first()
+ if(b.action==='sparkStatus')return reply({day,played:!!mine})
  if(!mine)return reply(view)
  // One snapshot for all totals. Never return other profiles or raw Hebrew.
  const rows=(await db.prepare('SELECT bucket,count(*) AS n FROM spark_votes WHERE day=? GROUP BY bucket ORDER BY n DESC,bucket').bind(day).all()).results

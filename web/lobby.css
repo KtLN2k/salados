@@ -1,0 +1,76 @@
+.home header{position:relative;z-index:6}
+.home header .tools{gap:clamp(4px,1.05vw,16px)}
+.tools button.news-icon{position:relative;width:44px;height:44px;flex:none}
+.tools .news-icon svg{width:40px;height:40px}
+.tools .news-icon.unread:after{content:"";position:absolute;top:1px;right:-1px;width:9px;height:9px;background:var(--lime);border:2px solid;border-radius:50%}
+.home .tools .sound{width:44px}
+.home .tools .spark-lamp{height:52px}
+.home .tools .spark-anchor{display:flex;position:relative;align-items:center}
+#spark-invite{
+ position:absolute;top:calc(100% + 11px);right:0;display:flex;align-items:center;
+ background:var(--paper);border:2.5px solid var(--ink);box-shadow:4px 4px var(--ink);
+ width:min(305px,calc(100vw - 2 * var(--edge) - 4px));padding:4px 8px 5px 3px;
+ border-radius:13px;isolation:isolate;transform-origin:calc(100% - 23px) top;
+}
+#spark-invite:before{content:"";position:absolute;top:-9px;right:15px;width:14px;height:14px;
+ transform:rotate(-45deg);background:var(--paper);border-top:2.5px solid;border-right:2.5px solid;z-index:-1}
+#spark-invite button{white-space:normal;transform:none}
+#spark-invite .spark-try{display:block;flex:1;min-width:0;text-align:right;font-size:1rem;line-height:1.23;padding:6px 3px 6px 0}
+#spark-invite strong{display:block;font-weight:900;letter-spacing:-.015em}
+#spark-invite span{font-size:.94rem;display:inline-block;margin-top:4px;font-weight:730;background:linear-gradient(transparent 55%,var(--lime) 55%)}
+#spark-invite .spark-hide{width:40px;align-self:stretch;flex:none}
+#spark-invite .spark-hide svg{width:20px;height:20px}
+@media(prefers-reduced-motion:no-preference){
+ #spark-invite{animation:tip-in .33s cubic-bezier(.16,.94,.38,1.27) both}
+ @keyframes tip-in{from{opacity:0;transform:scale(.78) translateY(-8px)}to{opacity:1;transform:none}}
+}
+@media(max-width:550px){
+ .home .tools .spark-lamp{width:44px;height:44px}
+ .home .tools .spark-lamp svg{width:43px;height:43px}
+ .tools .news-icon svg{width:36px;height:36px}
+}
+@media(max-width:355px){
+ .home header .tools{gap:1px}
+ .home .tools .sound,.home .tools .gear,.home .tools button.news-icon{width:41px;min-width:41px}
+ #spark-invite .spark-try{font-size:.95rem}
+}
+@media(max-width:295px){
+ .home header .mini{display:none}
+ .home header{justify-content:flex-end}
+}
+@media(max-height:430px){
+ #spark-invite{top:calc(100% + 6px);padding-block:0}
+ #spark-invite .spark-try{font-size:.94rem}
+ #spark-invite .spark-try span{display:none}
+}
+dialog:has(#salados-news),dialog:has(.rules){width:min(510px,92vw);max-height:90dvh;padding-inline:clamp(12px,4vw,23px);padding-bottom:20px;overflow-anchor:none}
+dialog:has(#salados-news) #heading,dialog:has(.rules) #heading{font-weight:950;letter-spacing:-.035em;font-size:clamp(1.4rem,6vw,2rem)}
+#salados-news{text-align:right;line-height:1.32}
+#salados-news p,.reminder-slot p{margin:5px 0 0;font-size:1rem;line-height:1.35;font-weight:570}
+#salados-news h3,.reminder-slot h3{font-size:1.17rem;margin:0;line-height:1.2;font-weight:900;letter-spacing:-.01em}
+.news-date{display:flex;align-items:center;gap:12px;padding:6px 0 11px}
+.news-date:after{content:"";height:8px;flex:1;background:radial-gradient(#141311 1.2px,transparent 1.35px) 0 0/5px 5px}
+.news-date time{font-size:.93rem;font-weight:850;transform:rotate(-1deg);background:var(--purple);border:2px solid;padding:3px 9px}
+.news-feature{background:#ffdc57;border:2.5px solid;box-shadow:3px 3px;padding:13px 15px;margin:0 0 15px}
+#salados-news .news-feature h3{font-size:1.5rem}
+#salados-news .news-play,.reminder-slot button{display:inline-flex;min-height:44px;margin-top:10px;font-size:1rem;font-weight:850;line-height:1.2;box-shadow:3px 3px;border:2px solid;background:var(--lime);padding:7px 15px}
+#salados-news .news-play{background:var(--paper)}
+#salados-news .news-play:active,.reminder-slot button:active{transform:translate(2px,2px);box-shadow:1px 1px}
+.reminder-slot button[hidden]{display:none}
+.reminder-slot,.news-change{text-align:right;padding:14px 2px 6px}
+.reminder-slot:empty{display:none}
+.news-change{border-top:2px solid;margin-top:10px}
+.reminder-slot h3{display:flex;align-items:center;gap:7px}
+.reminder-slot svg{width:22px;height:22px}
+#salados-news .reminder-slot{padding-top:5px}
+#spark .reminder-slot{margin-top:17px;border-top:2px solid}
+/* A keyboard can leave a portrait phone in a very narrow landscape viewport. */
+@media(max-width:559px) and (orientation:landscape){
+ .home .hero{display:flex;flex-direction:column;gap:0}
+ .home .art,.home footer{display:none}
+ .home .copy{width:100%;padding:8px 0 12px}
+ .home .wordmark{max-height:48px;width:65%}
+ .home .subtitle{font-size:1.12rem;margin-top:5px}
+ .home .actions{margin-block:10px}
+ .home #hall{width:100%;margin:0;transform:none}
+}

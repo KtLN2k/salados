@@ -46,6 +46,7 @@ function startHall(){
  renderKitButton()
  const box=$('#hall')
  if(!box||/^\d{6}$/.test(codeFromURL()))return
+ lobbyNews.check()
  box.innerHTML='<div class="league-title"><strong>'+icon('trophy')+' המובילים</strong><span id="population" title="שחקנים פעילים ב־50 השניות האחרונות">בודקים חיבור…</span></div>'+
   '<div id="queue-count" role="status"></div><div class="board-tabs" role="group" aria-label="סוג הדירוג">'+hallTabs.map((t,i)=>'<button data-act="switchTable:'+i+'" aria-pressed="'+(i===hallChoice)+'">'+t[1]+'</button>').join('')+'</div>'+
   '<div id="board-rows"><div class="empty-board">טוענים תוצאות…</div></div>'+
@@ -135,6 +136,7 @@ async function refreshHall(){
   updateCareer(d.points)
   if(!hall?.isConnected)return
   hallData=d
+  if($('#hall'))lobbyNews.check()
   $('#population').textContent=populationLabel(d.online)
   const waiting=d.waitingCount||0
   $('#queue-count').textContent=waiting===0?'כרגע אין ממתינים לראש בראש':waiting===1?'שחקן אחד מחפש יריב עכשיו':waiting.toLocaleString('en-US')+' שחקנים מחפשים יריב'
