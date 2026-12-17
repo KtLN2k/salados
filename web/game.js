@@ -276,7 +276,7 @@ if(!openSettingsRoute()){
 }
 actions.dictionary=()=>{
  const total=answerCount
- modal('מאגר התשובות','<div class="lookup"><p>'+total.toLocaleString('en-US')+' תשובות שונות · '+activeQuestions.length.toLocaleString('en-US')+' שאלות פתוחות</p><input id="lookup" type="search" maxlength="50" aria-label="חיפוש תשובה" autocomplete="off" placeholder="למשל אננס או שמן גזר"><select id="scope" aria-label="בחירת נושא"><option value="">כל הנושאים</option>'+activeQuestions.slice().sort((a,b)=>a.prompt.localeCompare(b.prompt,'he')).map(t=>'<option value="'+t.id+'">'+t.prompt+'</option>').join('')+'</select><div class="findings" aria-live="polite"></div><p class="note"></p></div>'+btn('סגירה','close','check'))
+ modal('מאגר התשובות','<div class="lookup"><p>'+total.toLocaleString('en-US')+' תשובות שונות · '+activeQuestions.length.toLocaleString('en-US')+' שאלות פתוחות</p><input id="lookup" type="search" maxlength="50" aria-label="חיפוש תשובה" autocomplete="off" placeholder="למשל גזר או גלגל הצלה"><select id="scope" aria-label="בחירת נושא"><option value="">כל הנושאים</option>'+activeQuestions.slice().sort((a,b)=>a.prompt.localeCompare(b.prompt,'he')).map(t=>'<option value="'+t.id+'">'+t.prompt+'</option>').join('')+'</select><div class="findings" aria-live="polite"></div><p class="note"></p></div>'+btn('סגירה','close','check'))
  const input=$('#lookup'),scope=$('#scope'),out=$('.findings')
  let limit=20
  function refresh(){
@@ -284,7 +284,7 @@ actions.dictionary=()=>{
   const topics=activeQuestions.filter(t=>!scope.value||scope.value===t.id)
   const exact=[],related=[]
   if(!q&&!scope.value){
-   out.innerHTML='<div class="examples">'+['אננס','שמן גזר','בריסטה'].map(w=>'<button>'+w+'</button>').join('')+'</div>'
+   out.innerHTML='<div class="examples">'+['גזר','גלגל הצלה','מתמטיקה'].map(w=>'<button>'+w+'</button>').join('')+'</div>'
    out.querySelectorAll('button').forEach(b=>b.onclick=()=>{input.value=b.textContent;refresh()})
    $('.lookup .note').textContent='בחרו נושא לעיון בכל התשובות שלו, או חפשו מילה כדי להשוות בין נושאים.'
    return
@@ -318,7 +318,7 @@ actions.dictionary=()=>{
   }
   const more=out.querySelector('.more')
   if(more)more.onclick=()=>{limit+=30;refresh()}
-  $('.lookup .note').textContent='דרגות הבסיס מוצגות לפי נושא. בחדרים השכיחות יכולה לשנות דרגה אחת. בשאלות זמן הסדר מתהפך לפי היעד.'
+  $('.lookup .note').textContent='אלה דרגות הבסיס לכל שאלה. אחרי שיצטברו מספיק תשובות, השכיחות במשחקים יכולה להעלות או להוריד את הדירוג בדרגה אחת.'
  }
  let lookupTimer
  scope.onchange=()=>{limit=20;clearTimeout(lookupTimer);refresh()}
