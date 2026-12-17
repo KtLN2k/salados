@@ -133,7 +133,9 @@ function scheduleSync(ms){
  // Keep the fast cadence for a paired countdown or a locked answer.
  // Reading the question needs fewer requests. Deadline sync still wins.
  const cadence=sessionDelay(net)??(document.hidden?4500:r.duel?(r.phase==='play'&&r.q&&!mySeat(r).done?1700:r.phase==='results'?2400:680):r.ball&&['play','results'].includes(r.phase)?520:net.display?830:r.phase==='play'?(mySeat(r).done?720:1250):r.phase==='final'?4000:1500)
- polling=setTimeout(()=>command('sync'),ms??(net.offline?cadence:Math.max(85,Math.min(cadence,until<0&&net.display?cadence:until+65))))
+ // After the deadline the server may still be checking an in-time answer.
+ const due=until<0&&net.display?cadence:until<0&&r.phase==='play'&&r.q&&!r.ball?450:until+65
+ polling=setTimeout(()=>command('sync'),ms??(net.offline?cadence:Math.max(85,Math.min(cadence,due))))
 }
 async function command(action,extra={}){
  const session=net
@@ -233,7 +235,7 @@ actions.netFinal=()=>command('final')
 actions.netAgain=()=>command('again')
 function netGame(r){
  const raw=r.players.map(p=>p.name)
- game={online:true,judge:!!r.judge,durationMs:r.end-r.start,teams:r.teams?r.players.map(p=>p.team):null,who:Math.max(0,r.players.findIndex(p=>p.id===r.me)),raw,players:raw.map(labelName),fruits:r.players.map(p=>validFruit(p.fruit)),looks:r.players.map(p=>p.look),skins:r.players.map(p=>p.tone),totals:r.players.map(p=>p.total),
+ game={online:true,judge:!!(r.judge||r.dictionary),durationMs:r.end-r.start,teams:r.teams?r.players.map(p=>p.team):null,who:Math.max(0,r.players.findIndex(p=>p.id===r.me)),raw,players:raw.map(labelName),fruits:r.players.map(p=>validFruit(p.fruit)),looks:r.players.map(p=>p.look),skins:r.players.map(p=>p.tone),totals:r.players.map(p=>p.total),
   log:[],sets:raw.map(()=>[]),i:r.number-1,limitLabel:r.length||'∞',topic:r.q?{...questionIndex.get(r.q.id),...r.q}:null}
 }
 function countdown(r){
@@ -253,7 +255,7 @@ function countdown(r){
 }
 function waiting(r){
  const sent=r.mine.length>0
- show('<section class="net-box">'+tag('שאלה '+r.number)+actor(mySeat(r).fruit,sent?'idle':'loss','mini-run',mySeat(r).tone,mySeat(r).look)+'<h1>'+(sent?'התשובה ננעלה!':r.checking||net.pick?.checking?'בודקים את התשובה…':'נגמר הזמן')+'</h1>'+(sent&&net.pick?'<p><bdi>'+esc(net.pick.word)+'</bdi></p>':'')+'<div id="finished-seats" class="seats"></div><p class="watch" id="time-left"></p></section>','#c0fa34')
+ show('<section class="net-box">'+tag('שאלה '+r.number)+actor(mySeat(r).fruit,sent?'idle':'loss','mini-run',mySeat(r).tone,mySeat(r).look)+'<h1>'+(sent?'התשובה התקבלה!':r.checking||net.pick?.checking?'בודקים את התשובה…':'נגמר הזמן')+'</h1>'+(sent&&net.pick?'<p><bdi>'+esc(net.pick.word)+'</bdi></p>':'')+'<div id="finished-seats" class="seats"></div><p class="watch" id="time-left"></p></section>','#c0fa34')
  const draw=()=>{const el=$('#time-left');if(el)el.textContent=onlineRemaining()>0?'מחכים לשאר השחקנים · '+Math.ceil(onlineRemaining()/1000)+' שניות':'מחשבים תוצאות…'}
  draw();beat=setInterval(draw,200)
 }
@@ -283,7 +285,7 @@ function renderRoom(r,action=''){
  if(r.ball&&r.phase!=='lobby')return lastBallClient.renderBall(r,oldState,action)
  const me=mySeat(r)
  const phase=r.phase==='play'?(!r.q?'countdown':net.display?'display':me.done||onlineRemaining()<=0?'waiting':'active'):r.phase
- const key=[r.turn,phase,phase==='final'?r.host+':'+shownPlayers(r).length:phase==='results'?shownPlayers(r).length:''].join('/')
+ const key=[r.turn,phase,phase==='waiting'?r.mine.length:phase==='final'?r.host+':'+shownPlayers(r).length:phase==='results'?shownPlayers(r).length:''].join('/')
  const changed=key!==netKey
  if(changed){
   netKey=key;clearInterval(beat)
@@ -314,7 +316,7 @@ function renderRoom(r,action=''){
  if(phase==='lobby')updateLobby(r)
  if(net?.display)document.body.classList.add('projected')
  if(phase==='active'){
-  game.judge=!!r.judge
+  game.judge=!!(r.judge||r.dictionary)
   if(clock)clock.end=performance.now()+onlineRemaining()
   if(net.pick&&!r.checking&&!net.pick.sending&&action==='sync')transmitPick(net)
  }
@@ -331,7 +333,9 @@ function renderRoom(r,action=''){
 function onlineAnswer(word,checking=false){
  if(!net||net.pick)return
  net.pick={word,turn:net.state.turn,sending:false,checking}
- $('#status').textContent=checking?'בודקים את התשובה… זמן השליחה נשמר':'שולחים את התשובה…'
+ const status=$('#status')
+ status.className=checking?'status judging':'status'
+ status.textContent=checking?'בודקים את התשובה…':'שולחים את התשובה…'
  transmitPick(net)
 }
 async function transmitPick(session){
@@ -343,7 +347,7 @@ async function transmitPick(session){
  if(reply?.note&&session===net&&session.pick===pick&&$('#entry')&&!mySeat(session.state).done){
   session.pick=null
   const field=$('#entry'),changed=field.value.trim()!==pick.word
-  tryAgain(reply.note)
+  tryAgain(reply.note,!changed&&pick.checking&&correctionFor(game.topic,pick.word))
   if(changed)field.setSelectionRange?.(field.value.length,field.value.length)
   return
  }

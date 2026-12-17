@@ -84,6 +84,10 @@ form input{width:100%;min-width:0;padding:14px;font-size:1.3rem}
 form input:focus-visible{outline:none}form:focus-within{box-shadow:5px 5px var(--ink)}
 form button{background:var(--lime);border-right:3px solid;width:74px;font-size:1.6rem}
 .status{min-height:60px;margin-top:16px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:1rem}
+.status.judging{font-weight:800}
+.status.judging::before{content:"";width:15px;height:15px;flex:none;border-radius:50%;border:3px solid var(--ink);border-inline-start-color:transparent}
+@media(prefers-reduced-motion:no-preference){.status.judging::before{animation:check-turn .8s linear infinite}}
+@keyframes check-turn{to{transform:rotate(1turn)}}
 .status.ok{background:var(--ink);color:var(--paper)}
 .status .rank,.hit .rank{font-size:1.34rem;color:var(--accent)}
 .sent{min-height:46px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}

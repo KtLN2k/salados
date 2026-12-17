@@ -84,7 +84,7 @@ async function next(r,now,db){
  r.q={id:t.id,mode:t.type==='T'?(rand(2)?'new':'old'):t.type==='H'?'history':'rare'}
  r.q.adjust=await calibrate(db,t)
  delete r.judged
- for(const p of r.players)delete p.judging
+ for(const p of r.players){delete p.judging;delete p.checkResult}
  r.start=Date.now()+(r.number===1?4000:0);r.end=r.start+ROUND_MS
  for(const p of r.players){p.done=!!p.out;p.answers=[];delete p.result}
 }
@@ -106,6 +106,10 @@ function settle(r,now){
  r.samples=sets.flatMap(set=>set.length?[set[0].key]:[])
  const results=r.unique?tally(sets):sets.map(a=>tally([a])[0])
  r.players.forEach((p,i)=>{
+  if(!p.answers.length&&!p.out&&(p.checkResult||p.judging)){
+   results[i].word=p.checkResult||'הבדיקה לא הושלמה'
+   results[i].checkFailed=true
+  }
   if(r.duel&&results[i].score>(p.best?.score||0)){
    const {word,rank,score}=results[i]
    p.best={word,rank,score}
@@ -271,8 +275,9 @@ async function rooms(req,db,kids=false,env={}){
     const t={...questionIndex.get(r.q.id),...r.q}
     const left=r.end-received,duration=r.end-r.start
     let answer=evaluateAnswer(t,b.word,left,false,false,duration)
-    if(!answer&&judgeTopic(t)&&judgeText(b.word)&&!correctionFor(t,b.word)&&(job||judgeLimit(env))){
-     const digest=await judgeHash(plain(b.word))
+    delete me.checkResult
+    if(!answer&&judgeTopic(t)&&judgeText(b.word)){
+     const digest=await judgeHash(judgeForm(t,b.word))
      let verdict=r.judged?.[digest]
      if(!job&&!verdict&&alive(r).length>=2){
       // Commit the reservation before spending quota. On CAS contention the
@@ -301,8 +306,13 @@ async function rooms(req,db,kids=false,env={}){
      }
      answer=judgeAward(t,b.word,verdict,left,duration)
      if(answer)answer.judged=true
-     if(!verdict)note='הבדיקה הנוספת לא זמינה. נסו תשובה אחרת'
-     else if(!answer)note='לא הצלחנו לאשר. נסו תשובה אחרת'
+     if(!answer){
+      if(job?.verdict.offline)note=retryText(t,b.word)
+      else if(job?.verdict.limited)note='המכסה היומית נגמרה. נסו מילה מהמילון'
+      else if(!verdict)note='הבדיקה לא הושלמה. אפשר לנסות שוב'
+      else note='התשובה לא התקבלה. נסו רעיון אחר'
+      if(now>=r.end)me.checkResult=verdict?'התשובה לא התקבלה':'הבדיקה לא הושלמה'
+     }
     }
     // Only a matching answer takes the seat out of play. The revision guards concurrent submissions.
     if(answer){
@@ -356,9 +366,11 @@ async function rooms(req,db,kids=false,env={}){
   }
   if(act==='leave')return reply({left:true})
   const view=snapshot(r,me,rev,Date.now(),note)
-  if(view.phase==='play'&&view.q&&!r.ball&&!r.kids&&judgeLimit(env)&&
+  if(view.phase==='play'&&view.q&&!r.ball&&!r.kids&&
      judgeTopic({...questionIndex.get(view.q.id),mode:view.q.mode})){
-   view.judge=true
+   // Learned terms remain usable when the provider is disabled.
+   view.dictionary=true
+   view.judge=!!judgeLimit(env)
    if(me.judging?.until>Date.now())view.checking=true
   }
   return reply(view)

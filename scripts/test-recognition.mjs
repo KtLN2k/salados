@@ -8,7 +8,17 @@ const open=()=>runInNewContext(code+';({activeQuestions,questionIndex,evaluateAn
 })
 const ctx=open(),all=ctx.activeQuestions,find=id=>ctx.questionIndex.get(id)
 const answer=(id,s)=>ctx.evaluateAnswer(find(id),s,13000,false,false)
+for(const w of ['כדור','כדורים','כדור באולינג','דלעת'])assert(!answer('q9c2e2ac2907b',w))
+for(const w of ['דבק מגע','דבק חם','שרף','שרפים','בוץ','כתם','כתמים','נוזל'])assert(answer('sf7e6e355cde2',w),w)
 const same=[
+ ['s363add6b491c','שטיח','שטיח מעופף','מרבד קסמים','בשטיח קסום','magic carpet'],
+ ['q9c2e2ac2907b','נעליים','נעלים','נעלי באולינג','נעליים להשכרה','זוג נעליים','ראיתי שם נעליים','bowling shoes'],
+ ['q9c2e2ac2907b','נקניקיות','נקניקיה','נקניקייה בלחמנייה','הוט דוג','hot dogs'],
+ ['q9c2e2ac2907b','שקיות נעליים','שקית נעלים','שקית לנעליים','שקיות של נעליים','שקיות לנעלי באולינג'],
+ ['sf7e6e355cde2','ממתקים','ממתק','ממתקים דביקים','ממתקים שנמסו'],
+ ['sf7e6e355cde2','חמצוצים','חמצוץ','סוכריות גומי חמוצות'],
+ ['sf7e6e355cde2','נצנצים','ניצנצים','גליטר','glitter'],
+ ['s363add6b491c','דלעת','בדלעת','כרכרת דלעת','בכרכרה מדלעת','דלעת קסומה','pumpkin carriage'],
  ['marketfruit','אננס','לדוגמה אננס','אני הולך על אננס','התשובה היא אננס'],
  ['seaBag','מגבת','לקחתי מגבת לחוף הים'],
  ['q42a809337f20','אורגנו','שמתי קצת אורגנו','oregano'],
