@@ -383,7 +383,10 @@ actions.seek=()=>{
  history.replaceState(null,'','/')
  const ticket=searching={token:crypto.randomUUID(),at:Date.now(),fruit:soloFruit,look:soloLook,profile:playerKey(),nickname:onlineName}
  game={online:true}
- show('<section id="seeking">'+tag('ראש בראש · 7 שאלות')+'<div class="versus">'+actor(ticket.fruit,'run','vs-fruit',0,ticket.look)+'<strong>VS</strong><div class="unknown">?</div></div><h1 role="status">מחפשים יריב…</h1><div class="pulse-search"></div><div id="pool-size" role="status"></div><div class="search-time" dir="ltr">00:00</div><p>הכינוי שלך · '+labelName(onlineName)+'<br>היריב יראה את הדמות, הניקוד והתשובות שננעלו.</p>'+btn('ביטול החיפוש','cancelSeek','x','btn alt')+'</section>','#bcaaff')
+ show('<section id="seeking">'+tag('ראש בראש · 7 שאלות')+'<div class="versus">'+actor(ticket.fruit,'run','vs-fruit',0,ticket.look)+'<strong>VS</strong><div class="unknown">?</div></div><h1 role="status">מחפשים יריב…</h1><div class="pulse-search"></div><div id="pool-size" role="status"></div><div class="search-time" dir="ltr">00:00</div>'+
+  '<div id="search-options" hidden><p>ממשיכים לחפש עד שתבחרו. המשחק מול המחשב ידידותי ולא נכנס לטבלה.</p>'+
+  btn('שחקו מול המחשב','seekComputer','play')+btn('לחידה היומית','seekDaily','','btn alt')+'</div>'+
+  '<p class="search-privacy">הכינוי שלך · '+labelName(onlineName)+'<br>היריב יראה את הדמות, הניקוד והתשובות שננעלו.</p>'+btn('ביטול החיפוש','cancelSeek','x','btn alt')+'</section>','#bcaaff')
  ticket.clock=setInterval(()=>{
   const t=Math.floor((Date.now()-ticket.at)/1000)
   const clock=$('.search-time')
@@ -391,8 +394,37 @@ actions.seek=()=>{
  },1000)
  pollMatch(ticket)
 }
+function searchStatus(ticket,title,options=false){
+ clearTimeout(ticket.offerTimer)
+ const heading=$('#seeking h1')
+ if(heading.textContent!==title)heading.textContent=title
+ $('#search-options').hidden=!options
+}
+function waitForMatch(ticket,answer){
+ if(ticket.computer)return
+ const delay=answer.computerAt-answer.now
+ const offer=()=>{
+  if(searching===ticket&&!document.hidden&&!ticket.computer)searchStatus(ticket,'אין כרגע יריב פנוי',true)
+ }
+ if(delay<=0)return offer()
+ searchStatus(ticket,'מחפשים יריב…')
+ if(Number.isFinite(delay))ticket.offerTimer=setTimeout(offer,delay)
+}
+actions.seekComputer=()=>{
+ const ticket=searching
+ if(!ticket||$('#search-options').hidden)return
+ ticket.computer=true
+ searchStatus(ticket,'מתחברים למשחק…')
+ pollMatch(ticket)
+}
+actions.seekDaily=()=>{
+ if(!searching||$('#search-options').hidden)return
+ // Stop local polling immediately, even if a stale find is still in flight.
+ actions.cancelSeek()
+ actions.spark()
+}
 function stopSearch(ticket){
- clearTimeout(ticket.timer);clearInterval(ticket.clock)
+ clearTimeout(ticket.timer);clearTimeout(ticket.offerTimer);clearInterval(ticket.clock)
  searching=null
 }
 actions.cancelSeek=async()=>{
@@ -410,13 +442,13 @@ async function pollMatch(ticket){
  clearTimeout(ticket.timer)
  if(document.hidden){
   $('#pool-size').textContent=''
-  $('#seeking h1').textContent='החיפוש מושהה'
+  searchStatus(ticket,'החיפוש מושהה')
   return
  }
  ticket.busy=true
- const {token,fruit}=ticket
+ const {token,fruit,computer}=ticket
  try{
-  const answer=await roomRequest({action:'find',token,fruit,profile:ticket.profile,nickname:ticket.nickname,look:ticket.look,population:!ticket.updated||Date.now()-ticket.updated>=12000})
+  const answer=await roomRequest({action:computer?'computer':'find',token,fruit,profile:ticket.profile,nickname:ticket.nickname,look:ticket.look,population:!ticket.updated||Date.now()-ticket.updated>=12000})
   if(searching!==ticket)return
   if(Number.isInteger(answer.online)){
    ticket.updated=Date.now()
@@ -428,22 +460,22 @@ async function pollMatch(ticket){
   }
   if(answer.cancelled){stopSearch(ticket);return actions.seek()}
   if(answer.code){
-   $('#seeking h1').textContent='מצאנו יריב! מתחברים…'
+   searchStatus(ticket,ticket.computer?'מתחברים למשחק…':'מצאנו יריב! מתחברים…')
    const state=await roomRequest({action:'sync',token,code:answer.code,...raceHistory()})
    if(searching!==ticket)return
    stopSearch(ticket)
    return connectRoom(state,token)
   }
-  $('#seeking h1').textContent=Date.now()-ticket.at>18000?'עוד מחכים ליריב…':'מחפשים יריב…'
+  waitForMatch(ticket,answer)
  }catch(err){
   if(searching!==ticket)return
   if(err.status===400){stopSearch(ticket);game=null;editAlias(true);$('#err').textContent=err.message;return}
   if([401,403,404].includes(err.status)){stopSearch(ticket);return actions.seek()}
   $('#pool-size').textContent='';ticket.updated=0
-  $('#seeking h1').textContent='מנסים להתחבר מחדש…'
+  searchStatus(ticket,'מנסים להתחבר מחדש…')
  }finally{
   ticket.busy=false
-  if(searching===ticket)ticket.timer=setTimeout(()=>pollMatch(ticket),1450+rand(250))
+  if(searching===ticket)ticket.timer=setTimeout(()=>pollMatch(ticket),ticket.computer&&!computer?0:1450+rand(250))
  }
 }
 function resumeSearch(){

@@ -8,6 +8,21 @@
 #seeking{max-width:540px;margin:auto}
 #seeking h1{font-size:clamp(1.65rem,5vw,3.2rem);margin:15px 0}
 #seeking p{font-size:1rem;font-weight:650;margin:16px 0}
+#search-options:not([hidden]){display:grid;gap:12px;max-width:365px;margin:0 auto 18px}
+#seeking #search-options p{margin:8px 0 2px;text-wrap:balance}
+#search-options .btn{min-height:48px;padding:10px 8px;font-size:1.15rem}
+#seeking:has(#search-options:not([hidden])) .search-privacy{display:none}
+#seeking:has(#search-options:not([hidden]))>.btn{box-shadow:none;background:none;border:none;text-decoration:underline;font-size:1rem;min-height:44px;padding:6px 12px;color:var(--ink)}
+@media(max-height:760px){
+ #seeking:has(#search-options:not([hidden])) :is(.versus,.eyebrow,.pulse-search){display:none}
+ #seeking h1{margin-block:8px}
+}
+@media(max-height:500px) and (min-width:520px){
+ #search-options:not([hidden]){grid-template-columns:1fr 1fr;max-width:none;margin-bottom:6px}
+ #seeking #search-options p{grid-column:1/-1;margin:0;font-size:.9rem}
+ #seeking:has(#search-options:not([hidden])) :is(.search-time,#pool-size){display:none}
+ body:has(#seeking) main{padding-block:8px}
+}
 .search-time{font:italic 900 1.2rem Arial}
 .versus{display:flex;align-items:center;justify-content:space-evenly;gap:6px;margin:22px auto;padding:14px 6px;background:radial-gradient(#14131133 1.2px,transparent 1.5px) 0 0/7px 7px,linear-gradient(112deg,#ff9061 49.6%,var(--ink) 49.7% 50.3%,var(--lime) 50.4%);border:3px solid;box-shadow:5px 5px;transform:skew(-3deg)}
 .versus>strong,.duel-pair b{font:italic 1000 clamp(22px,5vw,40px) Arial;background:var(--ink);color:var(--paper);padding:3px 8px;transform:rotate(-6deg);display:inline-block}

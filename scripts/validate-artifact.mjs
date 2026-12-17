@@ -65,3 +65,26 @@ assert.match(created.code,/^\d{6}$/)
 const joined=await (await route('api/room',{action:'join',code:created.code,name:'קיווי'})).json()
 assert.equal(joined.players.length,2)
 console.log('Cloudflare assets, isolated Salados API, scoreboard and two-player room passed')
+
+const head=markup.split('</head>')[0]
+assert(head.includes('lang="he"')&&head.includes('dir="rtl"'))
+const property=name=>{
+ const values=Array.from(head.matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]+)">/g)).filter(m=>m[1]===name)
+ assert.equal(values.length,1,name)
+ return values[0][2]
+}
+assert.match(property('description'),/25 שניות.*20 שחקנים/)
+assert.equal(property('og:url'),'https://salados.co.il/')
+assert.equal(property('og:type'),'website')
+assert.equal(property('og:title'),'סלאדוס • כמה נדיר הראש שלך?')
+assert.match(property('og:description'),/התשובה הכי נדירה מנצחת/)
+assert.equal(property('og:image'),'https://salados.co.il/og-image.png')
+const image=await request('og-image.png')
+assert.equal(image.headers.get('content-type'),'image/png')
+const data=Buffer.from(await image.arrayBuffer())
+assert.equal(data.toString('hex',0,8),'89504e470d0a1a0a')
+for(const [name,offset,px] of [['width',16,1200],['height',20,630]]){
+ assert.equal(data.readUInt32BE(offset),px)
+ assert.equal(property('og:image:'+name),String(px))
+}
+console.log('Static Open Graph preview and 1200x630 PNG passed')

@@ -89,3 +89,71 @@ assert.equal(page,'hall')
 route='#leaders';events.hashchange()
 assert.equal(page,'standings')
 console.log('Leaderboard page and back, 20 entries, ties, personal place and timed single-use corrections passed')
+
+// Exercise the actual match UI with a controlled clock and delayed HTTP responses.
+{
+ const rooms=src('rooms'),ui={},nodes={},timers=new Map(),requests=[],joined=[]
+ let ms=0,timerID=0,html='',daily=0
+ const jump=async target=>{
+  for(;;){
+   const event=Array.from(timers.values()).sort((a,b)=>a.at-b.at)[0]
+   if(!event||event.at>target)break
+   ms=event.at;timers.delete(event.id)
+   event.fn()
+   await Promise.resolve()
+  }
+  ms=target
+ }
+ const flush=()=>new Promise(resolve=>setImmediate(resolve))
+ const respond=async data=>{requests.shift().resolve(data);await flush()}
+ const start=async()=>{
+  ui.seek()
+  assert.match(html,/שחקו מול המחשב.*לחידה היומית/)
+  assert.equal(requests[0].action,'find')
+  await respond({waiting:true,now:ms,computerAt:ms+10000})
+  const initial=ms
+  await jump(initial+9999)
+  assert.equal(nodes['#search-options'].hidden,true)
+  await jump(initial+10000)
+  assert.equal(nodes['#seeking h1'].textContent,'אין כרגע יריב פנוי')
+  assert.equal(nodes['#search-options'].hidden,false)
+  assert.equal(requests[0].action,'find')
+ }
+ runInNewContext(rooms.slice(rooms.indexOf('let searching='),rooms.indexOf('function resumeSearch')),{
+  actions:ui,net:null,pendingJoin:false,onlineName:'טל',soloFruit:1,soloLook:0,crypto,rand:()=>0,playerKey:()=>1,
+  document:{hidden:false},history:{replaceState(){}},tag:()=>'',actor:()=>'',labelName:String,btn:String,raceHistory:()=>({}),
+  home(){},game:null,show:s=>{html=s;nodes['#search-options']={hidden:true}},
+  $:key=>key==='#hall'?null:(nodes[key]??={}),
+  Date:{now:()=>ms},setInterval(){},clearInterval(){},clearTimeout:id=>timers.delete(id),
+  setTimeout(fn,delay){const id=++timerID;timers.set(id,{id,fn,at:ms+delay});return id},
+  roomRequest:({action})=>new Promise(resolve=>requests.push({action,resolve})),connectRoom:state=>joined.push(state)
+ })
+ ui.spark=()=>daily++
+ await start()
+ ui.seekDaily()
+ assert.equal(daily,1)
+ assert.equal(requests[1].action,'cancelSearch')
+ await respond({code:'123456'})
+ await respond({cancelled:true,code:'123456'})
+ assert.equal(requests[0].action,'leave')
+ await respond({left:true})
+ assert.equal(joined.length,0)
+ assert.equal(timers.size,0)
+ await start()
+ ui.seekComputer();ui.seekComputer()
+ await respond({waiting:true,now:ms,computerAt:ms})
+ await jump(ms)
+ assert.equal(requests.length,1)
+ assert.equal(requests[0].action,'computer')
+ await respond({code:'654321'})
+ assert.equal(requests[0].action,'sync')
+ await respond({computer:true})
+ assert(joined[0].computer)
+ await start()
+ await respond({code:'432156'})
+ assert(nodes['#search-options'].hidden)
+ await respond({ranked:true})
+ assert(joined[1].ranked)
+ assert.equal(timers.size,0)
+ console.log('Match UI at 9.999s and 10s, daily cancellation, late polls, double click and human match passed')
+}

@@ -1,8 +1,10 @@
 // Claim two per-tab tickets and create a single room in the same transaction.
-// No question starts until we hear back from both tabs.
+// A computer seat is opt-in only. Claim the same queue ticket as a human
+// pairing so a simultaneous match, cancellation or retry cannot fork a room.
+const COMPUTER_WAIT=10000
 const WAIT_LEASE=8500,PAIR_GRACE=11500,REVIEW=5000,DUEL_STALE=22000
 async function findDuel(db,b,now,who){
- const token=b.token
+ const token=b.token,computer=b.action==='computer'
  if(b.action==='cancelSearch'){
   // Cover a cancelled fetch arriving out of order, or a race with a match.
   await db.prepare("INSERT INTO duel_queue(token,fruit,joined,heartbeat,code,expires) VALUES (?,0,0,0,'',?) ON CONFLICT(token) DO UPDATE SET code='',expires=excluded.expires WHERE code IS NULL").bind(token,now+60000).run()
@@ -15,7 +17,8 @@ async function findDuel(db,b,now,who){
  if(existing?.code)return reply({code:existing.code,now:Date.now()})
  if(existing?.code==='')return reply({cancelled:true})
  if(existing&&existing.player!==who)return problem('יש לרענן את החיפוש',400)
- if(!existing||existing.heartbeat<now-2900){
+ if(computer&&(!who||!existing||existing.expires<=now))return reply({cancelled:true})
+ if(!computer&&(!existing||existing.heartbeat<now-2900)){
   const style=existing??await dressSeat(db,b,who)
   const cleanup=db.prepare('DELETE FROM duel_queue WHERE token IN (SELECT token FROM duel_queue WHERE expires<? LIMIT 40)').bind(now)
   // One active queue position per browser, even when two tabs race.
@@ -37,8 +40,10 @@ async function findDuel(db,b,now,who){
     return reply({waiting:true,anotherTab:true,...await population(db,now)})
    return reply({cancelled:true})
   }
-  const other=await db.prepare('SELECT token,fruit,player,nickname,look FROM duel_queue WHERE code IS NULL AND token<>? AND expires>? AND ((player IS NULL AND ? IS NULL) OR (player IS NOT NULL AND player<>?)) ORDER BY joined,token LIMIT 1').bind(token,now,ticket.player,ticket.player).first()
-  if(!other)return reply({waiting:true,now:Date.now(),...(!existing||b.population?await population(db,now):{})})
+  const computerAt=ticket.joined+COMPUTER_WAIT
+  if(computer&&now<computerAt)return reply({waiting:true,now:Date.now(),computerAt})
+  const other=computer?{token:crypto.randomUUID(),fruit:(ticket.fruit+1+rand(7))%8,nickname:'המחשב'}:await db.prepare('SELECT token,fruit,player,nickname,look FROM duel_queue WHERE code IS NULL AND token<>? AND expires>? AND ((player IS NULL AND ? IS NULL) OR (player IS NOT NULL AND player<>?)) ORDER BY joined,token LIMIT 1').bind(token,now,ticket.player,ticket.player).first()
+  if(!other)return reply({waiting:true,now:Date.now(),computerAt,...(!existing||b.population?await population(db,now):{})})
   const code=numericCode(),names=shuffle(nicknames)
   const r={code,host:0,seq:0,phase:'lobby',number:0,players:[],deck:[],recent:[],limit:2,length:7,unique:false,teams:false,turn:crypto.randomUUID()}
   for(const seat of [other,ticket]){
@@ -49,11 +54,18 @@ async function findDuel(db,b,now,who){
   }
   r.ranked=!!(ticket.player&&other.player)
   r.duel=true;r.host=0;r.phase='ready';r.readyUntil=now+PAIR_GRACE
+  if(computer){
+   r.computer=true
+   r.players[0].ready=true
+   r.players[0].computer=true
+  }
   const body=JSON.stringify(r)
-  const created=db.prepare('INSERT OR IGNORE INTO rooms(code,rev,body,expires) SELECT ?,1,?,? WHERE (SELECT count(*) FROM duel_queue WHERE token IN (?,?) AND code IS NULL AND expires>?)=2')
-   .bind(code,body,now+TTL,token,other.token,now)
+  // The computer has no queue row or public identity.
+  const second=computer?token:other.token
+  const created=db.prepare('INSERT OR IGNORE INTO rooms(code,rev,body,expires) SELECT ?,1,?,? WHERE (SELECT count(*) FROM duel_queue WHERE token IN (?,?) AND code IS NULL AND expires>?)=?')
+   .bind(code,body,now+TTL,token,second,now,computer?1:2)
   const assign=db.prepare('UPDATE duel_queue SET code=?,expires=? WHERE token IN (?,?) AND code IS NULL AND EXISTS (SELECT 1 FROM rooms WHERE code=? AND rev=1 AND body=?)')
-   .bind(code,now+120000,token,other.token,code,body)
+   .bind(code,now+120000,token,second,code,body)
   const [made]=await db.batch([created,assign,db.prepare('DELETE FROM rooms WHERE code IN (SELECT code FROM rooms WHERE expires < ? LIMIT 30)').bind(now)])
   if(made.meta.changes)return reply({code,now:Date.now()})
  }
@@ -62,7 +74,7 @@ async function findDuel(db,b,now,who){
 function endDuel(r,now,reason){
  r.phase='final';r.turn=crypto.randomUUID()
  r.reason=reason;r.revealed=now
- if(reason==='complete')r.replay={state:r.leftAfterFinish?'left':'open',until:now+90000}
+ if(reason==='complete'&&!r.computer)r.replay={state:r.leftAfterFinish?'left':'open',until:now+90000}
  if(reason==='abandoned'||reason==='unconfirmed'){
   r.q=null;delete r.samples;delete r.avoid
   for(const p of r.players){p.answers=[];delete p.result}
@@ -88,14 +100,37 @@ async function progressDuel(r,me,now,db,b){
  if(r.phase==='results'&&r.number===r.length&&now>=r.revealed+REVIEW){
   endDuel(r,now,'complete');return true
  }
- const gone=r.players.find(p=>p.out||now-p.last>=DUEL_STALE)
+ const gone=r.players.find(p=>!p.computer&&(p.out||now-p.last>=DUEL_STALE))
  if(gone&&!(r.phase==='results'&&r.number===r.length)){
   gone.out=true;endDuel(r,now,'abandoned');return true
  }
  if(r.phase==='results'&&now>=r.revealed+REVIEW){
   await next(r,now,db);return true
  }
+ // The move is fixed before the human can submit and uses its scheduled
+ // timestamp even if a late poll delivers it after the clock runs out.
+ if(r.phase==='play'&&r.computerMove&&now>=r.computerMove.at){
+  const seat=r.players.find(p=>p.computer)
+  seat.answers=[r.computerMove.answer]
+  seat.done=true
+  delete r.computerMove
+  settle(r,now)
+  return true
+ }
  return settle(r,now)
+}
+
+// Sample anonymous player choices in proportion to their frequency. Only
+// display curated labels, never raw player text, profile data or custom phrases.
+function computerMove(topic,counts,start){
+ const entries=topic.entries.filter(e=>!e.derived)
+ const total=entries.reduce((n,e)=>n+(counts.get(e.key)||0),0)
+ let draw=rand(total)
+ const previous=total&&entries.find(e=>(draw-=counts.get(e.key)||0)<0)
+ const pool=previous?[previous]:entries.filter(e=>e.i<=2)
+ const entry=pool[rand(pool.length)],delay=3500+rand(9501)
+ const {word,key,score,rank,speed,ageBonus}=evaluateAnswer(topic,entry.word,ROUND_MS-delay,false,false)
+ return {at:start+delay,answer:{word,key,score,rank,speed,ageBonus,shift:rank-entry.i}}
 }
 
 const replayActions=['offer','accept','decline','withdraw']
