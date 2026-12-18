@@ -81,6 +81,45 @@ assert.equal(sent.length,beforeEdit+1)
  assert.deepEqual(shown.at(-1),['sheet','coffee'])
 }
 
+// A check that failed on the server goes once more on its own, also after the
+// clock. A second failure shows its note and nothing is sent a third time.
+{
+ const rooms=src('rooms'),calls=[],shown=[],field={value:'',setSelectionRange(){}},status={}
+ let replies=[],left=9000
+ const net={state:{turn:'t1'}}
+ const pick=runInNewContext(rooms.slice(rooms.indexOf('// Every attempt goes to the server'),rooms.indexOf('function onlineTimeout(){'))+';({onlineAnswer,transmitPick})',{
+  net,game:{judge:false},$:key=>key==='#entry'?field:key==='#status'?status:{},
+  mySeat:()=>({done:false}),onlineRemaining:()=>left,scheduleSync(){},tryAgain:(note,choice)=>shown.push([note,choice]),
+  command:async(action,extra)=>{calls.push([action,{...extra}]);return replies.shift()},
+  roomRequest:async()=>({}),keepSheet(){}
+ })
+ const failed={note:'הבדיקה לא הושלמה. שלחו שוב, הזמן נשמר',retry:true}
+ replies=[failed,{phase:'play',mine:['שקית בד']}]
+ field.value='שקית בד'
+ pick.onlineAnswer('שקית בד',false)
+ await new Promise(setImmediate)
+ assert.equal(calls.length,2)
+ assert.deepEqual(calls.map(c=>c[1].word),['שקית בד','שקית בד'])
+ assert.equal(status.textContent,'בודקים שוב…')
+ assert.equal(shown.length,0,'the first failure needs no action from the player')
+ calls.length=0;net.pick=null
+ replies=[failed,{note:'הבדיקה לא הושלמה. אפשר לנסות שוב'}]
+ field.value='קופסת פח'
+ pick.onlineAnswer('קופסת פח',false)
+ await new Promise(setImmediate)
+ assert.equal(calls.length,2)
+ assert.equal(shown.at(-1)[0],'הבדיקה לא הושלמה. אפשר לנסות שוב')
+ // After the clock, only a failed check may go once more.
+ calls.length=0;left=0
+ net.pick={word:'קופסת פח',turn:'t1',confirmed:false}
+ await pick.transmitPick(net)
+ assert.equal(calls.length,0)
+ net.state.retry=true
+ replies=[{phase:'results'}]
+ await pick.transmitPick(net)
+ assert.equal(calls.length,1)
+}
+
 // The server gives the same help, holds the answers until the reveal and
 // writes nothing for a plain miss.
 {

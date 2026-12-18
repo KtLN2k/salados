@@ -320,6 +320,8 @@ function renderRoom(r,action=''){
   if(clock)clock.end=performance.now()+onlineRemaining()
   if(net.pick&&!r.checking&&!net.pick.sending&&action==='sync')transmitPick(net)
  }
+ // A check that failed on the server goes once more, at its original time.
+ if(phase==='waiting'&&r.retry&&net.pick&&!r.checking&&!net.pick.sending&&action==='sync')transmitPick(net)
  if(phase==='waiting'){
   const people=shownPlayers(r)
   const list=people.map(p=>'<div class="seat '+(p.done?'mine':'')+'">'+laneTag(p.fruit,p.tone,p.look)+labelName(p.name)+'<small>'+(p.done?'סיים':p.online?'עונה':'מנותק')+'</small></div>').join('')
@@ -342,10 +344,16 @@ function onlineAnswer(word,confirmed=false){
 }
 async function transmitPick(session){
  const pick=session.pick
- if(!pick||pick.sending||session.state.turn!==pick.turn||onlineRemaining()<=0)return
+ if(!pick||pick.sending||session.state.turn!==pick.turn||onlineRemaining()<=0&&!session.state.retry&&!pick.retry)return
  pick.sending=true
  const reply=await command('answer',{word:pick.word,turn:pick.turn,confirmed:pick.confirmed})
  pick.sending=false
+ if(reply?.retry&&session===net&&session.pick===pick&&!pick.retry){
+  pick.retry=true
+  const status=$('#status')
+  if(status){status.className='status judging';status.textContent='בודקים שוב…'}
+  return transmitPick(session)
+ }
  if(reply?.note&&session===net&&session.pick===pick&&$('#entry')&&!mySeat(session.state).done){
   session.pick=null
   const field=$('#entry'),changed=field.value.trim()!==pick.word
