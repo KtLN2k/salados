@@ -135,7 +135,15 @@ const same=[
  ['costume','ספיידרמן','ספיידר מן','איש העכביש'],['costume','באטמן','בטמן'],
  ['costume','אסתר','המלכה אסתר'],
  ['sports','קראטה','קרטה','karate'],
- ['q-sea','סנדלי מים','נעלי ים'],['q-sea','כיסא','כיסא ים','כיסא חוף']
+ ['q-sea','סנדלי מים','נעלי ים'],['q-sea','כיסא','כיסא ים','כיסא חוף'],
+ // Hebrew in every question: the definite article, plurals that another answer
+ // lists with the same singular, and full or defective spelling.
+ ['q-zoo','זברה','זברות','הזברות'],
+ ['furniture','שולחן','שלחן','השולחנות'],['furniture','כיסא','כסא'],['furniture','ארון','ארונות'],
+ ['q-kitchen','סיר','הסירים'],['bugs','חיפושית','חיפושיות'],['marketfruit','תות','התותים'],
+ ['q-bath','מגבת','מגבות'],['q-street','עץ','עצים'],['birds','יונה','יונים'],['birds','תוכי','תוכים'],
+ ['q-myth','דרקון','דרקונים'],['costume','מכשפה','מכשפות'],['q-bag','עיפרון','עפרון','עפרונות'],
+ ['q-tool','פטיש','פטישים']
 ]
 for(const [id,first,...rest] of same){
  const a=answer(id,first)
@@ -149,6 +157,9 @@ for(const [id,first,...rest] of same){
  }
 }
 const invalid={
+ // Two senses or a typo: no plural, spelling or article rule may cross them.
+ class:['ספרה'],q9403dcbb512c:['מלונים'],chef:['טגיון'],
+ s04bd5d5dd009:['אלון','הגשרים'],
  bugs:['עכביש','עקרב','מרבה רגליים','שבלול','תולעת','קרציה'],
  'q-veg':['תפוח','בננה','אגס','לחם'],
  'q-zoo':['דינוזאור','עץ'],
