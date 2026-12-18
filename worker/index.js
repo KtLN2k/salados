@@ -358,11 +358,16 @@ async function rooms(req,db,kids=false,env={}){
      if(answer)answer.judged=true
      if(!answer){
       if(suggestion)note='האם התכוונת ל״'+suggestion+'״?'
-      else if(job?.verdict.offline)note=retryText(t,b.word)
+      else if(job?.verdict.offline)note='בדיקת מילים חדשות לא זמינה כרגע. נסו תשובה אחרת'
       else if(job?.verdict.limited)note='המכסה היומית נגמרה. נסו מילה מהמילון'
       else if(!verdict)note='הבדיקה לא הושלמה. אפשר לנסות שוב'
+      else if(verdict.unclear)note='לא ברור למה התכוונתם. נסו ניסוח מדויק יותר'
+      else if(verdict.excluded)note='התשובה לא עומדת בתנאי שבשאלה. נסו שוב'
       else note='התשובה לא התקבלה. נסו רעיון אחר'
-      if(now>=r.end){me.checkResult=verdict?'התשובה לא התקבלה':'הבדיקה לא הושלמה';dirty=true}
+      if(now>=r.end){
+       me.checkResult=!verdict?'הבדיקה לא הושלמה':verdict.unclear||suggestion?'נדרשה הבהרה':'התשובה לא התקבלה'
+       dirty=true
+      }
      }
     }
     if(job)dirty=true
