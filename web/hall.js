@@ -40,35 +40,22 @@ actions.keepAlias=()=>{
 }
 
 const hallTabs=[['today','שיא היום'],['total','מצטבר היום'],['record','כל הזמנים']]
-let hallChoice=0,hallVersion=0,hallData=null
+let hallChoice=0,hallVersion=0
 const populationLabel=n=>n===1?'1 מחובר':n.toLocaleString('en-US')+' מחוברים'
 function startHall(){
  renderKitButton()
- const box=$('#hall')
- if(!box||/^\d{6}$/.test(codeFromURL()))return
+ if(!$('#hall')||/^\d{6}$/.test(codeFromURL()))return
  lobbyNews.check()
- box.innerHTML='<div class="league-title"><strong>'+icon('trophy')+' המובילים</strong><span id="population" title="שחקנים פעילים ב־50 השניות האחרונות">בודקים חיבור…</span></div>'+
-  '<div id="queue-count" role="status"></div><div class="board-tabs" role="group" aria-label="סוג הדירוג">'+hallTabs.map((t,i)=>'<button data-act="switchTable:'+i+'" aria-pressed="'+(i===hallChoice)+'">'+t[1]+'</button>').join('')+'</div>'+
-  '<div id="board-rows"><div class="empty-board">טוענים תוצאות…</div></div>'+
-  '<div class="board-tail"><span id="my-position">ראש בראש · 7 שאלות</span><button data-act="seeBoard">לטבלה המלאה</button></div>'
  refreshHall()
 }
-function visibleRacers(data,limit){
- const row=p=>'<div class="league-entry'+(p.mine?' own':'')+'"><strong>'+p.place+'</strong>'+portrait(p.fruit,'',p.look)+'<span>'+labelName(p.nickname)+(p.mine?' · אני':'')+'</span><b>'+racePoints(p.score)+'</b></div>'
- if(!data.rows.length)return '<div class="empty-board"><b>קו הזינוק פנוי!</b><span>סיימו ראש בראש עם ניקוד כדי להופיע כאן</span></div>'
- const list=data.rows.slice(0,limit)
- return list.map(row).join('')+(limit===20&&data.mine&&!list.some(p=>p.mine)?'<div class="my-row">'+row(data.mine)+'</div>':'')
-}
 actions.switchTable=i=>{
- if(!hallRoot()||!hallTabs[i]||i===hallChoice)return
- hallChoice=i;hallData=null
+ if(!$('#standings')||!hallTabs[i]||i===hallChoice)return
+ hallChoice=i
  document.querySelectorAll('.board-tabs button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j?'true':'false'))
  $('#board-rows').innerHTML='<div class="empty-board">טוענים תוצאות…</div>'
- $('#my-position').textContent='ראש בראש · 7 שאלות'
- if($('#standings')){
-  delete $('#board-rows').dataset.version
-  $('#board-context').textContent=boardContext()
- }
+ $('#my-position').textContent='טוענים…'
+ delete $('#board-rows').dataset.version
+ $('#board-context').textContent=boardContext()
  refreshHall()
 }
 // The full standings are a page, with a shareable route and browser back.
@@ -88,7 +75,6 @@ function openBoard(){
   '<div class="leader-context"><span id="board-context">'+boardContext()+'</span><strong id="my-position" role="status">טוענים…</strong></div>'+
   '<div id="board-rows"><div class="empty-board">טוענים תוצאות…</div></div>'+
   '<p class="leader-rules">עד 20 המובילים בראש בראש מדורג. בשוויון חולקים מקום. הדירוג היומי מתאפס בחצות לפי שעון ישראל.</p></section>')
- if(hallData?.mode===hallTabs[hallChoice][0]){drawTable(hallData);updatePersonal(hallData)}
  $('#league-title').focus({preventScroll:true})
  refreshHall()
 }
@@ -130,32 +116,33 @@ window.addEventListener('hashchange',()=>{
 async function refreshHall(){
  if(document.hidden||net?.display||displayHash)return
  const hall=hallRoot(),ver=++hallVersion
+ const standings=$('#standings')
+ const needsProfile=hall||$('#locker')||$('.pick-fruit')
  try{
-  const d=await roomRequest({action:hall||$('#locker')||$('.pick-fruit')?'board':'pulse',token:playerKey(),mode:hallTabs[hallChoice][0]})
+  const d=await roomRequest({action:needsProfile?'board':'pulse',token:playerKey(),mode:standings?hallTabs[hallChoice][0]:'lobby'})
   if(hallVersion!==ver)return
   updateCareer(d.points)
   if(!hall?.isConnected)return
-  hallData=d
-  if($('#hall'))lobbyNews.check()
   $('#population').textContent=populationLabel(d.online)
+  $('#population').className='connected'
+  if(!standings)return
   const waiting=d.waitingCount||0
   $('#queue-count').textContent=waiting===0?'כרגע אין ממתינים לראש בראש':waiting===1?'שחקן אחד מחפש יריב עכשיו':waiting.toLocaleString('en-US')+' שחקנים מחפשים יריב'
   $('#queue-count').className=waiting?'queue-active':''
-  $('#population').className='connected'
-  if($('#standings'))drawTable(d)
-  else $('#board-rows').innerHTML=visibleRacers(d,3)
-  if(!$('#standings'))$('#my-position').textContent=d.mine?'מקום '+d.mine.place+' · '+racePoints(d.mine.score):hallChoice===2?'שיא במשחק אחד':'איפוס בחצות · ישראל'
-  if($('#standings'))updatePersonal(d)
+  drawTable(d)
+  updatePersonal(d)
  }catch{
   if(!hall?.isConnected||hallVersion!==ver)return
   hallOffline()
+  if(!standings)return
   $('#board-rows').innerHTML='<div class="empty-board">אין חיבור לטבלה. מנסים שוב…</div>'
-  if($('#standings'))delete $('#board-rows').dataset.version
+  delete $('#board-rows').dataset.version
  }
 }
 function hallOffline(){
  if(!$('#population'))return
  $('#population').textContent='אין חיבור';$('#population').className=''
+ if(!$('#standings'))return
  $('#queue-count').textContent='ממתינים לחיבור מחדש';$('#queue-count').className=''
  $('#my-position').textContent='הנתונים אינם עדכניים'
 }

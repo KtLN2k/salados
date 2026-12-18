@@ -14,7 +14,10 @@ let studio=null
 function renderKitButton(){
  const box=$('.open-kit')
  if(!box)return
- box.innerHTML=portrait(soloFruit,'',soloLook)+'<span>הדמות שלי<small>'+(onlineName?labelName(onlineName)+' · ':'')+fmtPoints(kitPoints)+' נק׳</small></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M3 21L4 15 17 2 22 7 9 20Z M14 5L19 10M4 15L9 20"/></svg>'
+ const name=onlineName?labelName(onlineName):'הדמות שלי'
+ const points=fmtPoints(kitPoints)+' נק׳'
+ box.setAttribute('aria-label','הדמות שלי'+(onlineName?' · '+onlineName:'')+' · '+points)
+ box.innerHTML=portrait(soloFruit,'',soloLook)+'<span>'+name+(kitPoints?'<small>'+points+'</small>':'')+'</span>'+icon('pencil')
 }
 function updateCareer(n){
  if(!Number.isSafeInteger(n)||n<0)return

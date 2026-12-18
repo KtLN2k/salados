@@ -1,7 +1,7 @@
 const dailySpark=(()=>{
- const bulb=`<svg viewBox="0 0 100 100" aria-hidden="true" stroke="#141311" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M50 4 60 21 79 9 78 30 97 30 85 48 96 62 76 65 80 86 60 78 50 96 39 78 19 87 23 67 4 62 15 47 4 30 25 30 21 9 41 21Z" fill="#ffda39"/><g transform="rotate(10 50 50)"><path d="M40 61C40 54 31 53 31 40a19 19 0 0 1 38 0c0 13-9 14-9 21Z" fill="#fffdf1"/><path d="M40 61H60V68L55 74H45L40 68Z" fill="#bcaaff"/><path d="M48 60V51L43 46M52 60V51L57 46M41 67H59M38 39Q39 32 45 30" fill="none" stroke-width="3"/></g></svg>`
+ const bulb='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM9 20h6m-5 2.5h4M12 17v-6L9 8m3 3 3-3"/></svg>'
  const localStamp=()=>new Date(localDay()*86400000).toISOString().slice(0,10)
- const button=()=>'<button type="button" class="spark-lamp'+(load('spark-done','')===localStamp()?' played':'')+'" data-act="spark" title="הניצוץ היומי" aria-label="הניצוץ היומי">'+bulb+'</button>'
+ const button=()=>'<button type="button" class="spark-lamp'+(load('spark-done','')===localStamp()?' played':'')+'" data-act="spark" title="הניצוץ היומי" aria-label="החידה היומית" aria-haspopup="dialog">'+bulb+'<span>החידה היומית</span></button>'
  const percent=new Intl.NumberFormat('en-US',{style:'percent',maximumFractionDigits:1})
  const pct=(n,t)=>n>0&&n*2000<t?'&lt;0.1%':n<t&&(t-n)*2000<=t?'&gt;99.9%':percent.format(n/t)
  const number=n=>n.toLocaleString('en-US')
