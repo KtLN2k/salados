@@ -100,6 +100,7 @@ async function next(r,now,db){
  r.q={id:t.id,mode:'rare',main:t.main,prompt:t.prompt,rule:''}
  const counts=await questionCounts(db,t)
  r.q.adjust=await calibrate(db,t,counts)
+ r.share=answerShare(t,counts)
  delete r.judged
  for(const p of r.players){delete p.judging;delete p.checkResult;delete p.held;delete p.failedChecks}
  r.start=Date.now()+(r.number===1?4000:0);r.end=r.start+ROUND_MS
@@ -135,6 +136,8 @@ function settle(r,now){
    const {word,rank,score}=results[i]
    p.best={word,rank,score}
   }
+  // Earlier rounds only: this round's answers are counted after the reveal.
+  if(r.share&&results[i].score&&results[i].key)results[i].share={of:r.share.total,pct:r.share.keys[results[i].key]||0}
   p.result=results[i];p.xp=(p.xp||0)+10*(results[i].rank+1);p.total+=results[i].score;p.answers=[];p.done=true
  })
  r.phase='results';r.revealed=now
@@ -436,7 +439,7 @@ async function rooms(req,db,kids=false,env={}){
    r.phase='final';r.turn=crypto.randomUUID()
   }else if(act==='again'){
    if(r.phase!=='final')return problem('המשחק עוד לא הסתיים',409)
-   r.phase='lobby';r.number=0;r.turn=crypto.randomUUID();delete r.q
+   r.phase='lobby';r.number=0;r.turn=crypto.randomUUID();delete r.q;delete r.share
    r.players=alive(r).filter(x=>now-x.last<STALE)
    if(r.ball)resetBall(r)
    for(const x of r.players){delete x.team;delete x.streak;x.total=0;x.xp=0;x.done=false;delete x.result}

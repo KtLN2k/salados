@@ -76,7 +76,7 @@ function endDuel(r,now,reason){
  r.reason=reason;r.revealed=now
  if(reason==='complete'&&!r.computer)r.replay={state:r.leftAfterFinish?'left':'open',until:now+90000}
  if(reason==='abandoned'||reason==='unconfirmed'){
-  r.q=null;delete r.samples;delete r.avoid
+  r.q=null;delete r.samples;delete r.avoid;delete r.share
   for(const p of r.players){p.answers=[];delete p.result}
  }
 }

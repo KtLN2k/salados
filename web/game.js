@@ -259,6 +259,10 @@ actions.ladder=()=>{
  const total=bands.reduce((n,band)=>n+band.size,0)
  const count=focus.score&&focus.listed&&topic.type==='R'&&bands[focus.rank]
   ?'<small class="tier-share">בדרגה הזאת '+bands[focus.rank].size+' מתוך '+total+' תשובות במאגר של השאלה</small>':''
+ // Earlier rounds of this question, sent by the server with the reveal.
+ const share=focus.score&&focus.share,of=Number(share?.of),pct=Number(share?.pct)
+ const often=Number.isInteger(of)&&of>=100&&Number.isInteger(pct)&&pct>=0&&pct<=100
+  ?'<small class="tier-share">'+(pct?pct+'%':'פחות מ־1%')+' מהשחקנים בחרו בתשובה הזאת בסיבובים קודמים, מתוך '+of.toLocaleString('en-US')+' תשובות</small>':''
  const sample=ranks.map((_,i)=>{
   const picked=focus.rank===i
   const answer=picked?focus.word:bands[i]?.examples[0]||''
@@ -266,7 +270,7 @@ actions.ladder=()=>{
  }).reverse().join('')
  const summary=focus.score?'<b>'+esc(focus.word)+' · '+racePoints(focus.score)+' נק׳</b><br>'+racePoints(100*(focus.rank+1))+' בסיס'+(topic.mode==='history'?' + '+racePoints(focus.ageBonus)+' ותק':'')+' + '+racePoints(focus.speed)+' מהירות<br>':''
  const all=revealedSheets().some(sheet=>sheet.id===topic.id)?btn('כל התשובות לשאלה','sheet','','link'):''
- modal('סולם הדרגות','<p>'+esc(topic.prompt)+'</p><p>'+summary+tierReason(topic,focus)+count+'</p><div class="ladder">'+sample+'</div><p>'+modeName[topic.mode]+' · דוגמה מכל דרגה</p>'+btn('חזרה למרוץ','close','check')+all)
+ modal('סולם הדרגות','<p>'+esc(topic.prompt)+'</p><p>'+summary+tierReason(topic,focus)+count+often+'</p><div class="ladder">'+sample+'</div><p>'+modeName[topic.mode]+' · דוגמה מכל דרגה</p>'+btn('חזרה למרוץ','close','check')+all)
 }
 actions.sheet=()=>openDictionary(game?.log.at(-1)?.topic.id||'')
 function burst(){
