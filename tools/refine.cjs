@@ -70,7 +70,9 @@ module.exports=({catalog,read,normalize,forms,satisfiesLetters})=>{
  const meals=model(get('meals'))
  for(const word of ['ברגים','פפיונים','פרפרים','צדפים','קונכיות','כתום','תימני'])
   meals.remove(meals.index.get(normalize(word)))
+ // Shelf questions are built later and take their additions in shelves.cjs.
  for(const [id,band,tokens] of lines('additions.txt')){
+  if(/^s[0-9a-f]{12}$/.test(id)&&!byId.has(id))continue
   const t=get(id)
   if(t.type!=='R'||t.lex||t.prefix||!/^[1-6]$/.test(band))throw Error('Invalid topic/band '+id)
   for(const token of tokens.split(' '))model(t).add(Number(band)-1,token.replaceAll('_',' ').split('~'))

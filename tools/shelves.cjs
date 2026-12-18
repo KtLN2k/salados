@@ -3,6 +3,7 @@
 // A tilde joins synonyms/inflexions. They are never separate scoring slots.
 module.exports=({read,catalog,normalize})=>{
  const ids=new Set(catalog.map(x=>x.id))
+ const shelf=new Map()
  const titles=new Set(catalog.filter(t=>!t.reference&&!t.lex).map(t=>normalize(t.main||t.prompt)))
  for(const name of read('shelves/index.txt').trim().split(/\s+/).filter(Boolean)){
   const lines=read('shelves/'+name+'.txt').trim().split('\n')
@@ -30,6 +31,29 @@ module.exports=({read,catalog,normalize})=>{
     start=end
    }
    catalog.push(t)
+   shelf.set(id,{t,owner:new Map([...t.rows.flat()].flatMap(w=>[w,...t.spellings[w]||[]].map(f=>[normalize(f),w])))})
+  }
+ }
+ // An explicit tier from additions.txt never moves an answer that the ordered
+ // shelf already ranks. A new spelling joins its concept, a new concept its band.
+ for(const line of read('additions.txt').split('\n')){
+  const [id,band,tokens]=line.split('|')
+  if(!/^s[0-9a-f]{12}$/.test(id))continue
+  if(!shelf.has(id)||!/^[1-6]$/.test(band))throw Error('Unknown shelf question '+id)
+  const {t,owner}=shelf.get(id)
+  for(const token of tokens.split(' ')){
+   const terms=token.replaceAll('_',' ').split('~')
+   const found=[...new Set(terms.map(w=>owner.get(normalize(w))).filter(Boolean))]
+   if(found.length>1)throw Error('Conflicting additions in '+id+' '+terms.join('/'))
+   const word=found[0]||terms[0]
+   if(!found.length)t.rows[band-1].push(word)
+   for(const term of terms){
+    const k=normalize(term)
+    if(!k||term.length>50||/[<>&|]/.test(term))throw Error('Invalid answer '+id+' '+term)
+    if(owner.has(k))continue
+    owner.set(k,word)
+    if(term!==word)(t.spellings[word]||=[]).push(term)
+   }
   }
  }
 }
