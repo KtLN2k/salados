@@ -61,6 +61,7 @@ for(const [id,words] of [
  ['q-orange',['גזר','גלגל הצלה','דג זהב']],
  ['class',['מתמטיקה','מדעי הים','ביוטכנולוגיה']],
  ['q-ancient',['חרב','גלדיוס','פלקטה']],
+ ['qbf42cf9c8fd2',["צ'ק",'צ׳ק','צק','המחאה','שיק','צ׳ק ענק','cheque']],
  ['q9c2e2ac2907b',['נעליים','נקניקיות','שקיות נעליים']],
  ['sf7e6e355cde2',['ממתקים','נצנצים','חמצוצים']],
  ['s363add6b491c',['דלעת']]
@@ -387,6 +388,8 @@ assert.equal(adjusted[high[1].key],-1)
 console.log('Contextual rarity: both top bands, real frequency adjustments, anonymous prior, approval, food, travel and original wording passed')
 
 for(const [id,a,b] of [
+ ['qbf42cf9c8fd2',"צ'ק",'המחאה'],['qbf42cf9c8fd2','צק','צ׳ק'],
+ ['qbf42cf9c8fd2','פרס כספי','צ׳ק ענק'],
  ['flying','יתוש','יתוש זכר'],['flying','פרפר לבן','פרפר'],['flying','דבורת דבש','דבורה'],
  ['flying','עש','עש הבגדים'],['flying','דבור','צרעה מזרחית'],['q42fab1d0b182','לוב','ליביה']
 ]){
@@ -398,4 +401,4 @@ for(const [id,a,b] of [
  assert.deepEqual(result.players.map(p=>p.result.cancelled[0]),[a,b])
  assert.equal(calls,before)
 }
-console.log('Animal and country variants cancel as duplicates with original labels and no AI call')
+console.log('Prize, animal and country variants cancel as duplicates with original labels and no AI call')

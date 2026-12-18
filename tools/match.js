@@ -185,6 +185,8 @@ function retryText(t,s,guess=correctionFor(t,s)){
 }
 function resolve(topic,s,typos=true){
  if(!satisfiesLetters(topic,s))return null
+ // Normalization usually folds doubled yods. A shake (שייק) is not a cheque (שיק).
+ if(topic.id==='qbf42cf9c8fd2'&&/שיי+ק/.test(plain(s)))return null
  if(topic.lex){const entry=topic.map.get(normalize(s));return entry?.forms.some(f=>plain(s)===plain(f))?entry:null}
  if(!topic.prefix){
   const direct=topic.map.get(normalize(s))
