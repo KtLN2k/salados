@@ -21,6 +21,16 @@ async function questionCounts(db,topic){
  }
  return counts
 }
+// After the reveal a player sees how often earlier players chose the same
+// canonical answer. The room keeps only totals and shares of at least 1%,
+// outside the question object, so nothing reaches a browser during play.
+function answerShare(topic,counts){
+ const total=counts.get('@total')||0
+ if(topic.type!=='R'||total<100)return
+ const keys=Object.create(null)
+ for(const [key,uses] of counts)if(!key.startsWith('@')&&uses*100>=total)keys[key]=Math.round(uses*100/total)
+ return {total,keys}
+}
 async function calibrate(db,topic,counts){
  // Chronology and historical composite scores cannot be voted away.
  if(topic.type!=='R')return

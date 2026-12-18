@@ -346,3 +346,20 @@ console.log('Leaderboard page and back, 20 entries, ties, personal place and tim
  assert.equal(lamp['aria-label'],'החידה היומית')
 }
 console.log('Compact lobby, reconnect, stale poll, table navigation and daily completion marker passed')
+
+{
+ const stadium=src('stadium')
+ const {shareLabel,climbRow}=runInNewContext(stadium.slice(stadium.indexOf('function shareLabel('),stadium.indexOf('function climbRunner('))+';({shareLabel,climbRow})',{
+  colors:[],laneTag:()=>'',labelName:()=>'',rank:()=>'',racePoints:String,esc:w=>w.replaceAll('<','&lt;')
+ })
+ const a={score:300,word:'<תשובה ארוכה>',rank:2,share:{of:200,pct:15}}
+ for(const invalid of [{of:99,pct:5},{of:100,pct:-1},{of:100,pct:101},{of:100,pct:1.5},undefined])
+  assert.equal(shareLabel({...a,share:invalid}),'')
+ assert.equal(shareLabel({...a,score:0}),'')
+ assert.match(shareLabel({...a,share:{of:200,pct:0}}),/&lt;1%/)
+ const player={id:1,total:300,result:a}
+ const row=climbRow(player,[player],{me:1},1)
+ assert.match(row,/&lt;תשובה ארוכה><\/small><small class="answer-share"><bdi dir="ltr">15%/)
+ assert(!row.includes('<תשובה ארוכה>'))
+}
+console.log('Answer share on a separate line, escaping, sample minimum and percentage bounds passed')

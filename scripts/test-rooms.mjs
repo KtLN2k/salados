@@ -320,3 +320,33 @@ assert.equal(mixed.q.main,'מקצוע בבית ספר')
 assert.equal(mixed.q.mode,'rare')
 assert(readMixed().v8Race)
 console.log('Mixed v8 and current clients stay on reviewed categories and share one title')
+
+// After the reveal each result carries the share of earlier rounds that chose
+// the same answer. During play neither the snapshot nor the question holds it.
+const chef=questions.get('chef')
+for(const [key,n] of [['@total',200],['@rounds',30],['טיגונ',30]])
+ DB.prepare('INSERT OR REPLACE INTO question_counts VALUES(?,?,?)').bind('chef',key,n).run()
+let shared=await request(0,'create',{}, {limit:2,length:5})
+await request(1,'join',shared)
+{
+ const entry=JSON.parse(DB.prepare('SELECT body FROM rooms WHERE code=?').bind(shared.code).first().body)
+ entry.bankVersion=5;entry.deck=['chef']
+ DB.prepare('UPDATE rooms SET body=? WHERE code=?').bind(JSON.stringify(entry),shared.code).run()
+}
+shared=await request(0,'start',shared)
+time=shared.start+350
+shared=await request(0,'sync',shared)
+assert.equal(shared.q.id,'chef')
+const stored=JSON.parse(DB.prepare('SELECT body FROM rooms WHERE code=?').bind(shared.code).first().body)
+assert.deepEqual({...stored.share,keys:{...stored.share.keys}},{total:200,keys:{...stored.share.keys,'טיגונ':15}})
+assert(Object.values(stored.share.keys).every(pct=>pct>=1)&&!('share' in stored.q))
+const rare=chef.rows[5].find(w=>!countKey('chef',questions.get('chef').map.get(w)?.key||w))
+assert(rare)
+const during=await request(0,'answer',shared,{word:'טיגון'})
+assert(!JSON.stringify(during).includes('share')&&!JSON.stringify(during).includes('"pct"'))
+assert(!JSON.stringify(await request(12,'display',shared,{token:shared.displayKey||stored.displayKey})).includes('share'))
+shared=await request(1,'answer',shared,{word:rare})
+assert.equal(shared.phase,'results')
+assert.deepEqual(shared.players.map(p=>p.result.share),[{of:200,pct:15},{of:200,pct:0}])
+assert.deepEqual((await request(12,'display',shared,{token:stored.displayKey})).players[0].result.share,{of:200,pct:15})
+console.log('Answer share stays on the server until the reveal and covers earlier rounds only')
