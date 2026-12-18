@@ -10,7 +10,10 @@ const ctx=open(),all=ctx.activeQuestions,find=id=>ctx.questionIndex.get(id)
 const answer=(id,s)=>ctx.evaluateAnswer(find(id),s,13000,false,false)
 for(const w of ['כדור','כדורים','כדור באולינג','דלעת'])assert(!answer('q9c2e2ac2907b',w))
 for(const w of ['דבק מגע','דבק חם','שרף','שרפים','בוץ','כתם','כתמים','נוזל'])assert(answer('sf7e6e355cde2',w),w)
+// The only intentionally short list is the closed Mediterranean set.
+for(const t of all)assert(t.id==='seaBorder'?t.entries.length===21:t.entries.length>30,t.id)
 const same=[
+ ['qe62ad853acb0','קלף משחק','קלפי משחק','קלף','playing card'],
  ['qbf42cf9c8fd2','פרס כספי','צ׳ק',"צ'ק",'צק','צ’ק','צ׳קים','הצ׳ק','צ׳ק כספי','צ׳ק ענק','שיק','שיקים','המחאה','המחאות','check','cheque','prize cheque'],
  ['qbf42cf9c8fd2','כסף','מזומן','כסף מזומן','מזומנים','cash'],
  ['s363add6b491c','שטיח','שטיח מעופף','מרבד קסמים','בשטיח קסום','magic carpet'],
@@ -119,7 +122,54 @@ const same=[
  ['muteCall','לשתף מסך','שיתוף מסך','share screen'],
  ['photoPrint','חיתוך','לחתוך','crop'],
  ['trainStop','רציף','מספר הרציף','platform'],
- ['sports','כדור נוצה','בדמינטון','badminton']
+ ['sports','כדור נוצה','בדמינטון','badminton'],
+ // Natural first answers on broad prompts, with plurals, spellings and English.
+ ['bugs','חרגול','חרגולים'],
+ ['bugs','בומבוס','בומבוסים','דבורת בומבוס','bumblebee'],
+ ['q-zoo','צב','צבים'],['q-zoo','פיל','פילים'],['q-zoo','ג׳ירפה','ג׳ירפות'],
+ ['q-zoo','היפופוטם','סוס יאור','היפו'],['q-zoo','ברדלס','צ׳יטה'],
+ ['q-veg','סלרי','כרפס'],['q-veg','רוקט','רוקולה','ארוגולה'],['q-veg','קייל','kale'],
+ ['q-super','סלסילה','סל','סל קניות'],['q-super','עגלה','עגלת קניות'],
+ ['q-kitchen','כיריים','כירה','כיריים גז'],['q-kitchen','מזלג','מזלגות'],
+ ['q-myth','בת ים','בתולת ים','בתולת הים'],['q-myth','רוח רפאים','רוחות רפאים'],
+ ['q-hot','וסאבי','וואסבי','wasabi'],['q-hot','שאטה','פלפל שאטה'],
+ ['q-bath','אסלה','שירותים','אסלות'],['q-bath','פן','מייבש שיער'],
+ ['q-street','פנס רחוב','מנורת רחוב','עמוד תאורה'],['q-street','ספסל','ספסלים'],
+ ['costume','ספיידרמן','ספיידר מן','איש העכביש'],['costume','באטמן','בטמן'],
+ ['costume','אסתר','המלכה אסתר'],
+ ['sports','קראטה','קרטה','karate'],
+ ['q-sea','סנדלי מים','נעלי ים'],['q-sea','כיסא','כיסא ים','כיסא חוף'],
+ // Hebrew in every question: the definite article, plurals that another answer
+ // lists with the same singular, and full or defective spelling.
+ ['q-zoo','זברה','זברות','הזברות'],
+ ['furniture','שולחן','שלחן','השולחנות'],['furniture','כיסא','כסא'],['furniture','ארון','ארונות'],
+ ['q-kitchen','סיר','הסירים'],['bugs','חיפושית','חיפושיות'],['marketfruit','תות','התותים'],
+ ['q-bath','מגבת','מגבות'],['q-street','עץ','עצים'],['birds','יונה','יונים'],['birds','תוכי','תוכים'],
+ ['q-myth','דרקון','דרקונים'],['costume','מכשפה','מכשפות'],['q-bag','עיפרון','עפרון','עפרונות'],
+ ['q-tool','פטיש','פטישים'],
+ ['trades','טייח','טייחית'],['trades','מתמחר','מתמחרת'],['trades','מתקין פרקט','מתקינת פרקט'],
+ ['music','שופר','שופרות'],['se7ad0959cea9','שרקן','שרקנים'],
+ // One concept listed twice under two names joins into one slot.
+ ['q243b168a9c3c','סקלר','סקאלר'],['q91e682548dad','הגדה','הגדות פסח'],['noise','טריקת דלת','דלת נטרקת'],
+ ['se0317683216a','צ׳יפס','טוגנים'],['s8a2bbea019e9','טלפורט','טלפורטציה'],['saf5e95a6c514','שעון עצר','סטופר'],
+ ['sbe2eeb6f7a74','מחלקת שירות','מחלקת שירות לקוחות'],['sbe2eeb6f7a74','מחלקת חשבונות','מחלקת הנהלת חשבונות'],
+ // Deeper bands: new answers keep one key across Hebrew, plural, spelling and English forms,
+ // in quick questions, editorial questions and shelf questions reached through additions.txt.
+ ['se7ad0959cea9','קפיברה','capybara'],['s49f4b9cf1875','שרקן','חזיר ים'],
+ ['s8133199564ff','תמרור גמלים','גמלים'],['sf05e924ddf7a','שולחן פינג פונג','שולחן טניס','פינג פונג'],
+ ['s68fd6e7822e0','כבש המושק','שור המושק','musk ox'],['s68a521efe80e','לימודי מתמטיקה','מתמטיקה'],
+ ['s5718cad92296','ממ״ד','ממ"ד','ממד','מקלט'],['sa727a1a8400f','כומתה','כומתות'],['sc8ad1789b070','שב','שבי','sit'],
+ ['q-hot','אריסה','חריסה','הריסה','harissa'],['q-wheels','מסוק','הליקופטר','helicopter'],
+ ['q-red','הפועל','הפועל תל אביב'],['q243b168a9c3c','דג קרב','בטה','betta'],
+ ['q00159fe55bd1','ברווזן','פלטיפוס','platypus'],['qd5557f20764d','עמי ותמי','הנזל וגרטל'],
+ ['qd5557f20764d','עוץ לי גוץ לי','רומפלשטילצכן'],['q386f75452a2d','משתעממים','משתעמם','משתעממת'],
+ ['q9c579eac625a','מוחצים פצעונים','מפוצצים פצעונים'],['qea829663165e','ים כנרת','כנרת','הכנרת'],
+ ['q74be287d8b54','תלוש שכר','תלוש','תלושים'],['q058aeb6de26d','פקק','פקקים','נתיך','פיוזים'],
+ ['qffaff5c9e67d','שישיית מים','שישייה','שישיות מים'],['q934ac00e2621','בואש','סקונק'],
+ ['q0728d19ebcde','משיכת חבל','גרירת חבל'],['q84bc90f69612','צבוע','צבועים'],
+ ['qe8927eba8fd4','גלוסקמה','גלוסקמאות'],['q4dd333144f15','פרונטמן','frontman'],
+ ['s5b43c90337a6','וואר','var'],['q385164d14aad','סופגנייה','סופגניות'],
+ ['q1f30b43e5f3d','מפתח','מפתח רזרבי'],['q7400b44ae098','כוכב נינג׳ה','שוריקן']
 ]
 for(const [id,first,...rest] of same){
  const a=answer(id,first)
@@ -133,7 +183,21 @@ for(const [id,first,...rest] of same){
  }
 }
 const invalid={
- qbf42cf9c8fd2:['צ׳ק אין','פנקס צ׳קים','לא צ׳ק','צ׳ק או גביע','שייק'],
+ // Two senses or a typo: no plural, spelling or article rule may cross them.
+ class:['ספרה'],q9403dcbb512c:['מלונים'],chef:['טגיון'],
+ q965ffe9ac5c8:['יצחקים'],s199e8463545f:['פריזים','לונדונים'],
+ sea:['כויויויריש','דויויויולפין'],
+ s04bd5d5dd009:['אלון','הגשרים'],
+ bugs:['עכביש','עקרב','מרבה רגליים','שבלול','תולעת','קרציה'],
+ 'q-veg':['תפוח','בננה','אגס','לחם'],
+ 'q-zoo':['דינוזאור','עץ'],
+ 'q-super':['מטוס','אריה'],
+ 'q-tool':['מסמר','דבק'],
+ 'q-myth':['אריה','כלב'],
+ 'q-bath':['מקרר','כיריים'],
+ 'q-kitchen':['מיטה','מקלחת'],
+ 'q-cold':['שמש','מדבר'],
+ qbf42cf9c8fd2:['צ׳ק אין','פנקס צ׳קים','לא צ׳ק','צ׳ק או גביע','שייק','מדליויויה'],
  q42a809337f20:['שמתי','מפזרים קצת מגבת','מוסיפים אורגנו עם מברשת','אני לא מוסיף אורגנו'],
  q4fad9038d6a4:['מקלדת','ריבת תות ונעליים','ריבה או דבש'],
  q4eea431c4fc8:['מכונת כביסה','ספידומטר','אורז'],
@@ -161,9 +225,9 @@ const invalid={
  qdaef9e5d6c2b:['קפה','אספרסו','קולה'],
  q0bfac6debe67:['רכב','כביש','נהג','פדלים וגלגל'],
  q1bb7fe8ae881:['פופקורן','ספה'],
- q8cae98a49d0a:['כדורגל','שחייה'],
+ q8cae98a49d0a:['כדורגל','שחייה','סיוף'],
  qb71fea71589c:['תבנית','מזלג'],
- q934ac00e2621:['פיל','לווייתן'],
+ q934ac00e2621:['פיל','לווייתן','נמר','ג׳ירפה','דלמטי'],
  q9c56d8a53d3e:['תמר','חציל'],
  meals:['מפררום','ברגים','כתום','פרפרים','פפיונים','צדפים','מחשב','פסטה עם מחשב','פיצה עם זיתים ונעליים','טוסט גבינה ועגבנייה וטלפון','לחם ומפרום','בורקס עם גבינה וחצץ','טוסט טוסט גבינה','לא לחם'],
  coffee:['בריסטה','קפה עם מלפפון ונעליים','הפוך קטן על חלב מקלדת','מיץ תפוח ומברשת','שייק תות ומחשב','קפוצ׳ינו עם בורג'],
@@ -173,9 +237,29 @@ const invalid={
  storePhone:['מטען','מחקתי את המטען','מחקתי תמונה וחולצה'],
  seaBag:['קפה','אפליקציות'],cafeTable:['מלצר','בריסטה'],fridgeDoor:['מגנט'],
  schoolBell:['תפוז'],keyboardShortcut:['Ctrl+QWQ'],treeFruit:['תות שדה','אבטיח'],
- q35888c443dd6:['קרם הגנה','פיסטוק וחצץ'],q1d7d30b14f47:['טלוויזיה']
+ q35888c443dd6:['קרם הגנה','פיסטוק וחצץ'],q1d7d30b14f47:['טלוויזיה'],
+ // Near misses for the deeper bands: a hyrax is no rodent, a sea horse eats no plants, and so on.
+ se7ad0959cea9:['שפן סלע','קיפוד','חפרפרת','ארנב','חזירים'],s40bf0890b342:['סוס ים','אריה','חזיר','חזירים'],
+ s68fd6e7822e0:['דוב חום','גמל','קנגורו'],qcf406697b7ba:['מדחום','פלס','מד זווית','שעון'],
+ q0728d19ebcde:['טניס','שחייה','ריצה','אגרוף'],q84bc90f69612:['סנאי','פרה'],
+ qe8927eba8fd4:['דינוזאור','טלפון'],qf14547444362:['עץ','קיר'],q4dd333144f15:['קהל','מעריץ'],
+ q00159fe55bd1:['עטלף','כלב','לטאה'],s5b43c90337a6:['טאצ׳דאון'],sa727a1a8400f:['צעיף','משקפיים'],
+ q385164d14aad:['פיצה','לחם','פיתה'],'q-wheels':['רחפן']
 }
 for(const [id,list] of Object.entries(invalid))for(const s of list)assert.equal(answer(id,s),null,id+' '+s)
+// additions.txt reaches shelf questions with the band it names, after the shelf's own spread.
+for(const [id,word,band] of [['s8133199564ff','תמרור גמלים',6],['sf05e924ddf7a','שולחן מטבח',2],['s68a521efe80e','לימודי בלשנות',5],['sc8ad1789b070','שכב',2]])
+ assert.equal(Math.floor(answer(id,word).score/100),band,id+' '+word)
+// Everyday answers that a long list or a late import ranked as rare keep an explicit band (tiers.txt).
+for(const [id,word,band] of [['noise','תרנגול',2],['q-veg','במיה',3],['q-sea','שש בש',2],['qe5408dffd6f5','קצף גילוח',2],
+ ['qe0be04ff04e1','מזוזה',2],['s7b7e54df9ff8','אמבולנס',1],['s7b7e54df9ff8','רכב אספנות',6],['s62d2cde1585a','בקבוק פלסטיק',1],
+ ['s49f4b9cf1875','וטרינר',1],['sd30e73bf6b14','מטוס',1],['sac9a8fbc56ad','מחליק',2],['sa727a1a8400f','כיפה',1],['sfbe075a842ea','בקר',1]])
+ assert.equal(Math.floor(answer(id,word).score/100),band,id+' '+word)
+// A homonym keeps its own sense: a cat's paw is not a spoon, and a swamp is not an egg.
+for(const [id,word,want] of [['q5e85b8097ac8','כפות','כפות'],['q5e85b8097ac8','כף','כפות'],['q5e85b8097ac8','spoon',null],
+ ['q5e85b8097ac8','spoons',null],['q33bf6dab44ca','ביצה','ביצה'],['q33bf6dab44ca','ביצות','ביצה'],['q33bf6dab44ca','ביצים',null],
+ ['q33bf6dab44ca','egg',null],['q33bf6dab44ca','eggs',null]])
+ assert.equal(answer(id,word)?.word??null,want,id+' '+word)
 // A correction must be an unambiguous, strictly valid term and still needs a second, explicit send.
 for(const [id,raw,want] of [['marketfruit','תפחו','תפוח'],['marketfruit','אננסס','אננס'],['marketfruit','tbbx','אננס'],['skin','שמן גזזר','שמן גזר'],['chef','טגיון','טיגון'],['meals','מפררום','מפרום']]){
  assert.equal(answer(id,raw),null,raw)

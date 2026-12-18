@@ -21,6 +21,8 @@ IDENTITY: Use alias only for the SAME concept as an example, copying that exampl
 RARITY: Estimate how likely OTHER people seeing THIS prompt in Israel are to think of that idea, compared with the six numbered example bands. 1 COMMON: default first thought (דרכון for travel documents). 2 UNCOMMON: familiar alternative. 3 RARE: fewer people recall it. 4 EPIC: a surprising, grounded option. 5 LEGENDARY: very few would think of this specific option. 6 ULTIMATE: exceptionally unlikely but unambiguously fitting, comparable to the most original examples. Use the entire scale. Length, unusual spelling, adjectives and absence from the examples never make a concept rarer. A common word can be an ingenious answer here. familiarElsewhere, when present, only describes other prompts and never decides fit or grade.
 Certain means confident in fit, independent of exact popularity. Set learn true only for an unambiguous reusable general term or public cultural reference, never private names, personal data, free-form statements or sensitive content.`
 const maxJudgeCallsPerDay=600
+// How long a clear rejection holds. Editorial answers always come first.
+const rejectionDays=3
 function judgeLimit(env){
  const n=Number(env.JUDGE_DAILY_LIMIT??maxJudgeCallsPerDay)
  return env.OPENAI_API_KEY?.trim()&&Number.isSafeInteger(n)&&n>0?Math.min(maxJudgeCallsPerDay,n):0
@@ -54,6 +56,7 @@ async function initJudge(db){
  for(const sql of judgeDDL)await db.prepare(sql).bind().run()
  // Retire expired hashes from the old cache in bounded batches.
  await db.prepare('DELETE FROM judge_cache WHERE fingerprint IN (SELECT fingerprint FROM judge_cache WHERE expires<=? LIMIT 25)').bind(Date.now()).run()
+ await db.prepare('DELETE FROM judge_rejects WHERE fingerprint IN (SELECT fingerprint FROM judge_rejects WHERE expires<=? LIMIT 25)').bind(Date.now()).run()
  judgeReady.add(db)
 }
 // Use only coarse evidence from OTHER well-sampled prompts. An unrelated
@@ -132,7 +135,9 @@ function judgeDecision(t,word,obj){
  const term=t.prefix?judgeForm(t,obj.canonical):obj.canonical.trim().replace(/[!?.]$/,'')
  if(!judgeText(term))return {unavailable:true}
  // One-off descriptions can play but cannot earn a top band by padding.
- return {term,i:Math.min(obj.tier-1,obj.learn?5:3)}
+ // A concept only the provider recognized stops at LEGENDARY. ULTIMATE is
+ // for listed answers, or for a judged one that real rounds show is rare.
+ return {term,i:Math.min(obj.tier-1,obj.learn?4:3)}
 }
 async function learnedVerdict(db,t,fingerprint){
  const hit=await db.prepare(`SELECT t.term,t.answer_key,t.tier FROM judge_forms f
@@ -170,6 +175,13 @@ async function judgeAsk(db,env,t,word,witness,until){
   if(cached&&(cached.confirmed||cached.witness===witness)){
    return {key:cached.answer_key,i:cached.tier}
   }
+  // The same wrong answer gets the same verdict in every room, and spends no
+  // quota. Only a hash of the question and the typed form is kept.
+  // A title or rule can change while its original editorial context stays
+  // the same. Never carry a rejection over to a revised player prompt.
+  const refusal=await judgeHash(JSON.stringify(['reject-v1',prefix,t.main||t.prompt,t.rule||'',judgeForm(t,word)]))
+  const refused=await db.prepare('SELECT excluded FROM judge_rejects WHERE fingerprint=? AND expires>?').bind(refusal,now).first()
+  if(refused)return {reject:true,excluded:!!refused.excluded}
   if(!judgeLimit(env))return {unavailable:true,offline:true}
   const payload=judgePayload(t,word,await familiarity(db,t,word))
   if(!payload||until-Date.now()<600)return unavailable
@@ -203,6 +215,12 @@ async function judgeAsk(db,env,t,word,witness,until){
   if(content?.length!==1||content[0].type!=='output_text')return unavailable
   if(Date.now()>=until)return unavailable
   const obj=JSON.parse(content[0].text),verdict=judgeDecision(t,word,obj)
+  if(verdict.reject&&!obj.needsClarification&&(obj.fit==='unrelated'||obj.fit==='excluded')){
+   try{
+    await db.prepare('INSERT OR REPLACE INTO judge_rejects(fingerprint,excluded,expires) VALUES (?,?,?)')
+     .bind(refusal,verdict.excluded?1:0,Date.now()+rejectionDays*86400000).run()
+   }catch{console.warn('Race rejection memory unavailable')}
+  }
   if(!verdict.term)return verdict
   const {term,i}=verdict
   const key=verdict.key||'ai-'+await judgeHash(prefix+'|concept|'+normalize(term))
@@ -230,7 +248,9 @@ function judgeAward(t,word,verdict,left,duration){
   return answer?.key===verdict.key?answer:null
  }
  if(!/^ai-[a-f0-9]{64}$/.test(verdict.key)||!Number.isInteger(verdict.i)||verdict.i<0||verdict.i>5)return null
- const rank=effectiveRank(t,verdict)
+ // Terms stored before the LEGENDARY limit follow it too. Calibration can
+ // still lift a judged concept by one band on evidence from real rounds.
+ const rank=effectiveRank(t,{key:verdict.key,i:Math.min(4,verdict.i)})
  const speed=Math.ceil(50*Math.max(0,Math.min(1,left/duration)))
  return {word,key:verdict.key,i:verdict.i,rank,speed,ageBonus:0,score:100*(rank+1)+speed}
 }

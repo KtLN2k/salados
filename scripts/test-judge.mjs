@@ -5,8 +5,8 @@ import {runInNewContext} from 'node:vm'
 import {dbForPreview} from './sqlite.mjs'
 import worker from '../dist/salados/index.js'
 const src=readFileSync('worker/bank.js','utf8')
-const {resolve,questionIndex,activeQuestions,judgePayload,judgeDecision,judgeTopic,judgeSpellings,plain}=runInNewContext(
- src+';'+readFileSync('worker/judge.js','utf8')+';({resolve,questionIndex,activeQuestions,judgePayload,judgeDecision,judgeTopic,judgeSpellings,plain})',{TextEncoder})
+const {resolve,questionIndex,activeQuestions,judgePayload,judgeDecision,judgeAward,judgeTopic,judgeSpellings,plain}=runInNewContext(
+ src+';'+readFileSync('worker/judge.js','utf8')+';({resolve,questionIndex,activeQuestions,judgePayload,judgeDecision,judgeAward,judgeTopic,judgeSpellings,plain})',{TextEncoder})
 // Check the actual request builder on every playable prompt, including long
 // mobile input. No remote call or answer dictionary is needed in a browser.
 const packetFor=(t,word)=>JSON.parse(judgePayload({...t,mode:'rare'},word)?.input)
@@ -114,6 +114,7 @@ assert.equal(calls,0)
 // Existing databases can predate both permanent tables. The first miss upgrades in place.
 db.prepare('DROP TABLE judge_forms').bind().run()
 db.prepare('DROP TABLE judge_terms').bind().run()
+db.prepare('DROP TABLE judge_rejects').bind().run()
 let s=await setup({DB:db})
 assert(!s.judge)
 assert((await send(s,0,'answer',word,{DB:db})).note)
@@ -374,7 +375,8 @@ assert.equal(resolve(questionIndex.get(flight),'דרכון',false).i,0)
 assert.equal(resolve(questionIndex.get(flight),'ויזת מעבר',false).i,4)
 assert.equal(resolve(questionIndex.get('q5918b8319e7f'),'סלט חצילים',false).i,0)
 
-// New, confidently recognized concepts from the provider can earn the top two bands.
+// A new concept recognized only by the provider can reach LEGENDARY, never
+// ULTIMATE on its own word. Real rounds can lift it one band later.
 const high=[]
 for(const [term,tier] of [['נרתיק למצפן ימי',5],['כיסוי למצנח רחיפה',6]]){
  const stage=await setup()
@@ -382,13 +384,22 @@ for(const [term,tier] of [['נרתיק למצפן ימי',5],['כיסוי למצ
  const input=term+'!'
  await send(stage,0,'answer',input)
  const result=await send(stage,1,'answer','ארנק'),a=result.players[0].result
- assert.equal(a.word,input);assert.equal(a.rank,tier-1);assert.equal(a.score,tier*100+50)
- assert.equal(terms().find(t=>t.term===term).tier,tier-1)
+ assert.equal(a.word,input);assert.equal(a.rank,4);assert.equal(a.score,550)
+ assert.equal(terms().find(t=>t.term===term).tier,4)
  const savedCalls=calls,next=await setup(offline)
  await send(next,0,'answer',term,offline)
- assert.equal((await send(next,1,'answer','תיק',offline)).players[0].result.rank,tier-1)
+ assert.equal((await send(next,1,'answer','תיק',offline)).players[0].result.rank,4)
  assert.equal(calls,savedCalls)
  high.push(a)
+}
+// A term stored at ULTIMATE before this limit scores as LEGENDARY.
+const legacyTerm=terms().find(t=>t.term==='כיסוי למצנח רחיפה')
+db.prepare('UPDATE judge_terms SET tier=5 WHERE answer_key=?').bind(legacyTerm.answer_key).run()
+{
+ const stage=await setup(offline),savedCalls=calls
+ await send(stage,0,'answer','כיסוי למצנח רחיפה',offline)
+ assert.equal((await send(stage,1,'answer','תיק',offline)).players[0].result.rank,4)
+ assert.equal(calls,savedCalls)
 }
 s=await setup()
 respond=()=>mock('suggest','קלמר',1,false,false)
@@ -421,7 +432,11 @@ counts(zipper,high[0].key,2);counts(zipper,high[1].key,112)
 const adjusted=await calibrate(db,questionIndex.get(zipper))
 assert.equal(adjusted[high[0].key],1)
 assert.equal(adjusted[high[1].key],-1)
-console.log('Contextual rarity: both top bands, real frequency adjustments, anonymous prior, approval, food, travel and original wording passed')
+// Evidence of rarity from real rounds is the only way a judged concept reaches ULTIMATE.
+const lifted=judgeAward({...questionIndex.get(zipper),adjust:adjusted},'נרתיק למצפן ימי',{key:high[0].key,i:4},25000,25000)
+assert.equal(lifted.rank,5)
+assert.equal(judgeAward({...questionIndex.get(zipper),adjust:adjusted},'כיסוי למצנח רחיפה',{key:high[1].key,i:5},25000,25000).rank,3)
+console.log('Contextual rarity: LEGENDARY limit for judged concepts, ULTIMATE only on evidence, real frequency adjustments, anonymous prior, approval, food, travel and original wording passed')
 
 for(const [id,a,b] of [
  ['qbf42cf9c8fd2',"צ'ק",'המחאה'],['qbf42cf9c8fd2','צק','צ׳ק'],
@@ -484,3 +499,52 @@ assert(!guessed.mine.length&&!guessed.suggestion)
 assert.equal(terms().length,learnedBefore)
 assert((await send(s,0,'answer','מדליה')).mine.length)
 console.log('Contextual acceptance, cross-prompt isolation, explicit exclusions and clarification without learning passed')
+
+// A clear rejection holds across rooms for a few days, as a hash only. It
+// spends no quota, keeps its exclusion note and never stores the typed text.
+{
+ const wrong='עכביש מעופף כחול'
+ respond=()=>mock('reject','',1,false,false,'unrelated')
+ const first=await setup(),start=calls
+ assert.match((await send(first,0,'answer',wrong)).note,/לא התקבלה/)
+ assert.equal(calls,start+1)
+ const other=await setup()
+ assert.match((await send(other,0,'answer',wrong)).note,/לא התקבלה/)
+ assert.equal(calls,start+1,'a remembered rejection needs no call')
+ const quiet=await setup(offline)
+ assert.match((await send(quiet,0,'answer',wrong,offline)).note,/לא התקבלה/)
+ const rows=db.prepare('SELECT * FROM judge_rejects').bind().all().results
+ assert(rows.length&&rows.every(r=>/^[a-f0-9]{64}$/.test(r.fingerprint)&&Object.keys(r).length===3))
+ assert(!JSON.stringify(rows).includes('עכביש'))
+ respond=()=>mock('reject','',1,false,false,'excluded')
+ const rule=await setup(enabled,'photo')
+ assert.match((await send(rule,0,'answer','מצלמת סרט ישנה')).note,/בתנאי/)
+ const again=await setup(enabled,'photo'),seen=calls
+ assert.match((await send(again,0,'answer','מצלמת סרט ישנה')).note,/בתנאי/)
+ assert.equal(calls,seen)
+ // An unclear answer is not a rejection and is asked again.
+ respond=()=>mock('reject','',1,false,false,'unrelated',true)
+ const vagueRoom=await setup(),asked=calls
+ await send(vagueRoom,0,'answer','הדבר ההוא מהמגירה')
+ await send(await setup(),0,'answer','הדבר ההוא מהמגירה')
+ assert.equal(calls,asked+2)
+ // A contradictory flag or malformed input must never poison other rooms.
+ for(const [fit,ambiguous,input] of [['excluded',true,'ההוא עם הרצועה'],['invalid',false,'מילה לא תקינה']]){
+  respond=()=>mock('reject','',1,false,false,fit,ambiguous)
+  const n=calls
+  for(let i=0;i<2;i++)await send(await setup(),0,'answer',input)
+  assert.equal(calls,n+2)
+ }
+ // A previously rejected form may be valid on a different prompt.
+ const newer=await setup(enabled,'music'),at=calls
+ respond=()=>mock('reject','',1,false,false,'unrelated')
+ await send(newer,0,'answer',wrong)
+ assert.equal(calls,at+1)
+ // After three days the provider is asked again.
+ clock+=3*86400000+1000
+ respond=()=>mock('reject','',1,false,false,'unrelated')
+ const later=await setup(),before=calls
+ await send(later,0,'answer',wrong)
+ assert.equal(calls,before+1)
+}
+console.log('Remembered rejections: hash only, every room, exclusion notes, unclear answers asked again and three-day expiry passed')

@@ -4,6 +4,73 @@
 // first answer. Expand the lookup maps only for topics actually played.
 // Enumerable getters preserve the room's per-round {...topic,adjust} copy.
 const lexicon=new Set(knownForms.split(' '))
+// Hebrew spelling help for every question. Built from forms that an answer
+// lists together, so a known word only joins its own concept. See build.cjs.
+const looseKey=s=>plain(s).replace(/[ךםןףץ]/g,c=>'כמנפצ'['ךםןףץ'.indexOf(c)])
+const skeletonOf=k=>k[0]+k.slice(1).replace(/[וי]/g,'').replace(/א$/,'ה')
+const skeletons=new WeakMap()
+// Names of people and places do not inflect: אלון is not אלונים and גשר is not הגושרים.
+const properIds=new Set(['states','cities','basket','seaBorder','aleph','q9998f4ef7429','qe72e00318a7f','q3c2e2a8e0343','qe6657ccf9b76','qcf4105fa98fd'])
+function properNames(t){
+ return properIds.has(t.id)||['names','map-il','israel'].includes(t.family)||['world','names'].includes(t.domain)||
+  /^(?:שם של )?(?:עיר|מדינה|הר|נהר|נחל|אתר|יישוב|קיבוץ|מושב|אי|אגם) /.test(t.main||t.prompt||t.sourceMain||'')
+}
+// Full and defective spelling (מלא/חסר) of a word that no list knows yet:
+// the shorter spelling only drops ו or י, and a final א may stand for ה.
+// The letter order stays. A listed defective form (טגון) never licenses a
+// new full one (טגיון): letters are added only to the answer's main word.
+function dropsVowelLetters(long,short){
+ long=long.replace(/א$/,'ה');short=short.replace(/א$/,'ה')
+ if(long===short)return true
+ // Permit one inferred spelling difference. Longer variants need explicit
+ // evidence, otherwise arbitrary strings of vavs/yods match a real answer.
+ if(long.length!==short.length+1||long[0]!==short[0])return false
+ let j=0
+ for(const c of long){
+  if(j<short.length&&c===short[j])j++
+  else if(c!=='ו'&&c!=='י')return false
+ }
+ return j===short.length
+}
+// A plural or spelling that another answer lists with its singular. A word
+// can have two senses: מלונים are melons, and a hotel's plural is מלונות. So
+// an answer that lists its own plural does not take a different one, and a
+// singular never reaches a plural answer: ספרה (digit) is not ספרות (literature).
+function listedPartner(topic,s){
+ if(topic.prefix||topic.type!=='R'||properNames(topic))return null
+ const p=plain(s),found=new Set()
+ for(const text of new Set([p,p.replace(/^ה(?=[א-ת]{3})/,'')])){
+  const plural=/(?:ים|ות)$/.test(text)
+  for(const key of formEquivalents.get(looseKey(text))?.split(' ')||[]){
+   const e=topic.map.get(key)
+   if(!e||e.derived||!plural&&/(?:ימ|ות)$/.test(key))continue
+   if(plural&&e.forms.some(f=>/(?:ים|ות)$/.test(plain(f))&&normalize(f)!==normalize(text)&&!/ /.test(plain(f))))continue
+   found.add(e)
+  }
+ }
+ return found.size===1?[...found][0]:null
+}
+function spellingVariant(topic,keys){
+ let index=skeletons.get(topic.map)
+ if(!index){
+  index=new Map()
+  for(const [k,e] of topic.map){
+   if(e.derived||k.length<3||/[^א-ת]/.test(k))continue
+   const s=skeletonOf(k)
+   if(s.length<3)continue
+   if(!index.has(s))index.set(s,[])
+   index.get(s).push([k,e])
+  }
+  skeletons.set(topic.map,index)
+ }
+ for(const k of keys){
+  if(k.length<3||lexicon.has(k)||/[^א-ת]/.test(k))continue
+  const found=new Set((index.get(skeletonOf(k))||[])
+   .filter(([form,e])=>dropsVowelLetters(form,k)||form===e.key&&dropsVowelLetters(k,form)).map(([,e])=>e))
+  if(found.size===1)return [...found][0]
+ }
+ return null
+}
 function answerIndex(topic){
  if(topic.indexed)return topic.indexed
  const map=new Map(),entries=[]
@@ -94,7 +161,7 @@ function formsFor(s,topic){
   for(const text of new Set([v,stripped])){
    const k=normalize(text)
    keys.add(k)
-   if(lexicon.has(k))continue
+   if(lexicon.has(k)||properNames(topic))continue
    // Inflect the head of the compound only. Never discard an unknown qualifier.
    const [head,...tail]=text.split(' '),suffix=tail.length?' '+tail.join(' '):''
    if(head.length>=4&&/(ים|ות)$/.test(head)){
@@ -234,9 +301,16 @@ function resolve(topic,s,typos=true){
  }
  const keys=formsFor(s,topic)
  for(const k of keys)if(topic.map.has(k))return topic.map.get(k)
+ const partner=listedPartner(topic,s)
+ if(partner)return partner
  const inferred=infer(topic,s)
  if(inferred)return inferred
  if(composable.has(topic.id)&&/ ו[א-ת]{2}| עם /.test(plain(s)))return null
+ if(!topic.prefix&&topic.type==='R'&&!properNames(topic)){
+  const plainKey=normalize(s),bare=normalize(plain(s).replace(/^ה(?=[א-ת]{3})/,''))
+  const variant=spellingVariant(topic,[plainKey,bare])
+  if(variant)return variant
+ }
  if(topic.prefix||['states','aleph','seaBorder','cities','basket'].includes(topic.id)||!typos||keys.some(k=>lexicon.has(k)))return null
  const n=keys[0]
  if(!n||n.length<5||/\d|^(לא |בלי |אין )/.test(plain(s)))return null
