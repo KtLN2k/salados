@@ -144,6 +144,10 @@ const same=[
  ['q-bath','מגבת','מגבות'],['q-street','עץ','עצים'],['birds','יונה','יונים'],['birds','תוכי','תוכים'],
  ['q-myth','דרקון','דרקונים'],['costume','מכשפה','מכשפות'],['q-bag','עיפרון','עפרון','עפרונות'],
  ['q-tool','פטיש','פטישים'],
+ // One concept listed twice under two names joins into one slot.
+ ['q243b168a9c3c','סקלר','סקאלר'],['q91e682548dad','הגדה','הגדות פסח'],['noise','טריקת דלת','דלת נטרקת'],
+ ['se0317683216a','צ׳יפס','טוגנים'],['s8a2bbea019e9','טלפורט','טלפורטציה'],['saf5e95a6c514','שעון עצר','סטופר'],
+ ['sbe2eeb6f7a74','מחלקת שירות','מחלקת שירות לקוחות'],['sbe2eeb6f7a74','מחלקת חשבונות','מחלקת הנהלת חשבונות'],
  // Deeper bands: new answers keep one key across Hebrew, plural, spelling and English forms,
  // in quick questions, editorial questions and shelf questions reached through additions.txt.
  ['se7ad0959cea9','קפיברה','capybara'],['s49f4b9cf1875','שרקן','חזיר ים'],
@@ -239,6 +243,16 @@ for(const [id,list] of Object.entries(invalid))for(const s of list)assert.equal(
 // additions.txt reaches shelf questions with the band it names, after the shelf's own spread.
 for(const [id,word,band] of [['s8133199564ff','תמרור גמלים',6],['sf05e924ddf7a','שולחן מטבח',2],['s68a521efe80e','לימודי בלשנות',5],['sc8ad1789b070','שכב',2]])
  assert.equal(Math.floor(answer(id,word).score/100),band,id+' '+word)
+// Everyday answers that a long list or a late import ranked as rare keep an explicit band (tiers.txt).
+for(const [id,word,band] of [['noise','תרנגול',2],['q-veg','במיה',3],['q-sea','שש בש',2],['qe5408dffd6f5','קצף גילוח',2],
+ ['qe0be04ff04e1','מזוזה',2],['s7b7e54df9ff8','אמבולנס',1],['s7b7e54df9ff8','רכב אספנות',6],['s62d2cde1585a','בקבוק פלסטיק',1],
+ ['s49f4b9cf1875','וטרינר',1],['sd30e73bf6b14','מטוס',1],['sac9a8fbc56ad','מחליק',2],['sa727a1a8400f','כיפה',1],['sfbe075a842ea','בקר',1]])
+ assert.equal(Math.floor(answer(id,word).score/100),band,id+' '+word)
+// A homonym keeps its own sense: a cat's paw is not a spoon, and a swamp is not an egg.
+for(const [id,word,want] of [['q5e85b8097ac8','כפות','כפות'],['q5e85b8097ac8','כף','כפות'],['q5e85b8097ac8','spoon',null],
+ ['q5e85b8097ac8','spoons',null],['q33bf6dab44ca','ביצה','ביצה'],['q33bf6dab44ca','ביצות','ביצה'],['q33bf6dab44ca','ביצים',null],
+ ['q33bf6dab44ca','egg',null],['q33bf6dab44ca','eggs',null]])
+ assert.equal(answer(id,word)?.word??null,want,id+' '+word)
 // A correction must be an unambiguous, strictly valid term and still needs a second, explicit send.
 for(const [id,raw,want] of [['marketfruit','תפחו','תפוח'],['marketfruit','אננסס','אננס'],['marketfruit','tbbx','אננס'],['skin','שמן גזזר','שמן גזר'],['chef','טגיון','טיגון'],['meals','מפררום','מפרום']]){
  assert.equal(answer(id,raw),null,raw)

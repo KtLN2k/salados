@@ -7,7 +7,7 @@ module.exports=({catalog,read,normalize,forms})=>{
  const edits=new Map(rows('edition.txt'))
  if(edits.size!==rows('edition.txt').length)throw Error('Repeated topic in edition')
  for(const id of edits.keys())if(!topics.has(id))throw Error('Inactive topic '+id)
- const pinned=new Map()
+ const pinned=new Map(),landed=new Set()
  for(const [id,level,tokens] of rows('tiers.txt')){
   for(const s of tokens.split(' '))pinned.set(id+'|'+normalize(s.replaceAll('_',' ')),Number(level)-1)
  }
@@ -131,7 +131,7 @@ module.exports=({catalog,read,normalize,forms})=>{
    const oldCounts=t.rows.map(r=>r.length),pos=oldCounts.map(()=>0)
    for(const e of entries){
     const k=normalize(e.word),lock=pinned.get(t.id+'|'+k)
-    if(lock!==undefined){fixed[lock].push(e);continue}
+    if(lock!==undefined){fixed[lock].push(e);landed.add(t.id+'|'+k);continue}
     const offset=e.base?Math.min(1,(pos[e.i]++ + .5)/oldCounts[e.i]):.5
     const common=t.prefix||t.domain==='names'?0:Math.min(1.35,Math.log2(1+(salience.get(k)||0))*.28)
     e.weight=e.i+offset-common
@@ -164,6 +164,9 @@ module.exports=({catalog,read,normalize,forms})=>{
   if(bands.some(b=>b.length<2))throw Error('Insufficient answers '+t.id+' '+oldSize+' '+bands.map(b=>b.length))
   t.rows=bands;t.spellings=spellings
  }
+ // Shelf questions take their ranks in shelves.cjs.
+ const missed=[...pinned.keys()].filter(key=>!/^s[0-9a-f]{12}\|/.test(key)&&!landed.has(key))
+ if(missed.length)throw Error('Missing rank adjustment '+missed.join(', '))
  // The two "before ים" tasks had different help text but the same question.
  // Keep both IDs resolvable for outstanding rounds. Draw the merged task once.
  const duplicate=topics.get('link974ae90ff47c')

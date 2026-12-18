@@ -56,4 +56,22 @@ module.exports=({read,catalog,normalize})=>{
    }
   }
  }
+ // tiers.txt corrects a concept that the shelf order ranks too high or low.
+ // Every band must still hold two answers after the move.
+ const moved=new Set()
+ for(const line of read('tiers.txt').split('\n')){
+  const [id,band,tokens]=line.split('|')
+  if(!/^s[0-9a-f]{12}$/.test(id))continue
+  if(!shelf.has(id)||!/^[1-6]$/.test(band))throw Error('Unknown shelf rank '+id)
+  const {t,owner}=shelf.get(id)
+  for(const token of tokens.split(' ')){
+   const word=owner.get(normalize(token.replaceAll('_',' ')))
+   const from=word===undefined?-1:t.rows.findIndex(r=>r.includes(word))
+   if(from<0||moved.has(id+'|'+word))throw Error('Missing or repeated shelf rank '+id+' '+token)
+   moved.add(id+'|'+word)
+   t.rows[from].splice(t.rows[from].indexOf(word),1)
+   t.rows[band-1].push(word)
+  }
+ }
+ for(const [id,{t}] of shelf)if(t.rows.some(r=>r.length<2))throw Error('Insufficient shelf band '+id)
 }

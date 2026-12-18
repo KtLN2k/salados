@@ -102,7 +102,8 @@ module.exports=({catalog,read,normalize,forms,satisfiesLetters})=>{
   }
  }
  const tiers=lines('tiers.txt')
- for(const [id,level] of tiers)if(get(id).type!=='R'||!/^[1-6]$/.test(level))throw Error('Invalid rank '+id)
+ // Shelf questions are compiled later; shelves.cjs applies their ranks.
+ for(const [id,level] of tiers)if(!/^s[0-9a-f]{12}$/.test(id)&&(get(id).type!=='R'||!/^[1-6]$/.test(level)))throw Error('Invalid rank '+id)
  const groups=lines('variants.txt')
  const rules=groups.map(([scope,source])=>{
   if(!scope.startsWith('@'))get(scope)
@@ -123,9 +124,12 @@ module.exports=({catalog,read,normalize,forms,satisfiesLetters})=>{
    if(keys.some(k=>m.index.has(k)))m.merge(words)
   }
   for(const [id,level,items] of tiers)if(t.id===id)for(const token of items.split(' ')){
+   // An answer from edition.txt arrives later; edition.cjs checks every pin.
    const e=m.index.get(normalize(token.replaceAll('_',' ')))
-   if(!e||e.revised)throw Error('Missing or repeated rank adjustment '+id+' '+token)
-   e.i=Number(level)-1
+   if(!e)continue
+   if(e.revised)throw Error('Repeated rank adjustment '+id+' '+token)
+   // The edition pin is final. Move early only while the old band stays full.
+   if([...m.entries].filter(x=>x.i===e.i).length>2)e.i=Number(level)-1
    e.revised=true
   }
   m.commit()
