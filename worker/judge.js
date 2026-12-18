@@ -132,7 +132,9 @@ function judgeDecision(t,word,obj){
  const term=t.prefix?judgeForm(t,obj.canonical):obj.canonical.trim().replace(/[!?.]$/,'')
  if(!judgeText(term))return {unavailable:true}
  // One-off descriptions can play but cannot earn a top band by padding.
- return {term,i:Math.min(obj.tier-1,obj.learn?5:3)}
+ // A concept only the provider recognized stops at LEGENDARY. ULTIMATE is
+ // for listed answers, or for a judged one that real rounds show is rare.
+ return {term,i:Math.min(obj.tier-1,obj.learn?4:3)}
 }
 async function learnedVerdict(db,t,fingerprint){
  const hit=await db.prepare(`SELECT t.term,t.answer_key,t.tier FROM judge_forms f
@@ -230,7 +232,9 @@ function judgeAward(t,word,verdict,left,duration){
   return answer?.key===verdict.key?answer:null
  }
  if(!/^ai-[a-f0-9]{64}$/.test(verdict.key)||!Number.isInteger(verdict.i)||verdict.i<0||verdict.i>5)return null
- const rank=effectiveRank(t,verdict)
+ // Terms stored before the LEGENDARY limit follow it too. Calibration can
+ // still lift a judged concept by one band on evidence from real rounds.
+ const rank=effectiveRank(t,{key:verdict.key,i:Math.min(4,verdict.i)})
  const speed=Math.ceil(50*Math.max(0,Math.min(1,left/duration)))
  return {word,key:verdict.key,i:verdict.i,rank,speed,ageBonus:0,score:100*(rank+1)+speed}
 }
