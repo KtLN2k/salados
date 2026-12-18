@@ -128,7 +128,7 @@ body:has(#standings) main{align-items:flex-start;padding-top:clamp(14px,3svh,36p
 .seat-options[open] summary{background:var(--lime)}
 .seat-options summary:focus-visible{outline:3px dashed;outline-offset:3px}
 #net-setup .room-notice{font-size:.93rem;line-height:1.25;margin:4px auto 0}
-#net-setup .room-notice button{text-underline-offset:2px;min-height:40px}
+#net-setup .room-notice button{min-height:40px}
 #net-setup .room-notice div{gap:6px}
 #net-setup .net-info{margin:10px auto 0}
 #net-setup .room-sheet label{margin-top:2px}
@@ -146,7 +146,7 @@ body:has(#standings) main{align-items:flex-start;padding-top:clamp(14px,3svh,36p
 #net-setup .single .player{min-width:0;padding-block:6px}
 .net-box .unique-pick small{line-height:1.15}
 #kit-collection{background:var(--ink);color:var(--lime);font-weight:810;padding:3px 10px;transform:rotate(-2deg);font-variant-numeric:tabular-nums}
-#kit-progress button{min-height:32px;text-decoration:underline;text-underline-offset:3px;font-weight:760}
+#kit-progress button{min-height:32px;padding-inline:8px;font-weight:760}
 #kit-items.shelf-ten{grid-template-columns:repeat(5,minmax(0,1fr))}
 #kit-items button{overflow-wrap:anywhere;justify-content:space-between;padding-block:7px 4px}
 #kit-items button .skin{margin-block:auto}

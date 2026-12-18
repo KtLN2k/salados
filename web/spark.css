@@ -30,7 +30,7 @@ dialog:has(#spark) #heading{font-size:clamp(24px,7vw,34px);font-weight:950;lette
 .spark-line.right i{background:var(--lime)}
 .spark-line.wrong i{background:#ffab9e}
 .spark-line span{font-weight:800;flex-shrink:0}
-.spark-error button{text-decoration:underline;min-height:44px;font-weight:900}
+.spark-error button{padding-inline:14px;min-height:44px;font-weight:850}
 @media(max-width:365px){
  dialog:has(#spark){padding:12px}
  .spark-opts button{font-size:16px;padding:5px;gap:5px}

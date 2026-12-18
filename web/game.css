@@ -17,9 +17,17 @@ body.home main{padding:0 var(--pad)}
 .btn{position:relative;background:var(--lime);border:3px solid var(--ink);min-height:59px;box-shadow:5px 6px var(--ink);padding:12px 26px;font-size:1.35rem;letter-spacing:-.035em;-webkit-text-stroke:.02em;line-height:1.15}
 .btn.alt{background:var(--paper)}.btn.dark{background:var(--ink);color:var(--lime);box-shadow:5px 6px var(--lime)}
 .btn b{display:flex;align-items:center;justify-content:center;gap:.46em}
-@media(hover:hover){.btn:enabled:hover{background:var(--ink);color:var(--paper);box-shadow:6px 7px #fffdf1;transform:translate(-2px,-3px) rotate(-1deg)}.tools button:hover,.mini:hover{transform:rotate(-3deg) scale(1.06)}.link:hover{text-decoration:underline}}
+@media(hover:hover){.btn:enabled:hover{background:var(--ink);color:var(--paper);box-shadow:6px 7px #fffdf1;transform:translate(-2px,-3px) rotate(-1deg)}.tools button:hover,.mini:hover{transform:rotate(-3deg) scale(1.06)}}
 .btn:enabled:active{transform:translate(4px,4px);box-shadow:0 0}
-.link{padding:10px 12px;text-decoration:underline;text-underline-offset:4px}
+.link{padding:10px 12px;min-height:44px}
+/* Secondary actions stay distinct from inline links. */
+button:where(.link,.room-notice button,#kit-progress button,.spark-error button){
+ background:#5732be18;color:#38236d
+}
+@media(hover:hover){
+ button:where(.link,.room-notice button,#kit-progress button,.spark-error button):enabled:hover{background:#5732be2b}
+}
+button:where(.link,.room-notice button,#kit-progress button,.spark-error button):enabled:active{background:#5732be3a}
 footer:empty{display:none}
 .rank{display:inline-flex;align-items:center;gap:.44em;font:1000 italic clamp(16px,1.55vw,38px)/1 Arial,sans-serif;letter-spacing:-.045em;white-space:nowrap;direction:ltr}
 @keyframes pop{from{opacity:.25;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
@@ -94,7 +102,7 @@ form button{background:var(--lime);border-right:3px solid;width:74px;font-size:1
 .skin{width:36px;height:34px;vertical-align:middle;flex:none}
 .tools button.record{font-size:1rem}
 .record span{max-width:150px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.record:hover span{text-decoration:underline}
+.record:hover span{color:#503897}
 .lobby{max-width:530px}
 .solo-label{display:flex;justify-content:space-between;align-items:center;font-size:1.15rem;margin-bottom:9px}
 #localBest{font-size:.94rem}

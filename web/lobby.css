@@ -110,6 +110,17 @@ body.home{
  .actions .btn.alt{min-height:clamp(48px,6.6svh,62px)}
  .code-link{margin-top:10px;font-size:1rem}
 }
+/* Let the illustration yield space to the controls and safe areas. */
+@media(orientation:portrait) and (max-width:740px),(max-aspect-ratio:10/11){
+ body.home{--bar:clamp(50px,calc(8svh - (var(--safe-top) + var(--safe-bottom)) / 3),78px)}
+ .hero{
+  height:calc(100svh - 2 * var(--bar) - var(--safe-top) - var(--safe-bottom));
+  min-height:min-content;justify-content:center
+ }
+ .art{position:relative;width:100%;flex:1;min-height:88px;max-height:min(30svh,64vw,360px)}
+ .art img{position:absolute;inset:0;width:100%;height:100%}
+ .copy{flex:none}
+}
 @media(max-width:565px){
  .lobby-nav{gap:3px}
  .lobby-nav>button[data-act="seeBoard"] span{display:none}
@@ -128,7 +139,7 @@ body.home{
 @media(max-height:735px) and (orientation:portrait){
  body.home{--bar:50px}
  .hero{gap:10px;padding-block:4px}
- .art img{height:clamp(88px,calc(100svh - 437px - var(--safe-top) - var(--safe-bottom)),29svh)}
+ .art{max-height:29svh}
  .subtitle{margin-top:15px}
  .copy p{line-height:1.3;margin-top:5px}
  .actions{gap:12px;margin-top:16px}
