@@ -626,3 +626,64 @@ console.log('Failed checks: one resend at the original time, also after the cloc
  assert.equal((await send(hebrew,1,'answer','ארנק')).players[0].result.rank,4)
 }
 console.log('Unlisted aliases play once without learning, and judged words without Hebrew letters stop at RARE')
+
+// Aliases and real usage adjustments must not bypass the language limit.
+{
+ const t=questionIndex.get(zipper),top=t.entries.find(e=>e.i===5),key=high[0].key
+ const word='portable pencil roll'
+ assert(!resolve(t,word,false))
+ for(const verdict of [{key,i:4},{key:top.key,term:top.word,i:5}]){
+  const capped=judgeAward({...t,adjust:{[key]:1}},word,verdict,20000,25000)
+  assert.equal(capped.rank,2)
+  assert.equal(capped.score,340)
+  assert.equal(capped.i,capped.rank)
+  assert(capped.englishCap)
+ }
+ assert.equal(judgeAward({...t,adjust:{[key]:1}},'נרתיק בד מיוחד',{key,i:3,once:true},25000,25000).rank,3)
+ for(const [id,base,variants] of [
+  ['q5a51e1537659','לפת',['לפת כבושה','turnip','pickled turnips']],
+  ['q8fcaee6943cf','פנסי נייר',['פנס נייר','פנס מנייר','פנסים מנייר']]
+ ]){
+  const topic=questionIndex.get(id),original=resolve(topic,base,false)
+  for(const w of variants)assert.equal(resolve(topic,w,false)?.key,original.key)
+ }
+}
+// Retry permission is tied to the exact submission. Two words may have the
+// same normalized dictionary key without being the same input.
+{
+ const room=await setup(enabled,prize)
+ respond=()=>Response.json({status:'incomplete'})
+ clock=room.end-400
+ assert((await send(room,0,'answer','שייק')).retry)
+ clock=room.end+300
+ await send(room,0,'answer','שיק',enabled,409)
+ respond=()=>mock('reject','',1,false,false)
+ const end=await send(room,0,'answer','שייק')
+ assert.equal(end.players[0].result.score,0)
+ assert.equal(end.players[0].result.word,'התשובה לא התקבלה')
+}
+// A lost second response cannot spend another call while the clock is still
+// running. A different answer gets its own protection and original speed.
+{
+ const room=await setup(),before=calls,first='שקית בד מחוזקת'
+ respond=()=>Response.json({status:'incomplete'})
+ assert((await send(room,0,'answer',first)).retry)
+ for(let n=0;n<2;n++)assert(!(await send(room,0,'answer',first)).retry)
+ assert.equal(calls,before+2)
+ const second='כיסוי קשיח למצלמה מקצועית'
+ clock=room.end-2200
+ assert((await send(room,0,'answer',second)).retry)
+ respond=()=>mock('new',second,3)
+ clock=room.end+250
+ const ok=await send(room,0,'answer',second)
+ assert.equal(ok.players[0].result.speed,5)
+ assert.equal(calls,before+4)
+ const other=await setup()
+ respond=()=>Response.json({status:'incomplete'})
+ assert((await send(other,0,'answer',first)).retry)
+ respond=()=>mock('reject','',1,false,false)
+ assert(!(await send(other,0,'answer',first)).retry)
+ clock=other.end+50
+ assert.equal((await send(other,0,'sync')).players[0].result.word,'התשובה לא התקבלה')
+}
+console.log('Exact resends, per-answer recovery, resolved checks and final language caps passed')

@@ -143,7 +143,7 @@ function computerMove(topic,counts,start,lead=0){
  let entry=pick()
  if(level){
   const other=pick()
-  if(level<0?other.i<entry.i:other.i>entry.i)entry=other
+  if(level*(effectiveRank(topic,other)-effectiveRank(topic,entry))>0)entry=other
  }
  const delay=level<0?6000+rand(12001):level>0?2500+rand(6501):3500+rand(9501)
  const {word,key,score,rank,speed,ageBonus}=evaluateAnswer(topic,entry.word,ROUND_MS-delay,false,false)

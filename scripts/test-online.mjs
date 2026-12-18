@@ -4,7 +4,7 @@ import {runInNewContext} from 'node:vm'
 import {dbForPreview} from './sqlite.mjs'
 import worker from '../dist/server/index.js'
 const questions=runInNewContext(readFileSync('worker/bank.js','utf8')+';questionIndex')
-const bank=runInNewContext(readFileSync('worker/bank.js','utf8')+';'+readFileSync('worker/duel.js','utf8')+';({questionIndex,playable,packHistory,historyQuestions,computerMove,computerLevel})')
+const bank=runInNewContext(readFileSync('worker/bank.js','utf8')+';'+readFileSync('worker/duel.js','utf8')+';({questionIndex,playable,packHistory,historyQuestions,computerMove,computerLevel,effectiveRank,evaluateAnswer})')
 // The computer follows the score gap. It blends sparse crowd counts with the
 // editorial bands, and never reads the player's answer.
 {
@@ -24,6 +24,18 @@ const bank=runInNewContext(readFileSync('worker/bank.js','utf8')+';'+readFileSyn
  assert(once<300,'one recorded answer is not the computer habit: '+once)
  const broad=sample(0,new Map([[rare.key,1e6]]),200).filter(m=>m.answer.key===rare.key).length
  assert(broad>=199,'broad evidence is followed: '+broad)
+ // Frequency can reverse adjacent bands. Decide difficulty from the actual
+ // score for this round, with the same two draws in both cases.
+ const common=t.entries.find(e=>e.i===0),other=t.entries.find(e=>e.i===1)
+ const adjusted={...t,entries:[common,other],adjust:{[common.key]:1,[other.key]:-1}}
+ for(const lead of [-151,151]){
+  const rolls=[0,.9,0]
+  const move=runInNewContext(readFileSync('worker/duel.js','utf8')+';computerMove',{
+   rand:n=>Math.floor(n*rolls.shift()),ROUND_MS:25000,
+   ...bank
+  })
+  assert.equal(move(adjusted,none,start,lead).answer.key,lead<0?other.key:common.key)
+ }
 }
 const DB=dbForPreview()
 const tokens=Array.from({length:100},()=>crypto.randomUUID())

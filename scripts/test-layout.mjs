@@ -103,12 +103,12 @@ assert.equal(sent.length,beforeEdit+1)
  assert.equal(status.textContent,'בודקים שוב…')
  assert.equal(shown.length,0,'the first failure needs no action from the player')
  calls.length=0;net.pick=null
- replies=[failed,{note:'הבדיקה לא הושלמה. אפשר לנסות שוב'}]
+ replies=[failed,{note:'הבדיקה לא הושלמה. נסו תשובה אחרת'}]
  field.value='קופסת פח'
  pick.onlineAnswer('קופסת פח',false)
  await new Promise(setImmediate)
  assert.equal(calls.length,2)
- assert.equal(shown.at(-1)[0],'הבדיקה לא הושלמה. אפשר לנסות שוב')
+ assert.equal(shown.at(-1)[0],'הבדיקה לא הושלמה. נסו תשובה אחרת')
  // After the clock, only a failed check may go once more.
  calls.length=0;left=0
  net.pick={word:'קופסת פח',turn:'t1',confirmed:false}

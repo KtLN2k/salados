@@ -135,11 +135,11 @@ function judgeDecision(t,word,obj){
  if(!judgeText(term))return {unavailable:true}
  // An alias whose example was not copied exactly is still a clear, fitting
  // idea, not a failed check. It plays once and stays out of the dictionary.
- const once=obj.decision==='alias'
+ const once=obj.decision==='alias'||!obj.learn
  // One-off descriptions can play but cannot earn a top band by padding.
  // A concept only the provider recognized stops at LEGENDARY. ULTIMATE is
  // for listed answers, or for a judged one that real rounds show is rare.
- return {term,i:Math.min(obj.tier-1,obj.learn&&!once?4:3),once}
+ return {term,i:Math.min(obj.tier-1,once?3:4),once}
 }
 async function learnedVerdict(db,t,fingerprint){
  const hit=await db.prepare(`SELECT t.term,t.answer_key,t.tier FROM judge_forms f
@@ -236,30 +236,33 @@ async function judgeAsk(db,env,t,word,witness,until){
     if(stored)return stored
    }catch{console.warn('Race dictionary write unavailable')}
   }
-  return {key,i,term:verdict.key?term:undefined}
+  return {key,i,term:verdict.key?term:undefined,once:verdict.once}
  }catch{
   console.warn('Race judge unavailable')
   return unavailable
  }
 }
-// Another language never outranks the Hebrew name of the same idea. A word
-// with no Hebrew letters that the dictionary does not list stops at RARE.
-// The cap follows the typed word. A learned concept keeps its own tier.
-function judgedCap(word){
- return /[א-ת]/.test(word)?4:2
-}
+// Apply the language limit after calibration, including when the judge links
+// an unlisted translation to a known concept. Listed spellings skip this path.
 function judgeAward(t,word,verdict,left,duration){
  if(!verdict?.key)return null
+ let i,rank
  if(!verdict.key.startsWith('ai-')){
   // A valid compound need not have an entry in the static table.
   const term=verdict.term||t.entries.find(e=>e.key===verdict.key)?.word
   const answer=term&&evaluateAnswer(t,term,left,false,false,duration)
-  return answer?.key===verdict.key?answer:null
+  if(answer?.key!==verdict.key)return null
+  if(answer.rank<=2||/[א-ת]/.test(word))return answer
+  i=answer.i;rank=answer.rank
+ }else{
+  if(!/^ai-[a-f0-9]{64}$/.test(verdict.key)||!Number.isInteger(verdict.i)||verdict.i<0||verdict.i>5)return null
+  // Only real usage can lift a learned answer to ULTIMATE.
+  i=Math.min(4,verdict.i)
+  rank=effectiveRank(t,{key:verdict.key,i})
+  if(verdict.once)rank=Math.min(3,rank)
  }
- if(!/^ai-[a-f0-9]{64}$/.test(verdict.key)||!Number.isInteger(verdict.i)||verdict.i<0||verdict.i>5)return null
- // Terms stored before the LEGENDARY limit follow it too. Calibration can
- // still lift a judged concept by one band on evidence from real rounds.
- const rank=effectiveRank(t,{key:verdict.key,i:Math.min(judgedCap(word),verdict.i)})
+ const englishCap=rank>2&&!/[א-ת]/.test(word)
+ if(englishCap)rank=i=2
  const speed=Math.ceil(50*Math.max(0,Math.min(1,left/duration)))
- return {word,key:verdict.key,i:verdict.i,rank,speed,ageBonus:0,score:100*(rank+1)+speed}
+ return {word,key:verdict.key,i,rank,speed,ageBonus:0,score:100*(rank+1)+speed,englishCap:englishCap||undefined}
 }
