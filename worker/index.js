@@ -247,7 +247,7 @@ async function rooms(req,db,kids=false,env={}){
   let me=r.players.find(x=>x.token===b.token),dirty=false,note,suggestion,clarify
   if(act==='answers'){
    // A question's answer list opens to its seated players only after the reveal.
-   if(!me)return problem('כבר יצאת מהחדר הזה',401)
+   if(!me||me.out)return problem('כבר יצאת מהחדר הזה',401)
    const t=!r.ball&&!r.kids&&['results','final'].includes(r.phase)&&r.q?.id===b.id&&questionIndex.get(r.q.id)
    if(!t)return problem('התשובות נחשפות בסוף השאלה',409)
    return reply(answerSheet(t))
