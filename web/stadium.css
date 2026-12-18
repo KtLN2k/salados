@@ -90,6 +90,10 @@ body:has(.climb) .panel{width:min(100%,1240px);min-width:0;animation:none}
 .climb-name,.earned{display:grid;min-width:0;gap:3px}
 .climb-name small,.climb-name strong{overflow-wrap:anywhere;font-size:1.05rem;line-height:1.15}
 .climb-name small{font-size:.96rem}
+.climb-name{grid-template-columns:minmax(0,1fr)}
+.climb-name .answer-share{font-size:.84rem;font-weight:700;line-height:1.2;white-space:normal;overflow:visible;overflow-wrap:normal}
+.climb-name .answer-share bdi{white-space:nowrap;font-variant-numeric:tabular-nums}
+.climb-row .lane-tag>*{max-width:100%}
 .earned{justify-items:center}
 .earned small{font:bold .96rem Arial}
 .earned .rank{font:italic 900 .75rem Arial;gap:3px;background:var(--ink);color:var(--prize);padding:4px 6px;transform:rotate(-3deg)}

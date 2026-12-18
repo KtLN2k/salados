@@ -262,7 +262,7 @@ actions.ladder=()=>{
  // Earlier rounds of this question, sent by the server with the reveal.
  const share=focus.score&&focus.share,of=Number(share?.of),pct=Number(share?.pct)
  const often=Number.isInteger(of)&&of>=100&&Number.isInteger(pct)&&pct>=0&&pct<=100
-  ?'<small class="tier-share">'+(pct?pct+'%':'פחות מ־1%')+' מהשחקנים בחרו בתשובה הזאת בסיבובים קודמים, מתוך '+of.toLocaleString('en-US')+' תשובות</small>':''
+  ?'<small class="tier-share">שכיחות התשובה מתוך <bdi dir="ltr">'+of.toLocaleString('en-US')+'</bdi> תשובות קודמות · '+(pct?'<bdi dir="ltr">'+pct+'%</bdi>':'פחות מ־<bdi dir="ltr">1%</bdi>')+'</small>':''
  const sample=ranks.map((_,i)=>{
   const picked=focus.rank===i
   const answer=picked?focus.word:bands[i]?.examples[0]||''

@@ -274,13 +274,13 @@ function wakePainter(canvas){
 function shareLabel(a){
  const of=Number(a?.share?.of),pct=Number(a?.share?.pct)
  if(!a?.score||!Number.isInteger(of)||of<100||!Number.isInteger(pct)||pct<0||pct>100)return ''
- return ' · <bdi dir="ltr">'+(pct?pct:'&lt;1')+'%</bdi> בחרו בה'
+ return '<small class="answer-share"><bdi dir="ltr">'+(pct?pct:'&lt;1')+'%</bdi> מהתשובות</small>'
 }
 function climbRow(p,board,r,selected){
  const a=p.result,place=1+board.findIndex(x=>x.total===p.total)
- const word=a.cancelled?.length?esc(a.cancelled[0])+' · כפילות':esc(a.word)+shareLabel(a)
+ const word=a.cancelled?.length?a.cancelled[0]+' · כפילות':a.word
  return '<button data-follow="'+p.id+'" aria-pressed="'+(selected===p.id)+'" class="climb-row" style="--prize:'+(colors[a.rank]||'#ddd')+'"><span class="pos">'+place+'</span>'+laneTag(p.fruit,p.tone,p.look)+
- '<span class="climb-name"><strong>'+(r.teams?teamMark(p.team):'')+labelName(p.name)+(p.id===r.me?' · אני':'')+'</strong><small>'+word+'</small></span>'+
+ '<span class="climb-name"><strong>'+(r.teams?teamMark(p.team):'')+labelName(p.name)+(p.id===r.me?' · אני':'')+'</strong><small>'+esc(word)+'</small>'+shareLabel(a)+'</span>'+
  '<span class="earned">'+(a.score?rank(a.rank):'')+'<small dir="ltr">+'+racePoints(a.score)+'</small></span><b class="running-total">'+racePoints(p.total)+'</b></button>'
 }
 function climbRunner(p,r){
