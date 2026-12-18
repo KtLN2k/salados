@@ -1,6 +1,6 @@
 // Build a separate child dictionary. Salados room statistics never enter this data.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
-const bank=vm.runInNewContext(fs.readFileSync('web/bank.js','utf8')+';questionIndex')
+const bank=vm.runInNewContext(fs.readFileSync('worker/bank.js','utf8')+';questionIndex')
 const lines=name=>fs.readFileSync('tools/ziko-'+name+'.txt','utf8').trim().split('\n')
  .filter(l=>l&&!l.startsWith('#')).map(l=>l.split('|')).map(([n,...row])=>{
   assert(n>=1&&n<=6&&row.every(s=>s.trim()===s&&s.length)&&row.length===(name==='words'?2:5),row.join('/'))

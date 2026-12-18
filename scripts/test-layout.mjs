@@ -1,62 +1,156 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
+import {dbForPreview} from './sqlite.mjs'
+import worker from '../dist/server/index.js'
 
 const src=file=>readFileSync('web/'+file+'.js','utf8')
+// The page has prompts only. Every attempt goes to the server, and its
+// suggestion or clarification comes back as a choice on the same field.
 const game=src('game'),form=game.slice(game.indexOf('function tryAgain('),game.indexOf("document.addEventListener('click'"))
+assert(!/\b(?:resolve|correctionFor|clarificationFor|retryText|exampleBands)\(/.test(game+src('rooms')+src('projection')))
 const sent=[],entry={isConnected:true,focus(){},blur(){},select(){}},button={}
 let now=0,offer,decline
 const fields={'#entry':entry,'#status':{querySelector(k){return k==='.decline-fix'?(decline={}):(offer={})}},'form button':button}
-const play=runInNewContext(src('bank')+';let clock;const game={fruits:[0],who:0,topic:questionIndex.get("marketfruit")};'+form+
- ';({start(judge=false,id="marketfruit"){game.topic=questionIndex.get(id);game.judge=judge;clock={end:25000}},submit})',{
- $:key=>fields[key],esc:String,actor:()=>'',icon:()=>'',play(){},performance:{now:()=>now},onlineAnswer:word=>sent.push(word)
+const play=runInNewContext(src('prompts')+';let clock;const game={fruits:[0],who:0};'+form+
+ ';({start(){clock={end:25000}},submit,tryAgain})',{
+ $:key=>fields[key],esc:String,actor:()=>'',icon:()=>'',play(){},performance:{now:()=>now},onlineAnswer:(word,confirmed)=>sent.push(word+(confirmed?' ✓':''))
 })
-function tryFix(){
- now=0;offer=null;play.start();entry.value='tbbx';play.submit()
- assert.equal(entry.value,'tbbx')
- assert.equal(entry.disabled,false)
- assert.ok(offer)
- return offer.onclick
-}
-const stale=tryFix();play.start();stale()
-const expired=tryFix();now=25001;expired()
-const edited=tryFix();entry.value='מנגו';edited()
-assert.deepEqual(sent,[])
-const confirm=tryFix();confirm();confirm()
-assert.deepEqual(sent,['אננס'])
-assert.equal(button.disabled,true)
-play.start(true);now=0;entry.disabled=false;entry.value='תפוח ורד טרי'
-play.submit();play.submit()
-assert.deepEqual(sent,['אננס','תפוח ורד טרי'])
-assert.equal(entry.disabled,false)
-
-assert(!game.includes('OpenAI'))
-play.start(true);offer=null;entry.value='tbbx'
-play.submit();play.submit()
-assert.equal(sent.at(-1),'tbbx')
-assert.equal(offer,null,'give the actual input a chance before suggesting another answer')
-
-const beforeChoices=sent.length
-const pumpkin=()=>{
- play.start(true,'s363add6b491c');entry.value='דלעת';entry.disabled=false;button.disabled=false
- play.submit()
- assert.match(fields['#status'].innerHTML,/האם התכוונת.*כרכרת דלעת/)
- assert.equal(entry.value,'דלעת')
-}
-pumpkin();assert.equal(sent.length,beforeChoices)
-offer.onclick();decline.onclick()
-assert.equal(sent.at(-1),'כרכרת דלעת')
-pumpkin();decline.onclick();offer.onclick()
-assert.equal(sent.at(-1),'דלעת')
-pumpkin();entry.value='סוס';offer.onclick();decline.onclick()
-assert.equal(sent.length,beforeChoices+2)
-tryFix();decline.onclick();offer.onclick()
-assert.equal(sent.length,beforeChoices+2)
-for(const word of ['חציל','סלט חצילים']){
- play.start(true,'hummus');entry.value=word;play.submit()
+// Send a word, then show the server's reply as transmitPick does.
+function answer(word,note,choice){
+ now=0;offer=null;decline=null;play.start();entry.disabled=false;button.disabled=false;entry.value=word
+ play.submit();play.submit()
  assert.equal(sent.at(-1),word)
+ assert.equal(entry.disabled,false,'keep the keyboard open while the server checks')
+ assert.equal(button.disabled,true)
+ const before=sent.length
+ play.tryAgain(note,choice)
+ assert.equal(sent.length,before)
+ assert.equal(entry.value,word)
+ assert.equal(button.disabled,false)
+ return offer?.onclick
 }
-console.log('Explicit yes/no, valid shorthand, refusal, editing and unaltered dishes passed')
+const fix=()=>answer('tbbx','התכוונת ל״אננס״? נסו שוב',{word:'אננס'})
+const count=sent.length
+const stale=fix();play.start();stale()
+const expired=fix();now=25001;expired()
+const edited=fix();entry.value='מנגו';edited()
+assert.equal(sent.length,count+3)
+const confirm=fix();confirm();confirm()
+assert.equal(sent.at(-1),'אננס ✓')
+assert.equal(button.disabled,true)
+fix();decline.onclick();offer.onclick()
+assert.equal(sent.at(-1),'tbbx')
+assert.equal(answer('ZZZZ','אין התאמה לשאלה · נסו מילה אחרת',null),undefined)
+const pumpkin=()=>{
+ answer('דלעת','האם התכוונת ל״כרכרת דלעת״?',{word:'כרכרת דלעת',keep:true})
+ assert.match(fields['#status'].innerHTML,/האם התכוונת.*כרכרת דלעת/)
+}
+pumpkin();offer.onclick();decline.onclick()
+assert.equal(sent.at(-1),'כרכרת דלעת ✓')
+pumpkin();decline.onclick();offer.onclick()
+assert.equal(sent.at(-1),'דלעת ✓')
+const beforeEdit=sent.length
+pumpkin();entry.value='סוס';offer.onclick();decline.onclick()
+assert.equal(sent.length,beforeEdit+1)
+
+// rooms.js turns the reply into that choice, only for the text it checked.
+{
+ const rooms=src('rooms'),calls=[],shown=[],field={value:'',setSelectionRange(){}}
+ let reply
+ const pick=runInNewContext(rooms.slice(rooms.indexOf('// Every attempt goes to the server'),rooms.indexOf('function onlineTimeout(){'))+';({onlineAnswer,fetchSheet})',{
+  net:{state:{turn:'t1'}},game:{judge:false},$:key=>key==='#entry'?field:{},
+  mySeat:()=>({done:false}),onlineRemaining:()=>9000,scheduleSync(){},tryAgain:(note,choice)=>shown.push([note,choice]),
+  command:async(action,extra)=>{calls.push([action,{...extra}]);return reply},
+  roomRequest:async body=>{calls.push(['request',{...body}]);return {id:body.id,prompt:'שאלה',rows:[[],[],[],[],[],[]]}},keepSheet:sheet=>shown.push(['sheet',sheet.id])
+ })
+ const send=async(word,confirmed,data,typed=word)=>{reply=data;field.value=typed;pick.onlineAnswer(word,confirmed);await new Promise(setImmediate)}
+ await send('דלעת',false,{note:'האם התכוונת ל״כרכרת דלעת״?',clarify:'כרכרת דלעת'})
+ assert.deepEqual(calls.at(-1),['answer',{word:'דלעת',turn:'t1',confirmed:false}])
+ assert.deepEqual(JSON.parse(JSON.stringify(shown.at(-1))),['האם התכוונת ל״כרכרת דלעת״?',{word:'כרכרת דלעת',keep:true}])
+ await send('tbbx',false,{note:'התכוונת ל״אננס״? נסו שוב',suggestion:'אננס'})
+ assert.deepEqual(JSON.parse(JSON.stringify(shown.at(-1)[1])),{word:'אננס'})
+ await send('tbbx',false,{note:'התכוונת ל״אננס״? נסו שוב',suggestion:'אננס'},'tbbx ע')
+ assert.equal(shown.at(-1)[1],false,'no offer once the field changed')
+ await send('כרכרת דלעת',true,{phase:'play'})
+ assert.equal(calls.at(-1)[1].confirmed,true)
+ const session={code:'123456',token:'x'}
+ pick.fetchSheet(session,{q:{id:'coffee'},turn:'t2'});pick.fetchSheet(session,{q:{id:'coffee'},turn:'t2'})
+ await new Promise(setImmediate)
+ assert.equal(calls.filter(c=>c[0]==='request').length,1)
+ assert.deepEqual(shown.at(-1),['sheet','coffee'])
+}
+
+// The server gives the same help, holds the answers until the reveal and
+// writes nothing for a plain miss.
+{
+ const bank=runInNewContext(readFileSync('worker/bank.js','utf8')+';({questionIndex,resolve})')
+ const prompts=src('prompts'),DB=dbForPreview(),tokens=[crypto.randomUUID(),crypto.randomUUID()],realNow=Date.now
+ let time=Date.parse('2026-12-10T09:00:00Z')
+ Date.now=()=>time
+ const call=async(i,action,state={},opts={},expected=200)=>{
+  const res=await worker.fetch(new Request('https://example.org/api/room',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:tokens[i],action,name:'שחקן '+i,code:state.code,turn:state.turn,...opts})}),{DB})
+  const data=await res.json()
+  assert.equal(res.status,expected,action+' '+(data.error||''))
+  return data
+ }
+ const room=async(id,adjust)=>{
+  let s=await call(0,'create',{},{limit:2,length:5})
+  await call(1,'join',s)
+  s=await call(0,'start',s)
+  time=s.start+10
+  const r=JSON.parse(DB.prepare('SELECT body FROM rooms WHERE code=?').bind(s.code).first().body)
+  r.q={id,mode:'rare',adjust}
+  DB.prepare('UPDATE rooms SET body=? WHERE code=?').bind(JSON.stringify(r),s.code).run()
+  return call(0,'sync',s)
+ }
+ const t=bank.questionIndex.get('marketfruit'),rare=t.rows.slice(4).flat()
+ const up=t.rows[4].find(w=>!t.main.includes(w)),down=t.rows[1][0]
+ let s=await room('marketfruit',{[bank.resolve(t,up,false).key]:1})
+ const open=JSON.stringify(s)
+ assert.equal(s.q.main,t.main)
+ assert(!s.q.adjust&&!s.q.ladder,'learned shifts and examples wait for the reveal')
+ for(const word of rare)if(!t.main.includes(word))assert(!open.includes(word)&&!prompts.includes(word),word)
+ await call(0,'answers',s,{id:t.id},409)
+ const miss=await call(1,'answer',s,{word:'ZZZZZZZZZZZ',confirmed:false})
+ assert(miss.note&&!miss.suggestion&&!miss.mine.length)
+ assert.equal(miss.rev,s.rev,'a plain miss writes nothing')
+ const typo=await call(1,'answer',s,{word:'tbbx',confirmed:false})
+ assert.equal(typo.suggestion,'אננס')
+ assert(!typo.mine.length)
+ await call(0,'answer',s,{word:up,confirmed:false})
+ const done=await call(1,'answer',s,{word:down,confirmed:false})
+ assert.equal(done.phase,'results')
+ assert.equal(done.q.ladder.length,6)
+ assert(done.q.ladder.every(band=>band.size>=band.examples.length&&band.examples.length<=3))
+ assert.equal(done.q.ladder.reduce((n,b)=>n+b.size,0),t.entries.filter(e=>!e.derived).length)
+ assert(done.q.ladder[5].examples.includes(up),'the learned shift moves the example up a tier')
+ const [first,second]=done.players.map(p=>p.result)
+ assert.equal(first.rank,5);assert(first.listed&&second.listed)
+ await call(0,'answers',s,{id:'coffee'},409)
+ const sheet=await call(0,'answers',s,{id:t.id})
+ assert.equal(JSON.stringify(sheet.rows),JSON.stringify(t.rows))
+ assert.equal(sheet.prompt,t.main)
+ // Leaving a room ends access to its answer sheets for that seat only.
+ await call(1,'leave',done)
+ await call(1,'answers',done,{id:t.id},401)
+ assert.equal((await call(0,'answers',done,{id:t.id})).id,t.id)
+ s=await room('s363add6b491c')
+ const ask=await call(0,'answer',s,{word:'דלעת',confirmed:false})
+ assert.equal(ask.clarify,'כרכרת דלעת')
+ assert(!ask.mine.length&&!ask.suggestion)
+ assert.equal(ask.rev,s.rev)
+ assert((await call(0,'answer',s,{word:'דלעת',confirmed:true})).mine.length)
+ // A tab from before the split checked locally and sends no flag.
+ assert((await call(1,'answer',s,{word:'דלעת'})).players[1].done)
+ for(const word of ['חציל','סלט חצילים']){
+  s=await room('hummus')
+  const locked=await call(0,'answer',s,{word,confirmed:false})
+  assert(locked.mine.length&&!locked.clarify,word)
+ }
+ Date.now=realNow
+}
+console.log('Server suggestions and clarifications, explicit yes/no, editing, post-reveal ladder and answer list, quiet misses passed')
 
 const events={},actions={},list={dataset:{}},position={},rows=Array.from({length:20},(_,i)=>({
  place:i===1?1:i+1,nickname:i?'שם '+i:'<test>',score:2000-(i===1?0:i)*10,fruit:i%8,look:i*10

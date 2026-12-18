@@ -5,7 +5,7 @@ import {dbForPreview} from './sqlite.mjs'
 import {createHash} from 'node:crypto'
 const db=dbForPreview(),memory=new Map()
 const localStorage={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)}
-const testFiles=['web/bank.js','web/players.js','web/progress.js','web/characters.js','worker/learning.js']
+const testFiles=['worker/bank.js','web/players.js','web/progress.js','web/characters.js','worker/learning.js']
 const ctx=runInNewContext(testFiles.map(f=>read(f,'utf8')).join('\n;\n')+';({ROUND_MS,replayDailyAnswer,dailyDuration,dailyDeck,localDay,recordXP,actor,cast,poses,portrait,questionIndex,activeQuestions,evaluateAnswer,resolve,calibrate,effectiveRank,exampleBands,countWrites,normalize,tally,choosePrompt,composable})',{localStorage,console})
 const {activeQuestions:topics,questionIndex:bank,resolve,evaluateAnswer,calibrate,exampleBands}=ctx
 const hash=s=>createHash('sha256').update(s).digest('hex')

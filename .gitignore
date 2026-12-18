@@ -2,7 +2,11 @@ dist/
 node_modules/
 .local/
 
-# Game dictionaries built from tools/
+# Game dictionaries built from tools/. worker/bank.js holds every answer
+# and is server-only. web/prompts.js is the browser bundle without answers.
+# web/bank.js is the pre-split name, kept so a stale copy stays untracked.
+worker/bank.js
+web/prompts.js
 web/bank.js
 web/ziko-data.js
 

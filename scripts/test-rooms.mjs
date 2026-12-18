@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {dbForPreview} from './sqlite.mjs'
 import worker from '../dist/server/index.js'
-const questions=runInNewContext(readFileSync('web/bank.js','utf8')+';questionIndex')
+const questions=runInNewContext(readFileSync('worker/bank.js','utf8')+';questionIndex')
 const DB=dbForPreview()
 const tokens=Array.from({length:15},()=>crypto.randomUUID())
 let time=Date.now()
