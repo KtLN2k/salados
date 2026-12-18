@@ -5,7 +5,34 @@ import {runInNewContext} from 'node:vm'
 import {dbForPreview} from './sqlite.mjs'
 import worker from '../dist/salados/index.js'
 const src=readFileSync('worker/bank.js','utf8')
-const {resolve,questionIndex}=runInNewContext(src+';({resolve,questionIndex})')
+const {resolve,questionIndex,activeQuestions,judgePayload,judgeDecision,judgeTopic,judgeSpellings,plain}=runInNewContext(
+ src+';'+readFileSync('worker/judge.js','utf8')+';({resolve,questionIndex,activeQuestions,judgePayload,judgeDecision,judgeTopic,judgeSpellings,plain})',{TextEncoder})
+// Check the actual request builder on every playable prompt, including long
+// mobile input. No remote call or answer dictionary is needed in a browser.
+const packetFor=(t,word)=>JSON.parse(judgePayload({...t,mode:'rare'},word)?.input)
+for(const t of activeQuestions){
+ assert(judgeTopic({...t,mode:'rare'}))
+ const payload=judgePayload({...t,mode:'rare'},'אבגדה'.repeat(10),'frequent in several other questions')
+ assert(payload&&Buffer.byteLength(payload.input)<=1800,t.id)
+ const data=JSON.parse(payload.input)
+ assert.equal(data.question,t.main||t.prompt)
+ assert.equal(data.rule,t.rule||'')
+ assert.equal(Object.keys(data.examples).length,6)
+ for(const row of Object.values(data.examples))assert(row.length&&row.length<=10)
+}
+for(const [key,form] of judgeSpellings)assert.equal(plain(form),key)
+assert.equal(packetFor(questionIndex.get('music'),'גאז').possibleSpelling,'ג׳אז')
+assert.equal(packetFor(questionIndex.get('music'),'ג׳אז').possibleSpelling,undefined)
+assert.equal(packetFor(questionIndex.get('busStop'),'אוטובוס').background,undefined)
+const prize='qbf42cf9c8fd2'
+assert.equal(packetFor(questionIndex.get(prize),'מימון קורס נהיגה').background,'משהו שזוכים בו בתחרות')
+assert.match(packetFor(questionIndex.get('s363add6b491c'),'חד קרן').note,/קסומים/)
+const proposed={decision:'new',canonical:'אופניים חשמליים',tier:4,certain:true,learn:true}
+for(const fit of ['excluded','unrelated','invalid','unclear',undefined]){
+ const result=judgeDecision(questionIndex.get(prize),'אופניים חשמליים',{...proposed,fit})
+ assert(!result.key&&!result.term)
+}
+console.log('Judging context checked for',activeQuestions.length,'prompts and',judgeSpellings.size,'spelling hints')
 const zipper='q6604166f0660',food='q750820f26dc1'
 for(const [id,x,y] of [[zipper,'גינס','מכנסי ג׳ינס'],[zipper,'כיסוי לספה','כיסוי ספה'],[zipper,'אוהל','אוהל קמפינג'],[food,'רצועות גזר','מקלות גזר'],[food,'כריך','כריך חביתה'],[food,'פיתה','פיתה עם חומוס']]){
  const t=questionIndex.get(id),hit=resolve(t,x,false)
@@ -17,14 +44,16 @@ const db=dbForPreview(),token=[crypto.randomUUID(),crypto.randomUUID()]
 let clock=Date.parse('2026-12-10T09:00:00Z'),calls=0,respond,requestError
 Date.now=()=>clock
 const enabled={DB:db,OPENAI_API_KEY:'unit-test-only'}
-const mock=(decision,canonical,tier=2,certain=true,learn=true)=>Response.json({status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify({decision,canonical,tier,certain,learn})}]}]})
+const mock=(decision,canonical,tier=2,certain=true,learn=true,fit=decision==='reject'?'unrelated':decision==='suggest'?'unclear':'direct')=>Response.json({status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify({fit,decision,canonical,tier,certain,learn})}]}]})
 globalThis.fetch=async(url,opts)=>{
  calls++
  try{
   assert.equal(url,'https://api.openai.com/v1/responses')
   assert.equal(opts.headers.Authorization,'Bearer unit-test-only')
   const p=JSON.parse(opts.body),input=JSON.parse(p.input)
-  assert.deepEqual(Object.keys(input).filter(k=>k!=='familiarElsewhere'),['question','rule','examples','answer'])
+  assert(Object.keys(input).every(k=>['question','rule','examples','answer','familiarElsewhere','background','note','possibleSpelling'].includes(k)))
+  assert(input.question&&input.answer&&typeof input.rule==='string')
+  assert(p.text.format.schema.required.includes('fit'))
   assert.deepEqual(Object.keys(input.examples),['1','2','3','4','5','6'])
   assert(Object.values(input.examples).every(row=>row.length>0))
   assert.deepEqual(p.text.format.schema.properties.tier.enum,[1,2,3,4,5,6])
@@ -402,3 +431,39 @@ for(const [id,a,b] of [
  assert.equal(calls,before)
 }
 console.log('Prize, animal and country variants cancel as duplicates with original labels and no AI call')
+
+// An unfamiliar valid answer is learned for one question. The identical
+// string must be judged independently on an unrelated question.
+const extra='מימון קורס נהיגה',prior=calls
+for(const id of [prize,'music'])assert.equal(resolve(questionIndex.get(id),extra,false),null)
+s=await setup(enabled,prize)
+respond=input=>{
+ assert.equal(input.question,'פרס בתחרות')
+ assert.equal(input.answer,extra)
+ assert(!Object.values(input.examples).flat().includes(extra))
+ return mock('new',extra,3,true,true,'contextual')
+}
+assert((await send(s,0,'answer',extra)).mine.length)
+assert.equal((await send(s,1,'answer','גביע')).players[0].result.rank,2)
+s=await setup(offline,prize)
+assert((await send(s,0,'answer',extra,offline)).mine.length)
+assert.equal(calls,prior+1)
+s=await setup(enabled,'music')
+respond=input=>{
+ assert.equal(input.question,'כלי נגינה')
+ return mock('reject','',1,false,false,'unrelated')
+}
+assert.match((await send(s,0,'answer',extra)).note,/לא התקבלה/)
+assert.equal(calls,prior+2)
+const learnedBefore=terms().length
+s=await setup(enabled,'photo')
+respond=()=>mock('reject','',1,false,false,'excluded')
+assert.match((await send(s,0,'answer','מצלמה')).note,/בתנאי/)
+s=await setup(enabled,prize)
+respond=()=>mock('new','קופסה',4,false,true,'contextual')
+const uncertain=await send(s,0,'answer','דבר חשוב')
+assert.match(uncertain.note,/מדויק/)
+assert(!uncertain.mine.length&&!uncertain.suggestion)
+assert.equal(terms().length,learnedBefore)
+assert((await send(s,0,'answer','מדליה')).mine.length)
+console.log('Contextual acceptance, cross-prompt isolation, explicit exclusions and clarification without learning passed')
