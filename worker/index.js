@@ -163,11 +163,25 @@ function snapshot(r,p,rev,now,note){
   const {id,gap,answer,valid,why,group,...prompt}=q
   q={...prompt,multiple:!!valid}
  }
+ // The browser has prompts only. Learned shifts name answer keys, so they
+ // wait for the reveal together with the ladder of example answers.
+ const bank=!r.ball&&!r.kids&&q&&questionIndex.get(q.id)
+ let topic=null
+ if(bank){
+  const {adjust,...prompt}=q
+  q={...prompt,main:prompt.main??bank.main,prompt:prompt.prompt??bank.prompt}
+  if(revealed){
+   topic={...bank,...r.q}
+   q.adjust=adjust
+   q.ladder=ladderFor(topic)
+  }
+ }
+ const shown=x=>!revealed?undefined:topic&&x.result?.score?{...x.result,listed:listedAnswer(topic,x.result)}:x.result
  return {code:r.code,rev,now,duel:r.duel,computer:r.computer,reason:r.reason,ranked:r.ranked,replay:r.replay,scoreDay:r.phase==='final'?r.scored:undefined,...reviewState(r,now),ball:r.ball&&publicBall(r.ball),kids:r.kids,teams:!!r.teams,displayKey:r.host===p.id?r.displayKey:undefined,me:p.id,host:r.host,limit:r.limit,length:r.length,phase:r.phase,unique:r.unique,
   number:r.number,turn:r.turn,start:r.start,end:r.end,q,note,revealed:revealed?r.revealed:undefined,
   myStreak:r.kids?p.streak||0:undefined,myMisses:r.kids?p.misses||0:undefined,
   myXP:revealed?p.xp||0:undefined,mine:p.answers.length?[{locked:true}]:[],players:r.players.map(x=>({id:x.id,team:x.team,name:x.name,tone:x.tone,fruit:validFruit(x.fruit),look:x.look||0,total:x.total,
-   out:!!x.out,knocked:r.ball?!!x.knocked:undefined,online:!x.out&&(!!x.computer||now-x.last<STALE),done:x.done,best:r.duel&&r.phase==='final'?x.best:undefined,result:revealed?x.result:undefined}))}
+   out:!!x.out,knocked:r.ball?!!x.knocked:undefined,online:!x.out&&(!!x.computer||now-x.last<STALE),done:x.done,best:r.duel&&r.phase==='final'?x.best:undefined,result:shown(x)}))}
 }
 async function rooms(req,db,kids=false,env={}){
  if(req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/json'))return problem('בקשה לא תקינה')
@@ -230,7 +244,14 @@ async function rooms(req,db,kids=false,env={}){
    return reply(snapshot(r,{id:-1,answers:[]},row.rev,Date.now()))
   }
   if(b.token===r.displayKey)return problem('קישור לצפייה בלבד',403)
-  let me=r.players.find(x=>x.token===b.token),dirty=false,note,suggestion
+  let me=r.players.find(x=>x.token===b.token),dirty=false,note,suggestion,clarify
+  if(act==='answers'){
+   // A question's answer list opens to its seated players only after the reveal.
+   if(!me)return problem('כבר יצאת מהחדר הזה',401)
+   const t=!r.ball&&!r.kids&&['results','final'].includes(r.phase)&&r.q?.id===b.id&&questionIndex.get(r.q.id)
+   if(!t)return problem('התשובות נחשפות בסוף השאלה',409)
+   return reply(answerSheet(t))
+  }
   if(r.duel&&(!me||!['sync','answer','leave',...replayActions].includes(act)))return problem('הדו־קרב שמור לשני המשתתפים',403)
   if(!me&&act==='join'){
    maintain(r,now)
@@ -239,10 +260,13 @@ async function rooms(req,db,kids=false,env={}){
    me=r.players.at(-1);dirty=true
   }
   if(!me||me.out)return problem('כבר יצאת מהחדר הזה',401)
-  if(!r.duel&&(now-me.last>10500||act!=='sync')){me.last=Math.max(now,me.last);dirty=true}
+  // Every attempt is checked here now. A miss refreshes presence like a poll
+  // and writes nothing else, so typos don't contend for the room revision.
+  const quiet=act==='sync'||act==='answer'&&!r.kids&&!r.ball
+  if(!r.duel&&(now-me.last>10500||!quiet)){me.last=Math.max(now,me.last);dirty=true}
   if(job&&(b.turn!==r.turn||r.phase!=='play'||me.judging?.id!==job.id))return problem('הסיבוב התחלף',409)
   const expired=r.duel?await progressDuel(r,me,now,db,b):maintain(r,now)
-  if(r.duel&&(r.phase!=='final'||['open','waiting'].includes(r.replay?.state))&&(now-me.last>4000||act!=='sync')){me.last=Math.max(now,me.last);dirty=true}
+  if(r.duel&&(r.phase!=='final'||['open','waiting'].includes(r.replay?.state))&&(now-me.last>4000||!quiet)){me.last=Math.max(now,me.last);dirty=true}
   if(expired)dirty=true
   // Any connected player can advance the room on a poll. The revision
   // comparison below guarantees a single new turn across concurrent polls.
@@ -294,8 +318,14 @@ async function rooms(req,db,kids=false,env={}){
     const t={...questionIndex.get(r.q.id),...r.q}
     const left=r.end-received,duration=r.end-r.start
     let answer=evaluateAnswer(t,b.word,left,false,false,duration)
-    delete me.checkResult
-    if(!answer&&judgeTopic(t)&&judgeText(b.word)){
+    if(me.checkResult){delete me.checkResult;dirty=true}
+    // A short word that names part of a longer listed answer is confirmed
+    // first. Tabs from before this server check send no confirmed flag.
+    if(answer&&b.confirmed===false){
+     clarify=clarificationFor(t,b.word,answer)
+     if(clarify){note='האם התכוונת ל״'+clarify+'״?';answer=null}
+    }
+    if(!answer&&!clarify&&judgeTopic(t)&&judgeText(b.word)){
      const digest=await judgeHash(judgeForm(t,b.word))
      let verdict=r.judged?.[digest]
      if(!job&&!verdict&&alive(r).length>=2){
@@ -332,11 +362,13 @@ async function rooms(req,db,kids=false,env={}){
       else if(job?.verdict.limited)note='המכסה היומית נגמרה. נסו מילה מהמילון'
       else if(!verdict)note='הבדיקה לא הושלמה. אפשר לנסות שוב'
       else note='התשובה לא התקבלה. נסו רעיון אחר'
-      if(now>=r.end)me.checkResult=verdict?'התשובה לא התקבלה':'הבדיקה לא הושלמה'
+      if(now>=r.end){me.checkResult=verdict?'התשובה לא התקבלה':'הבדיקה לא הושלמה';dirty=true}
      }
     }
+    if(job)dirty=true
     // Only a matching answer takes the seat out of play. The revision guards concurrent submissions.
     if(answer){
+     dirty=true
      // Scoring, duplicates and learning share a concept. The label belongs
      // to the player, including after a confirmed clarification.
      const {key,score,rank,speed,ageBonus}=answer
@@ -344,9 +376,12 @@ async function rooms(req,db,kids=false,env={}){
      me.answers=[{key,word,score,rank,speed,ageBonus,judged:!!answer.judged,derived:!!answer.derived,shift:t.type==='R'?rank-answer.i:0}]
      me.done=true
      settle(r,now)
-    }else{
-     note??=retryText(t,b.word)
-     if(now>=r.end)settle(r,now)
+    }else if(!clarify){
+     // Spelling help comes from the server too. The browser has no answer list.
+     const guess=correctionFor(t,b.word)
+     suggestion??=guess?.word
+     note??=retryText(t,b.word,guess)
+     if(now>=r.end&&settle(r,now))dirty=true
     }
    }
   }else if(act==='done'&&r.phase==='play'&&now>=r.start){
@@ -390,7 +425,10 @@ async function rooms(req,db,kids=false,env={}){
   }
   if(act==='leave')return reply({left:true})
   const view=snapshot(r,me,rev,Date.now(),note)
-  if(suggestion&&act==='answer'&&view.phase==='play')view.suggestion=suggestion
+  if(act==='answer'&&view.phase==='play'&&!me.done){
+   if(clarify)view.clarify=clarify
+   else if(suggestion)view.suggestion=suggestion
+  }
   if(view.phase==='play'&&view.q&&!r.ball&&!r.kids&&
      judgeTopic({...questionIndex.get(view.q.id),mode:view.q.mode})){
    // Learned terms remain usable when the provider is disabled.

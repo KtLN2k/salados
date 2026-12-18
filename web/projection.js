@@ -35,8 +35,8 @@ async function openDisplay(code,token){
 }
 function showDisplay(r,changed){
  if(changed){
-  const t=questionIndex.get(r.q.id)
-  show('<section class="display-room">'+tag('שאלה '+r.number+' · '+modeName[r.q.mode])+'<div class="board-clock" dir="ltr"></div><h1>'+esc(t.main)+(t.rule?'<small class="prompt-note">'+esc(t.rule)+'</small>':'')+'</h1><div class="gallery"></div></section>','#fffdf1')
+  const t=r.q
+  show('<section class="display-room">'+tag('שאלה '+r.number+' · '+modeName[r.q.mode])+'<div class="board-clock" dir="ltr"></div><h1>'+esc(t.main||t.prompt)+(t.rule?'<small class="prompt-note">'+esc(t.rule)+'</small>':'')+'</h1><div class="gallery"></div></section>','#fffdf1')
   const draw=()=>{
    const el=$('.board-clock')
    if(el)el.textContent=Math.ceil(onlineRemaining()/1000)

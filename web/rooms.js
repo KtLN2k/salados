@@ -297,7 +297,7 @@ function renderRoom(r,action=''){
   if(phase==='active')begin()
   if(phase==='waiting')waiting(r)
   if(phase==='results'){
-   if(!net.display)learnRevealed(game.topic,me?.result)
+   if(!net.display)fetchSheet(net,r)
    // Use the server's reveal time so a reconnect rejoins the race in progress.
    game.raceAt=performance.now()+(r.revealed||r.now)+350-Date.now()-offset
    game.onlineResults=r.players.map(p=>p.out?{score:0,rank:-1,word:'יצא מהחדר',cancelled:[]}:p.result)
@@ -330,31 +330,43 @@ function renderRoom(r,action=''){
  }
  if(oldState&&oldState.host!==r.host&&hosting(r))flagNotice('ניהול החדר עבר אליך')
 }
-function onlineAnswer(word,checking=false){
+// Every attempt goes to the server, which holds the answer list. A pick stays
+// "checking" until a reply, so a timeout screen waits for an in-time answer.
+function onlineAnswer(word,confirmed=false){
  if(!net||net.pick)return
- net.pick={word,turn:net.state.turn,sending:false,checking}
+ net.pick={word,turn:net.state.turn,sending:false,checking:true,confirmed}
  const status=$('#status')
- status.className=checking?'status judging':'status'
- status.textContent=checking?'בודקים את התשובה…':'שולחים את התשובה…'
+ status.className=game.judge?'status judging':'status'
+ status.textContent=game.judge?'בודקים את התשובה…':'שולחים את התשובה…'
  transmitPick(net)
 }
 async function transmitPick(session){
  const pick=session.pick
  if(!pick||pick.sending||session.state.turn!==pick.turn||onlineRemaining()<=0)return
  pick.sending=true
- const reply=await command('answer',{word:pick.word,turn:pick.turn})
+ const reply=await command('answer',{word:pick.word,turn:pick.turn,confirmed:pick.confirmed})
  pick.sending=false
  if(reply?.note&&session===net&&session.pick===pick&&$('#entry')&&!mySeat(session.state).done){
   session.pick=null
   const field=$('#entry'),changed=field.value.trim()!==pick.word
-  const suggested=reply.suggestion&&resolve(game.topic,reply.suggestion,false)
-  const choice=!changed&&pick.checking&&(suggested||correctionFor(game.topic,pick.word))
+  // Offer a choice only for the text the server checked. Sending it stays explicit.
+  const choice=!changed&&(reply.clarify?{word:reply.clarify,keep:true}:reply.suggestion?{word:reply.suggestion}:null)
   tryAgain(reply.note,choice)
   if(changed)field.setSelectionRange?.(field.value.length,field.value.length)
   return
  }
  // A lost response is reconciled by polling. Retry only the original word.
  if(session===net&&session.pick===pick&&$('#entry'))scheduleSync(250)
+}
+// Fetch the full answer list once per revealed question, for the dictionary.
+function fetchSheet(session,r){
+ const id=r.q?.id
+ if(!id||!session.token||session.display||r.ball)return
+ session.sheets??=new Set()
+ if(session.sheets.has(id))return
+ session.sheets.add(id)
+ roomRequest({action:'answers',code:session.code,token:session.token,turn:r.turn,id})
+  .then(sheet=>{if(sheet?.id===id)keepSheet(sheet)},()=>session.sheets.delete(id))
 }
 function onlineTimeout(){
  if(!net)return

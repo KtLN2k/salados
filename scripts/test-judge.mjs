@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {dbForPreview} from './sqlite.mjs'
 import worker from '../dist/salados/index.js'
-const src=readFileSync('web/bank.js','utf8')
+const src=readFileSync('worker/bank.js','utf8')
 const {resolve,questionIndex}=runInNewContext(src+';({resolve,questionIndex})')
 const zipper='q6604166f0660',food='q750820f26dc1'
 for(const [id,x,y] of [[zipper,'גינס','מכנסי ג׳ינס'],[zipper,'כיסוי לספה','כיסוי ספה'],[zipper,'אוהל','אוהל קמפינג'],[food,'רצועות גזר','מקלות גזר'],[food,'כריך','כריך חביתה'],[food,'פיתה','פיתה עם חומוס']]){
@@ -12,7 +12,9 @@ for(const [id,x,y] of [[zipper,'גינס','מכנסי ג׳ינס'],[zipper,'כי
  assert(hit,x);assert.equal(hit.key,resolve(t,y,false)?.key,y)
 }
 const db=dbForPreview(),token=[crypto.randomUUID(),crypto.randomUUID()]
-let clock=Date.now(),calls=0,respond,requestError
+// Start well before the midnight scenario below. On the real date 2026-12-18
+// a provider pause written at the real time would still block that Israel day.
+let clock=Date.parse('2026-12-10T09:00:00Z'),calls=0,respond,requestError
 Date.now=()=>clock
 const enabled={DB:db,OPENAI_API_KEY:'unit-test-only'}
 const mock=(decision,canonical,tier=2,certain=true,learn=true)=>Response.json({status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify({decision,canonical,tier,certain,learn})}]}]})

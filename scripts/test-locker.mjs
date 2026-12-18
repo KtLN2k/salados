@@ -4,7 +4,7 @@ import {runInNewContext,Script} from 'node:vm'
 import {dbForPreview} from './sqlite.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import worker from '../dist/salados/index.js'
-const questions=runInNewContext(readFileSync('web/bank.js','utf8')+';questionIndex')
+const questions=runInNewContext(readFileSync('worker/bank.js','utf8')+';questionIndex')
 const DB=dbForPreview()
 const tokens=Array.from({length:100},()=>crypto.randomUUID())
 let time=Date.now()

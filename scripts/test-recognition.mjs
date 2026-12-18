@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
-const code=['web/bank.js','web/progress.js'].map(path=>readFileSync(path,'utf8')).join('\n;\n')
+const code=['worker/bank.js','web/progress.js'].map(path=>readFileSync(path,'utf8')).join('\n;\n')
 const memory=new Map()
 const open=()=>runInNewContext(code+';({activeQuestions,questionIndex,evaluateAnswer,resolve,correctionFor,tally,choosePrompt,dailyDeck,discovered,retryText,learnRevealed})',{
  localStorage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)}

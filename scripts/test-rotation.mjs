@@ -5,9 +5,10 @@ import {draftRace} from './race-editor.mjs'
 import rotation from '../tools/rotation.cjs'
 
 const game=readFileSync('web/game.js','utf8')
+// The dictionary lists only answer lists that a room revealed to this browser.
 const dictionary=game.split('actions.dictionary=')[1]
-assert(dictionary.includes('activeQuestions.filter')&&!dictionary.includes('בשאלות זמן'))
-const src=readFileSync('web/bank.js','utf8')
+assert(dictionary.includes('revealedSheets()')&&!dictionary.includes('activeQuestions')&&!dictionary.includes('בשאלות זמן'))
+const src=readFileSync('worker/bank.js','utf8')
 const {activeQuestions:all,historyQuestions,index,normalize,resolve,choosePrompt,familyOf,evaluateAnswer}=runInNewContext(
  src+';({activeQuestions,historyQuestions,index:questionIndex,normalize,resolve,choosePrompt,familyOf,evaluateAnswer})')
 assert(all.length>=500&&all.filter(t=>t.opener).length>=100)
