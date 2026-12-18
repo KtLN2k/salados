@@ -498,3 +498,40 @@ assert(!guessed.mine.length&&!guessed.suggestion)
 assert.equal(terms().length,learnedBefore)
 assert((await send(s,0,'answer','מדליה')).mine.length)
 console.log('Contextual acceptance, cross-prompt isolation, explicit exclusions and clarification without learning passed')
+
+// A clear rejection holds across rooms for a few days, as a hash only. It
+// spends no quota, keeps its exclusion note and never stores the typed text.
+{
+ const wrong='עכביש מעופף כחול'
+ respond=()=>mock('reject','',1,false,false,'unrelated')
+ const first=await setup(),start=calls
+ assert.match((await send(first,0,'answer',wrong)).note,/לא התקבלה/)
+ assert.equal(calls,start+1)
+ const other=await setup()
+ assert.match((await send(other,0,'answer',wrong)).note,/לא התקבלה/)
+ assert.equal(calls,start+1,'a remembered rejection needs no call')
+ const quiet=await setup(offline)
+ assert.match((await send(quiet,0,'answer',wrong,offline)).note,/לא התקבלה/)
+ const rows=db.prepare('SELECT * FROM judge_rejects').bind().all().results
+ assert(rows.length&&rows.every(r=>/^[a-f0-9]{64}$/.test(r.fingerprint)&&Object.keys(r).length===3))
+ assert(!JSON.stringify(rows).includes('עכביש'))
+ respond=()=>mock('reject','',1,false,false,'excluded')
+ const rule=await setup(enabled,'photo')
+ assert.match((await send(rule,0,'answer','מצלמת סרט ישנה')).note,/בתנאי/)
+ const again=await setup(enabled,'photo'),seen=calls
+ assert.match((await send(again,0,'answer','מצלמת סרט ישנה')).note,/בתנאי/)
+ assert.equal(calls,seen)
+ // An unclear answer is not a rejection and is asked again.
+ respond=()=>mock('reject','',1,false,false,'unrelated',true)
+ const vagueRoom=await setup(),asked=calls
+ await send(vagueRoom,0,'answer','הדבר ההוא מהמגירה')
+ await send(await setup(),0,'answer','הדבר ההוא מהמגירה')
+ assert.equal(calls,asked+2)
+ // After three days the provider is asked again.
+ clock+=3*86400000+1000
+ respond=()=>mock('reject','',1,false,false,'unrelated')
+ const later=await setup(),before=calls
+ await send(later,0,'answer',wrong)
+ assert.equal(calls,before+1)
+}
+console.log('Remembered rejections: hash only, every room, exclusion notes, unclear answers asked again and three-day expiry passed')

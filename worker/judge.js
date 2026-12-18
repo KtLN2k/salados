@@ -21,6 +21,8 @@ IDENTITY: Use alias only for the SAME concept as an example, copying that exampl
 RARITY: Estimate how likely OTHER people seeing THIS prompt in Israel are to think of that idea, compared with the six numbered example bands. 1 COMMON: default first thought (דרכון for travel documents). 2 UNCOMMON: familiar alternative. 3 RARE: fewer people recall it. 4 EPIC: a surprising, grounded option. 5 LEGENDARY: very few would think of this specific option. 6 ULTIMATE: exceptionally unlikely but unambiguously fitting, comparable to the most original examples. Use the entire scale. Length, unusual spelling, adjectives and absence from the examples never make a concept rarer. A common word can be an ingenious answer here. familiarElsewhere, when present, only describes other prompts and never decides fit or grade.
 Certain means confident in fit, independent of exact popularity. Set learn true only for an unambiguous reusable general term or public cultural reference, never private names, personal data, free-form statements or sensitive content.`
 const maxJudgeCallsPerDay=600
+// How long a clear rejection holds. Editorial answers always come first.
+const rejectionDays=3
 function judgeLimit(env){
  const n=Number(env.JUDGE_DAILY_LIMIT??maxJudgeCallsPerDay)
  return env.OPENAI_API_KEY?.trim()&&Number.isSafeInteger(n)&&n>0?Math.min(maxJudgeCallsPerDay,n):0
@@ -54,6 +56,7 @@ async function initJudge(db){
  for(const sql of judgeDDL)await db.prepare(sql).bind().run()
  // Retire expired hashes from the old cache in bounded batches.
  await db.prepare('DELETE FROM judge_cache WHERE fingerprint IN (SELECT fingerprint FROM judge_cache WHERE expires<=? LIMIT 25)').bind(Date.now()).run()
+ await db.prepare('DELETE FROM judge_rejects WHERE fingerprint IN (SELECT fingerprint FROM judge_rejects WHERE expires<=? LIMIT 25)').bind(Date.now()).run()
  judgeReady.add(db)
 }
 // Use only coarse evidence from OTHER well-sampled prompts. An unrelated
@@ -172,6 +175,11 @@ async function judgeAsk(db,env,t,word,witness,until){
   if(cached&&(cached.confirmed||cached.witness===witness)){
    return {key:cached.answer_key,i:cached.tier}
   }
+  // The same wrong answer gets the same verdict in every room, and spends no
+  // quota. Only a hash of the question and the typed form is kept.
+  const refusal=await judgeHash('reject-v1|'+prefix+'|'+judgeForm(t,word))
+  const refused=await db.prepare('SELECT excluded FROM judge_rejects WHERE fingerprint=? AND expires>?').bind(refusal,now).first()
+  if(refused)return {reject:true,excluded:!!refused.excluded}
   if(!judgeLimit(env))return {unavailable:true,offline:true}
   const payload=judgePayload(t,word,await familiarity(db,t,word))
   if(!payload||until-Date.now()<600)return unavailable
@@ -205,6 +213,12 @@ async function judgeAsk(db,env,t,word,witness,until){
   if(content?.length!==1||content[0].type!=='output_text')return unavailable
   if(Date.now()>=until)return unavailable
   const obj=JSON.parse(content[0].text),verdict=judgeDecision(t,word,obj)
+  if(verdict.reject){
+   try{
+    await db.prepare('INSERT OR REPLACE INTO judge_rejects(fingerprint,excluded,expires) VALUES (?,?,?)')
+     .bind(refusal,verdict.excluded?1:0,Date.now()+rejectionDays*86400000).run()
+   }catch{console.warn('Race rejection memory unavailable')}
+  }
   if(!verdict.term)return verdict
   const {term,i}=verdict
   const key=verdict.key||'ai-'+await judgeHash(prefix+'|concept|'+normalize(term))
