@@ -122,15 +122,35 @@ async function progressDuel(r,me,now,db,b){
 
 // Sample anonymous player choices in proportion to their frequency. Only
 // display curated labels, never raw player text, profile data or custom phrases.
-function computerMove(topic,counts,start){
+// Sparse counts are blended with the editorial bands, so one earlier player's
+// word does not become the computer's habit. The level follows the score gap
+// at the start of the question: a trailing player meets commoner, slower
+// answers, and a leading player meets rarer, faster ones. Neither changes how
+// the player's own answer is scored.
+function computerMove(topic,counts,start,lead=0){
  const entries=topic.entries.filter(e=>!e.derived)
  const total=entries.reduce((n,e)=>n+(counts.get(e.key)||0),0)
- let draw=rand(total)
- const previous=total&&entries.find(e=>(draw-=counts.get(e.key)||0)<0)
- const pool=previous?[previous]:entries.filter(e=>e.i<=2)
- const entry=pool[rand(pool.length)],delay=3500+rand(9501)
+ const basic=entries.filter(e=>e.i<=2)
+ const pick=()=>{
+  if(total&&rand(total+20)<total){
+   let draw=rand(total)
+   const previous=entries.find(e=>(draw-=counts.get(e.key)||0)<0)
+   if(previous)return previous
+  }
+  return basic[rand(basic.length)]
+ }
+ const level=computerLevel(lead)
+ let entry=pick()
+ if(level){
+  const other=pick()
+  if(level*(effectiveRank(topic,other)-effectiveRank(topic,entry))>0)entry=other
+ }
+ const delay=level<0?6000+rand(12001):level>0?2500+rand(6501):3500+rand(9501)
  const {word,key,score,rank,speed,ageBonus}=evaluateAnswer(topic,entry.word,ROUND_MS-delay,false,false)
- return {at:start+delay,answer:{word,key,score,rank,speed,ageBonus,shift:rank-entry.i}}
+ return {at:start+delay,level,answer:{word,key,score,rank,speed,ageBonus,shift:rank-entry.i}}
+}
+function computerLevel(lead){
+ return lead<-150?-1:lead>150?1:0
 }
 
 const replayActions=['offer','accept','decline','withdraw']

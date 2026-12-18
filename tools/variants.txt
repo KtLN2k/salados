@@ -779,3 +779,4 @@ salads|טאבולה,סלט טאבולה
 q4a7f98d6c931|עירית,עירית קצוצה
 q91e682548dad|ביצה,ביצה קשה
 qe62ad853acb0|גלויה,גלויה ישנה
+q5a51e1537659|לפת,לפת כבושה,לפתות,turnip,turnips,pickled turnip,pickled turnips

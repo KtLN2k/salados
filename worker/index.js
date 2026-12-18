@@ -77,9 +77,14 @@ async function next(r,now,db){
   if(!r.deck.length)r.deck=Array.from(allowed)
  }
  let pool=r.deck.map(id=>questionIndex.get(id))
+ // Questions the players have not seen come first, in every room.
+ const seen=new Set(readRaceHistory(r.raceSeen).map(i=>historyQuestions[i]))
+ const fresh=pool.filter(t=>!seen.has(t))
+ if(fresh.length&&(r.computer||fresh.length>=Math.min(12,pool.length)))pool=fresh
  if(r.computer){
-  // Prefer played questions, preserving recent exclusions and the seven
-  // distinct rounds even on a new database with little or no history.
+  // Among those, prefer questions with recorded answers, preserving recent
+  // exclusions and the seven distinct rounds on a new database with little
+  // or no history. A small played set never brings back a seen question.
   if(!r.played){
    const {results}=await db.prepare("SELECT topic FROM question_counts WHERE answer_key='@total' AND uses>0").bind().all()
    const played=new Set(results.map(row=>row.topic))
@@ -88,9 +93,7 @@ async function next(r,now,db){
   const played=new Set(r.played),preferred=pool.filter(t=>played.has(t.id))
   if(preferred.length)pool=preferred
  }
- const seen=new Set(readRaceHistory(r.raceSeen).map(i=>historyQuestions[i]))
- const fresh=pool.filter(t=>!seen.has(t))
- const t=choosePrompt(fresh.length>=Math.min(12,pool.length)?fresh:pool,r.recent,!r.number)
+ const t=choosePrompt(pool,r.recent,!r.number)
  r.deck.splice(r.deck.indexOf(t.id),1)
  r.recent=[...r.recent.slice(-7),t.id]
  r.number++;r.phase='play';r.turn=crypto.randomUUID()
@@ -98,15 +101,18 @@ async function next(r,now,db){
  const counts=await questionCounts(db,t)
  r.q.adjust=await calibrate(db,t,counts)
  delete r.judged
- for(const p of r.players){delete p.judging;delete p.checkResult}
+ for(const p of r.players){delete p.judging;delete p.checkResult;delete p.held;delete p.failedChecks}
  r.start=Date.now()+(r.number===1?4000:0);r.end=r.start+ROUND_MS
- if(r.computer)r.computerMove=computerMove({...t,...r.q},counts,r.start)
+ if(r.computer){
+  const human=r.players.find(p=>!p.computer),bot=r.players.find(p=>p.computer)
+  r.computerMove=computerMove({...t,...r.q},counts,r.start,(human?.total||0)-(bot?.total||0))
+ }
  for(const p of r.players){p.done=!!p.out;p.answers=[];delete p.result}
 }
 function settle(r,now){
  if(r.phase!=='play'||now<r.end&&!alive(r).every(p=>p.done))return false
  // Only an already reserved in-time submission can delay the reveal.
- if(alive(r).some(p=>!p.done&&p.judging?.until>now))return false
+ if(alive(r).some(p=>!p.done&&(p.judging?.until>now||p.held?.until>now)))return false
  if(r.kids){
   for(const p of r.players){
    p.result=p.answers[0]||{word:'',score:0,rare:0}
@@ -121,7 +127,7 @@ function settle(r,now){
  r.samples=sets.flatMap((set,i)=>set.length&&!r.players[i].computer?[set[0].key]:[])
  const results=r.unique?tally(sets):sets.map(a=>tally([a])[0])
  r.players.forEach((p,i)=>{
-  if(!p.answers.length&&!p.out&&(p.checkResult||p.judging)){
+  if(!p.answers.length&&!p.out&&(p.checkResult||p.judging||p.held)){
    results[i].word=p.checkResult||'הבדיקה לא הושלמה'
    results[i].checkFailed=true
   }
@@ -302,8 +308,17 @@ async function rooms(req,db,kids=false,env={}){
    if(!Number.isInteger(b.choice)||b.choice<0||b.choice>=r.q.choices.length)return problem('בחרו תשובה')
    finishBall(r,now,b.choice===r.q.correct?'hit':'wrong',b.choice)
   }else if(act==='answer'&&r.phase==='play'){
-   if(me.done||me.answers.length||received<r.start||received>=r.end||(!job&&me.judging?.until>now))return problem('הסיבוב סגור לתשובות',409)
    if(typeof b.word!=='string'||b.word.length>50||!b.word.trim())return problem('תשובה לא תקינה')
+   // A check that failed on our side is sent once more at its original time,
+   // also just after the clock. The player loses neither time nor the round.
+   // A retry must be the exact input. Dictionary normalization can collapse
+   // distinct answers (e.g. שייק and שיק). Keep no failed text in the room.
+   const held=me.held
+   const resend=job?.resend??(!r.kids&&received<held?.until&&held.input===await judgeHash(b.word))
+   if(me.done||me.answers.length||received<r.start||received>=r.end&&!resend||(!job&&me.judging?.until>now))return problem('הסיבוב סגור לתשובות',409)
+   // Consume the hold in the same revision as the new reservation. A different
+   // in-time answer starts fresh, and the completed job owns its saved time.
+   if(held){delete me.held;dirty=true}
    if(r.kids){
     const hit=Ziko.check(r.q,b.word)
     if(hit){
@@ -316,7 +331,7 @@ async function rooms(req,db,kids=false,env={}){
     }
    }else{
     const t={...questionIndex.get(r.q.id),...r.q}
-    const left=r.end-received,duration=r.end-r.start
+    const left=job?.left??(resend?held.left:r.end-received),duration=r.end-r.start
     let answer=evaluateAnswer(t,b.word,left,false,false,duration)
     if(me.checkResult){delete me.checkResult;dirty=true}
     // A short word that names part of a longer listed answer is confirmed
@@ -328,7 +343,8 @@ async function rooms(req,db,kids=false,env={}){
     if(!answer&&!clarify&&judgeTopic(t)&&judgeText(b.word)){
      const digest=await judgeHash(judgeForm(t,b.word))
      let verdict=r.judged?.[digest]
-     if(!job&&!verdict&&alive(r).length>=2){
+     const exhausted=me.failedChecks?.includes(digest)
+     if(!job&&!verdict&&!exhausted&&alive(r).length>=2){
       // Commit the reservation before spending quota. On CAS contention the
       // network call runs only once, and another seat can still finish.
       const until=received+judgeWindow
@@ -339,7 +355,7 @@ async function rooms(req,db,kids=false,env={}){
        const held=await db.prepare('UPDATE rooms SET rev=rev+1,body=? WHERE code=? AND rev=?')
         .bind(JSON.stringify(r),r.code,row.rev).run()
        if(!held.meta.changes)continue
-       job={id,until,verdict:await judgeAsk(db,env,t,b.word,r.judgeWitness,until)}
+       job={id,until,resend,left,verdict:await judgeAsk(db,env,t,b.word,r.judgeWitness,until)}
        continue
       }
      }
@@ -360,11 +376,17 @@ async function rooms(req,db,kids=false,env={}){
       if(suggestion)note='האם התכוונת ל״'+suggestion+'״?'
       else if(job?.verdict.offline)note='בדיקת מילים חדשות לא זמינה כרגע. נסו תשובה אחרת'
       else if(job?.verdict.limited)note='המכסה היומית נגמרה. נסו מילה מהמילון'
-      else if(!verdict)note='הבדיקה לא הושלמה. אפשר לנסות שוב'
+      else if(!verdict&&job&&!resend){
+       note='הבדיקה לא הושלמה. שלחו שוב, הזמן נשמר'
+       me.held={input:await judgeHash(b.word),left,until:Date.now()+4000}
+      }else if(!verdict){
+       if(job&&resend)(me.failedChecks??=[]).push(digest)
+       note=resend||exhausted?'הבדיקה לא הושלמה. נסו תשובה אחרת':'הבדיקה לא הושלמה. אפשר לנסות שוב'
+      }
       else if(verdict.unclear)note='לא ברור למה התכוונתם. נסו ניסוח מדויק יותר'
       else if(verdict.excluded)note='התשובה לא עומדת בתנאי שבשאלה. נסו שוב'
       else note='התשובה לא התקבלה. נסו רעיון אחר'
-      if(now>=r.end){
+      if(!me.held&&(now>=r.end||resend||exhausted)){
        me.checkResult=!verdict?'הבדיקה לא הושלמה':verdict.unclear||suggestion?'נדרשה הבהרה':'התשובה לא התקבלה'
        dirty=true
       }
@@ -378,7 +400,7 @@ async function rooms(req,db,kids=false,env={}){
      // to the player, including after a confirmed clarification.
      const {key,score,rank,speed,ageBonus}=answer
      const word=b.word.normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/gu,'').trim().replace(/\s+/gu,' ')
-     me.answers=[{key,word,score,rank,speed,ageBonus,judged:!!answer.judged,derived:!!answer.derived,shift:t.type==='R'?rank-answer.i:0}]
+     me.answers=[{key,word,score,rank,speed,ageBonus,judged:!!answer.judged,derived:!!answer.derived,englishCap:answer.englishCap,shift:t.type==='R'?rank-answer.i:0}]
      me.done=true
      settle(r,now)
     }else if(!clarify){
@@ -440,6 +462,7 @@ async function rooms(req,db,kids=false,env={}){
    view.dictionary=true
    view.judge=!!judgeLimit(env)
    if(me.judging?.until>Date.now())view.checking=true
+   if(me.held?.until>Date.now())view.retry=true
   }
   return reply(view)
  }

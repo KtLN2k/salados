@@ -131,13 +131,15 @@ function judgeDecision(t,word,obj){
   if(suggestion)return {suggestion}
   return {key:base.key,i:base.i,term:base.word}
  }
- if(obj.decision==='alias')return {unavailable:true}
  const term=t.prefix?judgeForm(t,obj.canonical):obj.canonical.trim().replace(/[!?.]$/,'')
  if(!judgeText(term))return {unavailable:true}
+ // An alias whose example was not copied exactly is still a clear, fitting
+ // idea, not a failed check. It plays once and stays out of the dictionary.
+ const once=obj.decision==='alias'||!obj.learn
  // One-off descriptions can play but cannot earn a top band by padding.
  // A concept only the provider recognized stops at LEGENDARY. ULTIMATE is
  // for listed answers, or for a judged one that real rounds show is rare.
- return {term,i:Math.min(obj.tier-1,obj.learn?4:3)}
+ return {term,i:Math.min(obj.tier-1,once?3:4),once}
 }
 async function learnedVerdict(db,t,fingerprint){
  const hit=await db.prepare(`SELECT t.term,t.answer_key,t.tier FROM judge_forms f
@@ -185,7 +187,8 @@ async function judgeAsk(db,env,t,word,witness,until){
   if(!judgeLimit(env))return {unavailable:true,offline:true}
   const payload=judgePayload(t,word,await familiarity(db,t,word))
   if(!payload||until-Date.now()<600)return unavailable
-  // One atomic allowance across all rooms, isolates and hosts. No automatic retries.
+  // One atomic allowance across all rooms, isolates and hosts. No automatic
+  // retries here. A room sends a failed check once more, and only once.
   const quota=await db.prepare(`INSERT INTO judge_budget(day,calls) VALUES (?,1)
    ON CONFLICT(day) DO UPDATE SET calls=calls+1 WHERE calls<? AND pause_until<=?`)
    .bind(day,judgeLimit(env),now).run()
@@ -225,7 +228,7 @@ async function judgeAsk(db,env,t,word,witness,until){
   const {term,i}=verdict
   const key=verdict.key||'ai-'+await judgeHash(prefix+'|concept|'+normalize(term))
   // Non-reusable answers can count for this turn without entering the dictionary.
-  if(obj.learn&&judgeText(term)&&plain(term).split(' ').length<=5&&
+  if(obj.learn&&!verdict.once&&judgeText(term)&&plain(term).split(' ').length<=5&&
      !/(?:^| )(?:אני|שלי|שלנו|שמי|קוראים לי|גר ברחוב|גרה ברחוב|my|mine|our)(?: |$)/.test(plain(term))){
    const canonical=await judgeHash('term-v1|'+scope+'|'+judgeForm(t,term))
    try{
@@ -233,24 +236,33 @@ async function judgeAsk(db,env,t,word,witness,until){
     if(stored)return stored
    }catch{console.warn('Race dictionary write unavailable')}
   }
-  return {key,i,term:verdict.key?term:undefined}
+  return {key,i,term:verdict.key?term:undefined,once:verdict.once}
  }catch{
   console.warn('Race judge unavailable')
   return unavailable
  }
 }
+// Apply the language limit after calibration, including when the judge links
+// an unlisted translation to a known concept. Listed spellings skip this path.
 function judgeAward(t,word,verdict,left,duration){
  if(!verdict?.key)return null
+ let i,rank
  if(!verdict.key.startsWith('ai-')){
   // A valid compound need not have an entry in the static table.
   const term=verdict.term||t.entries.find(e=>e.key===verdict.key)?.word
   const answer=term&&evaluateAnswer(t,term,left,false,false,duration)
-  return answer?.key===verdict.key?answer:null
+  if(answer?.key!==verdict.key)return null
+  if(answer.rank<=2||/[א-ת]/.test(word))return answer
+  i=answer.i;rank=answer.rank
+ }else{
+  if(!/^ai-[a-f0-9]{64}$/.test(verdict.key)||!Number.isInteger(verdict.i)||verdict.i<0||verdict.i>5)return null
+  // Only real usage can lift a learned answer to ULTIMATE.
+  i=Math.min(4,verdict.i)
+  rank=effectiveRank(t,{key:verdict.key,i})
+  if(verdict.once)rank=Math.min(3,rank)
  }
- if(!/^ai-[a-f0-9]{64}$/.test(verdict.key)||!Number.isInteger(verdict.i)||verdict.i<0||verdict.i>5)return null
- // Terms stored before the LEGENDARY limit follow it too. Calibration can
- // still lift a judged concept by one band on evidence from real rounds.
- const rank=effectiveRank(t,{key:verdict.key,i:Math.min(4,verdict.i)})
+ const englishCap=rank>2&&!/[א-ת]/.test(word)
+ if(englishCap)rank=i=2
  const speed=Math.ceil(50*Math.max(0,Math.min(1,left/duration)))
- return {word,key:verdict.key,i:verdict.i,rank,speed,ageBonus:0,score:100*(rank+1)+speed}
+ return {word,key:verdict.key,i,rank,speed,ageBonus:0,score:100*(rank+1)+speed,englishCap:englishCap||undefined}
 }

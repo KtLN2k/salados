@@ -548,3 +548,142 @@ console.log('Contextual acceptance, cross-prompt isolation, explicit exclusions 
  assert.equal(calls,before+1)
 }
 console.log('Remembered rejections: hash only, every room, exclusion notes, unclear answers asked again and three-day expiry passed')
+
+// A check that fails on our side keeps the original time. The same word goes
+// once more, also just after the clock, and scores as if it was sent first.
+{
+ const held='שקית בד לכריכים',retry=await setup()
+ let tries=0
+ respond=()=>++tries===1?Response.json({status:'incomplete'}):mock('new','שקית בד לכריכים',4)
+ clock=retry.end-1000
+ const failed=await send(retry,0,'answer',held)
+ assert.match(failed.note,/הזמן נשמר/)
+ assert(failed.retry&&failed.phase==='play'&&!failed.mine.length)
+ assert(!(await send(retry,1,'sync')).retry,'only the seat with the failed check may resend')
+ await send(retry,1,'answer','ארנק')
+ clock=retry.end+500
+ assert.equal((await send(retry,1,'sync')).phase,'play','the reveal waits for the resend')
+ await send(retry,0,'answer','תיק',enabled,409)
+ clock=retry.end+1500
+ const kept=await send(retry,0,'answer',held)
+ assert.equal(tries,2)
+ assert.equal(kept.phase,'results')
+ assert.equal(kept.players[0].result.rank,3)
+ assert.equal(kept.players[0].result.speed,2,'speed comes from the original send')
+ assert.equal((await send(retry,0,'answer',held)).players[0].result.score,kept.players[0].result.score)
+ // A second failure ends the check. The player sees it in the results.
+ const twice=await setup(),word2='קופסת פח לסוכריות'
+ respond=()=>Response.json({status:'incomplete'})
+ clock=twice.end-800
+ assert.match((await send(twice,0,'answer',word2)).note,/הזמן נשמר/)
+ await send(twice,1,'answer','ארנק')
+ clock=twice.end+200
+ const lost=await send(twice,0,'answer',word2)
+ assert(!lost.retry)
+ assert.equal(lost.phase,'results')
+ assert.equal(lost.players[0].result.score,0)
+ assert.equal(lost.players[0].result.word,'הבדיקה לא הושלמה')
+ tries=0
+ respond=()=>{tries++;return Response.json({status:'incomplete'})}
+ await send(twice,0,'answer',word2)
+ assert.equal(tries,0,'no third check after a second failure')
+ // Without a resend the reveal waits at most four seconds.
+ const quiet=await setup()
+ clock=quiet.end-500
+ assert.match((await send(quiet,0,'answer','מגירה מבד לגרביים')).note,/הזמן נשמר/)
+ await send(quiet,1,'answer','ארנק')
+ clock=quiet.end+3000
+ assert.equal((await send(quiet,1,'sync')).phase,'play')
+ clock=quiet.end+3600
+ assert.equal((await send(quiet,1,'sync')).phase,'results')
+}
+console.log('Failed checks: one resend at the original time, also after the clock, a bounded reveal and no third attempt passed')
+
+// A clear alias whose example was not copied exactly plays once. It is not a
+// failed check and it does not enter the dictionary.
+{
+ const once='נרתיק זעיר לטושים',room=await setup(),stored=terms().length
+ respond=()=>mock('alias','נרתיק טושים קטן',3)
+ assert((await send(room,0,'answer',once)).mine.length)
+ const result=await send(room,1,'answer','ארנק')
+ assert.equal(result.players[0].result.rank,2)
+ assert.equal(terms().length,stored)
+ const again=await setup(),n=calls
+ assert((await send(again,0,'answer',once)).mine.length)
+ assert.equal(calls,n+1,'an unlisted alias is judged again in a new room')
+}
+// Another language never outranks the Hebrew name of the same idea.
+{
+ const room=await setup()
+ respond=()=>mock('new','pencil roll',6)
+ assert((await send(room,0,'answer','pencil roll')).mine.length)
+ const result=await send(room,1,'answer','ארנק')
+ assert.equal(result.players[0].result.rank,2)
+ assert.equal(terms().find(x=>x.term==='pencil roll').tier,4,'the concept keeps its own tier')
+ const hebrew=await setup()
+ respond=()=>mock('new','גליל עפרונות מבד',6)
+ assert((await send(hebrew,0,'answer','גליל עפרונות מבד')).mine.length)
+ assert.equal((await send(hebrew,1,'answer','ארנק')).players[0].result.rank,4)
+}
+console.log('Unlisted aliases play once without learning, and judged words without Hebrew letters stop at RARE')
+
+// Aliases and real usage adjustments must not bypass the language limit.
+{
+ const t=questionIndex.get(zipper),top=t.entries.find(e=>e.i===5),key=high[0].key
+ const word='portable pencil roll'
+ assert(!resolve(t,word,false))
+ for(const verdict of [{key,i:4},{key:top.key,term:top.word,i:5}]){
+  const capped=judgeAward({...t,adjust:{[key]:1}},word,verdict,20000,25000)
+  assert.equal(capped.rank,2)
+  assert.equal(capped.score,340)
+  assert.equal(capped.i,capped.rank)
+  assert(capped.englishCap)
+ }
+ assert.equal(judgeAward({...t,adjust:{[key]:1}},'נרתיק בד מיוחד',{key,i:3,once:true},25000,25000).rank,3)
+ for(const [id,base,variants] of [
+  ['q5a51e1537659','לפת',['לפת כבושה','turnip','pickled turnips']],
+  ['q8fcaee6943cf','פנסי נייר',['פנס נייר','פנס מנייר','פנסים מנייר']]
+ ]){
+  const topic=questionIndex.get(id),original=resolve(topic,base,false)
+  for(const w of variants)assert.equal(resolve(topic,w,false)?.key,original.key)
+ }
+}
+// Retry permission is tied to the exact submission. Two words may have the
+// same normalized dictionary key without being the same input.
+{
+ const room=await setup(enabled,prize)
+ respond=()=>Response.json({status:'incomplete'})
+ clock=room.end-400
+ assert((await send(room,0,'answer','שייק')).retry)
+ clock=room.end+300
+ await send(room,0,'answer','שיק',enabled,409)
+ respond=()=>mock('reject','',1,false,false)
+ const end=await send(room,0,'answer','שייק')
+ assert.equal(end.players[0].result.score,0)
+ assert.equal(end.players[0].result.word,'התשובה לא התקבלה')
+}
+// A lost second response cannot spend another call while the clock is still
+// running. A different answer gets its own protection and original speed.
+{
+ const room=await setup(),before=calls,first='שקית בד מחוזקת'
+ respond=()=>Response.json({status:'incomplete'})
+ assert((await send(room,0,'answer',first)).retry)
+ for(let n=0;n<2;n++)assert(!(await send(room,0,'answer',first)).retry)
+ assert.equal(calls,before+2)
+ const second='כיסוי קשיח למצלמה מקצועית'
+ clock=room.end-2200
+ assert((await send(room,0,'answer',second)).retry)
+ respond=()=>mock('new',second,3)
+ clock=room.end+250
+ const ok=await send(room,0,'answer',second)
+ assert.equal(ok.players[0].result.speed,5)
+ assert.equal(calls,before+4)
+ const other=await setup()
+ respond=()=>Response.json({status:'incomplete'})
+ assert((await send(other,0,'answer',first)).retry)
+ respond=()=>mock('reject','',1,false,false)
+ assert(!(await send(other,0,'answer',first)).retry)
+ clock=other.end+50
+ assert.equal((await send(other,0,'sync')).players[0].result.word,'התשובה לא התקבלה')
+}
+console.log('Exact resends, per-answer recovery, resolved checks and final language caps passed')

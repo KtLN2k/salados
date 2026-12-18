@@ -255,7 +255,7 @@ function countdown(r){
 }
 function waiting(r){
  const sent=r.mine.length>0
- show('<section class="net-box">'+tag('שאלה '+r.number)+actor(mySeat(r).fruit,sent?'idle':'loss','mini-run',mySeat(r).tone,mySeat(r).look)+'<h1>'+(sent?'התשובה התקבלה!':r.checking||net.pick?.checking?'בודקים את התשובה…':'נגמר הזמן')+'</h1>'+(sent&&net.pick?'<p><bdi>'+esc(net.pick.word)+'</bdi></p>':'')+'<div id="finished-seats" class="seats"></div><p class="watch" id="time-left"></p></section>','#c0fa34')
+ show('<section class="net-box">'+tag('שאלה '+r.number)+actor(mySeat(r).fruit,sent?'idle':'loss','mini-run',mySeat(r).tone,mySeat(r).look)+'<h1 id="answer-wait">'+(sent?'התשובה התקבלה!':net.pick?.retry?'בודקים שוב…':r.checking||net.pick?.checking?'בודקים את התשובה…':'נגמר הזמן')+'</h1>'+(sent&&net.pick?'<p><bdi>'+esc(net.pick.word)+'</bdi></p>':'')+'<div id="finished-seats" class="seats"></div><p class="watch" id="time-left"></p></section>','#c0fa34')
  const draw=()=>{const el=$('#time-left');if(el)el.textContent=onlineRemaining()>0?'מחכים לשאר השחקנים · '+Math.ceil(onlineRemaining()/1000)+' שניות':'מחשבים תוצאות…'}
  draw();beat=setInterval(draw,200)
 }
@@ -320,6 +320,8 @@ function renderRoom(r,action=''){
   if(clock)clock.end=performance.now()+onlineRemaining()
   if(net.pick&&!r.checking&&!net.pick.sending&&action==='sync')transmitPick(net)
  }
+ // A check that failed on the server goes once more, at its original time.
+ if(phase==='waiting'&&r.retry&&net.pick&&!r.checking&&!net.pick.sending&&action==='sync')transmitPick(net)
  if(phase==='waiting'){
   const people=shownPlayers(r)
   const list=people.map(p=>'<div class="seat '+(p.done?'mine':'')+'">'+laneTag(p.fruit,p.tone,p.look)+labelName(p.name)+'<small>'+(p.done?'סיים':p.online?'עונה':'מנותק')+'</small></div>').join('')
@@ -340,12 +342,19 @@ function onlineAnswer(word,confirmed=false){
  status.textContent=game.judge?'בודקים את התשובה…':'שולחים את התשובה…'
  transmitPick(net)
 }
-async function transmitPick(session){
+async function transmitPick(session,retry=false){
  const pick=session.pick
- if(!pick||pick.sending||session.state.turn!==pick.turn||onlineRemaining()<=0)return
+ if(!pick||pick.sending||session.state.turn!==pick.turn||onlineRemaining()<=0&&!session.state.retry&&!retry)return
+ if(retry||session.state.retry){
+  pick.retry=true
+  const status=$('#status')
+  if(status){status.className='status judging';status.textContent='בודקים שוב…'}
+  else if($('#answer-wait'))$('#answer-wait').textContent='בודקים שוב…'
+ }
  pick.sending=true
  const reply=await command('answer',{word:pick.word,turn:pick.turn,confirmed:pick.confirmed})
  pick.sending=false
+ if(reply?.retry&&session===net&&session.pick===pick&&!pick.retry)return transmitPick(session,true)
  if(reply?.note&&session===net&&session.pick===pick&&$('#entry')&&!mySeat(session.state).done){
   session.pick=null
   const field=$('#entry'),changed=field.value.trim()!==pick.word
