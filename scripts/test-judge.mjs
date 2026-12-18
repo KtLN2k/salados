@@ -27,10 +27,16 @@ assert.equal(packetFor(questionIndex.get('busStop'),'אוטובוס').background
 const prize='qbf42cf9c8fd2'
 assert.equal(packetFor(questionIndex.get(prize),'מימון קורס נהיגה').background,'משהו שזוכים בו בתחרות')
 assert.match(packetFor(questionIndex.get('s363add6b491c'),'חד קרן').note,/קסומים/)
-const proposed={decision:'new',canonical:'אופניים חשמליים',tier:4,certain:true,learn:true}
+const proposed={decision:'new',canonical:'אופניים חשמליים',tier:4,certain:true,learn:true,needsClarification:false}
 for(const fit of ['excluded','unrelated','invalid','unclear',undefined]){
  const result=judgeDecision(questionIndex.get(prize),'אופניים חשמליים',{...proposed,fit})
  assert(!result.key&&!result.term)
+}
+const missing={...proposed,fit:'direct',needsClarification:undefined}
+assert(judgeDecision(questionIndex.get(prize),'אופניים חשמליים',missing).unavailable)
+for(const fit of ['invalid','excluded']){
+ const refused=judgeDecision(questionIndex.get(prize),'הדבר הזה',{decision:'reject',needsClarification:true,fit})
+ assert(refused.reject&&!refused.unclear)
 }
 console.log('Judging context checked for',activeQuestions.length,'prompts and',judgeSpellings.size,'spelling hints')
 const zipper='q6604166f0660',food='q750820f26dc1'
@@ -44,7 +50,7 @@ const db=dbForPreview(),token=[crypto.randomUUID(),crypto.randomUUID()]
 let clock=Date.parse('2026-12-10T09:00:00Z'),calls=0,respond,requestError
 Date.now=()=>clock
 const enabled={DB:db,OPENAI_API_KEY:'unit-test-only'}
-const mock=(decision,canonical,tier=2,certain=true,learn=true,fit=decision==='reject'?'unrelated':decision==='suggest'?'unclear':'direct')=>Response.json({status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify({fit,decision,canonical,tier,certain,learn})}]}]})
+const mock=(decision,canonical,tier=2,certain=true,learn=true,fit=decision==='reject'?'unrelated':decision==='suggest'?'unclear':'direct',needsClarification=fit==='unclear')=>Response.json({status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify({needsClarification,fit,decision,canonical,tier,certain,learn})}]}]})
 globalThis.fetch=async(url,opts)=>{
  calls++
  try{
@@ -54,6 +60,7 @@ globalThis.fetch=async(url,opts)=>{
   assert(Object.keys(input).every(k=>['question','rule','examples','answer','familiarElsewhere','background','note','possibleSpelling'].includes(k)))
   assert(input.question&&input.answer&&typeof input.rule==='string')
   assert(p.text.format.schema.required.includes('fit'))
+  assert.equal(p.text.format.schema.required[0],'needsClarification')
   assert.deepEqual(Object.keys(input.examples),['1','2','3','4','5','6'])
   assert(Object.values(input.examples).every(row=>row.length>0))
   assert.deepEqual(p.text.format.schema.properties.tier.enum,[1,2,3,4,5,6])
@@ -464,6 +471,16 @@ respond=()=>mock('new','קופסה',4,false,true,'contextual')
 const uncertain=await send(s,0,'answer','דבר חשוב')
 assert.match(uncertain.note,/מדויק/)
 assert(!uncertain.mine.length&&!uncertain.suggestion)
+// An unresolved reference must not become an ordinary rejection, a guessed
+// win or a permanent spelling. A more precise answer can still score.
+respond=()=>mock('reject','',1,false,false,'unrelated',true)
+const vague=await send(s,0,'answer','הזה שמקבלים בטקס')
+assert.match(vague.note,/מדויק/)
+assert(!vague.mine.length&&!vague.suggestion)
+respond=()=>mock('new','אופניים חשמליים',4,true,true,'contextual',true)
+const guessed=await send(s,0,'answer','הדבר הזה עם הגלגלים')
+assert.match(guessed.note,/מדויק/)
+assert(!guessed.mine.length&&!guessed.suggestion)
 assert.equal(terms().length,learnedBefore)
 assert((await send(s,0,'answer','מדליה')).mine.length)
 console.log('Contextual acceptance, cross-prompt isolation, explicit exclusions and clarification without learning passed')
