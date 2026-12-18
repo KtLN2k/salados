@@ -10,7 +10,10 @@ const ctx=open(),all=ctx.activeQuestions,find=id=>ctx.questionIndex.get(id)
 const answer=(id,s)=>ctx.evaluateAnswer(find(id),s,13000,false,false)
 for(const w of ['כדור','כדורים','כדור באולינג','דלעת'])assert(!answer('q9c2e2ac2907b',w))
 for(const w of ['דבק מגע','דבק חם','שרף','שרפים','בוץ','כתם','כתמים','נוזל'])assert(answer('sf7e6e355cde2',w),w)
+// The only intentionally short list is the closed Mediterranean set.
+for(const t of all)assert(t.id==='seaBorder'?t.entries.length===21:t.entries.length>30,t.id)
 const same=[
+ ['qe62ad853acb0','קלף משחק','קלפי משחק','קלף','playing card'],
  ['qbf42cf9c8fd2','פרס כספי','צ׳ק',"צ'ק",'צק','צ’ק','צ׳קים','הצ׳ק','צ׳ק כספי','צ׳ק ענק','שיק','שיקים','המחאה','המחאות','check','cheque','prize cheque'],
  ['qbf42cf9c8fd2','כסף','מזומן','כסף מזומן','מזומנים','cash'],
  ['s363add6b491c','שטיח','שטיח מעופף','מרבד קסמים','בשטיח קסום','magic carpet'],
@@ -144,6 +147,8 @@ const same=[
  ['q-bath','מגבת','מגבות'],['q-street','עץ','עצים'],['birds','יונה','יונים'],['birds','תוכי','תוכים'],
  ['q-myth','דרקון','דרקונים'],['costume','מכשפה','מכשפות'],['q-bag','עיפרון','עפרון','עפרונות'],
  ['q-tool','פטיש','פטישים'],
+ ['trades','טייח','טייחית'],['trades','מתמחר','מתמחרת'],['trades','מתקין פרקט','מתקינת פרקט'],
+ ['music','שופר','שופרות'],['se7ad0959cea9','שרקן','שרקנים'],
  // One concept listed twice under two names joins into one slot.
  ['q243b168a9c3c','סקלר','סקאלר'],['q91e682548dad','הגדה','הגדות פסח'],['noise','טריקת דלת','דלת נטרקת'],
  ['se0317683216a','צ׳יפס','טוגנים'],['s8a2bbea019e9','טלפורט','טלפורטציה'],['saf5e95a6c514','שעון עצר','סטופר'],
@@ -180,6 +185,8 @@ for(const [id,first,...rest] of same){
 const invalid={
  // Two senses or a typo: no plural, spelling or article rule may cross them.
  class:['ספרה'],q9403dcbb512c:['מלונים'],chef:['טגיון'],
+ q965ffe9ac5c8:['יצחקים'],s199e8463545f:['פריזים','לונדונים'],
+ sea:['כויויויריש','דויויויולפין'],
  s04bd5d5dd009:['אלון','הגשרים'],
  bugs:['עכביש','עקרב','מרבה רגליים','שבלול','תולעת','קרציה'],
  'q-veg':['תפוח','בננה','אגס','לחם'],
@@ -190,7 +197,7 @@ const invalid={
  'q-bath':['מקרר','כיריים'],
  'q-kitchen':['מיטה','מקלחת'],
  'q-cold':['שמש','מדבר'],
- qbf42cf9c8fd2:['צ׳ק אין','פנקס צ׳קים','לא צ׳ק','צ׳ק או גביע','שייק'],
+ qbf42cf9c8fd2:['צ׳ק אין','פנקס צ׳קים','לא צ׳ק','צ׳ק או גביע','שייק','מדליויויה'],
  q42a809337f20:['שמתי','מפזרים קצת מגבת','מוסיפים אורגנו עם מברשת','אני לא מוסיף אורגנו'],
  q4fad9038d6a4:['מקלדת','ריבת תות ונעליים','ריבה או דבש'],
  q4eea431c4fc8:['מכונת כביסה','ספידומטר','אורז'],

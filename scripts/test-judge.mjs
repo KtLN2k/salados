@@ -114,6 +114,7 @@ assert.equal(calls,0)
 // Existing databases can predate both permanent tables. The first miss upgrades in place.
 db.prepare('DROP TABLE judge_forms').bind().run()
 db.prepare('DROP TABLE judge_terms').bind().run()
+db.prepare('DROP TABLE judge_rejects').bind().run()
 let s=await setup({DB:db})
 assert(!s.judge)
 assert((await send(s,0,'answer',word,{DB:db})).note)
@@ -527,6 +528,18 @@ console.log('Contextual acceptance, cross-prompt isolation, explicit exclusions 
  await send(vagueRoom,0,'answer','הדבר ההוא מהמגירה')
  await send(await setup(),0,'answer','הדבר ההוא מהמגירה')
  assert.equal(calls,asked+2)
+ // A contradictory flag or malformed input must never poison other rooms.
+ for(const [fit,ambiguous,input] of [['excluded',true,'ההוא עם הרצועה'],['invalid',false,'מילה לא תקינה']]){
+  respond=()=>mock('reject','',1,false,false,fit,ambiguous)
+  const n=calls
+  for(let i=0;i<2;i++)await send(await setup(),0,'answer',input)
+  assert.equal(calls,n+2)
+ }
+ // A previously rejected form may be valid on a different prompt.
+ const newer=await setup(enabled,'music'),at=calls
+ respond=()=>mock('reject','',1,false,false,'unrelated')
+ await send(newer,0,'answer',wrong)
+ assert.equal(calls,at+1)
  // After three days the provider is asked again.
  clock+=3*86400000+1000
  respond=()=>mock('reject','',1,false,false,'unrelated')

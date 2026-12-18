@@ -177,7 +177,9 @@ async function judgeAsk(db,env,t,word,witness,until){
   }
   // The same wrong answer gets the same verdict in every room, and spends no
   // quota. Only a hash of the question and the typed form is kept.
-  const refusal=await judgeHash('reject-v1|'+prefix+'|'+judgeForm(t,word))
+  // A title or rule can change while its original editorial context stays
+  // the same. Never carry a rejection over to a revised player prompt.
+  const refusal=await judgeHash(JSON.stringify(['reject-v1',prefix,t.main||t.prompt,t.rule||'',judgeForm(t,word)]))
   const refused=await db.prepare('SELECT excluded FROM judge_rejects WHERE fingerprint=? AND expires>?').bind(refusal,now).first()
   if(refused)return {reject:true,excluded:!!refused.excluded}
   if(!judgeLimit(env))return {unavailable:true,offline:true}
@@ -213,7 +215,7 @@ async function judgeAsk(db,env,t,word,witness,until){
   if(content?.length!==1||content[0].type!=='output_text')return unavailable
   if(Date.now()>=until)return unavailable
   const obj=JSON.parse(content[0].text),verdict=judgeDecision(t,word,obj)
-  if(verdict.reject){
+  if(verdict.reject&&!obj.needsClarification&&(obj.fit==='unrelated'||obj.fit==='excluded')){
    try{
     await db.prepare('INSERT OR REPLACE INTO judge_rejects(fingerprint,excluded,expires) VALUES (?,?,?)')
      .bind(refusal,verdict.excluded?1:0,Date.now()+rejectionDays*86400000).run()

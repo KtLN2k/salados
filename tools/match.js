@@ -13,7 +13,7 @@ const skeletons=new WeakMap()
 const properIds=new Set(['states','cities','basket','seaBorder','aleph','q9998f4ef7429','qe72e00318a7f','q3c2e2a8e0343','qe6657ccf9b76','qcf4105fa98fd'])
 function properNames(t){
  return properIds.has(t.id)||['names','map-il','israel'].includes(t.family)||['world','names'].includes(t.domain)||
-  /^(?:שם|עיר|מדינה|הר|נהר|נחל|אתר|יישוב|קיבוץ|מושב|אי|אגם) /.test(t.sourceMain||t.main||t.prompt||'')
+  /^(?:שם של )?(?:עיר|מדינה|הר|נהר|נחל|אתר|יישוב|קיבוץ|מושב|אי|אגם) /.test(t.main||t.prompt||t.sourceMain||'')
 }
 // Full and defective spelling (מלא/חסר) of a word that no list knows yet:
 // the shorter spelling only drops ו or י, and a final א may stand for ה.
@@ -22,7 +22,9 @@ function properNames(t){
 function dropsVowelLetters(long,short){
  long=long.replace(/א$/,'ה');short=short.replace(/א$/,'ה')
  if(long===short)return true
- if(long.length<=short.length||long[0]!==short[0])return false
+ // Permit one inferred spelling difference. Longer variants need explicit
+ // evidence, otherwise arbitrary strings of vavs/yods match a real answer.
+ if(long.length!==short.length+1||long[0]!==short[0])return false
  let j=0
  for(const c of long){
   if(j<short.length&&c===short[j])j++
@@ -159,7 +161,7 @@ function formsFor(s,topic){
   for(const text of new Set([v,stripped])){
    const k=normalize(text)
    keys.add(k)
-   if(lexicon.has(k))continue
+   if(lexicon.has(k)||properNames(topic))continue
    // Inflect the head of the compound only. Never discard an unknown qualifier.
    const [head,...tail]=text.split(' '),suffix=tail.length?' '+tail.join(' '):''
    if(head.length>=4&&/(ים|ות)$/.test(head)){
