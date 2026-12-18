@@ -290,3 +290,59 @@ console.log('Leaderboard page and back, 20 entries, ties, personal place and tim
  assert.equal(timers.size,0)
  console.log('Match UI at 9.999s and 10s, daily cancellation, late polls, double click and human match passed')
 }
+
+// The home view has no table nodes. It must survive polling, offline events,
+// navigation, and a late lobby response after the full table opens.
+{
+ const requests=[],slots={'#hall':{isConnected:true},'#population':{}}
+ const ui=runInNewContext(src('hall')+';({refreshHall,hallOffline})',{
+  $:key=>slots[key],actions:{},openLocker(){},setInterval(){},
+  window:{addEventListener(){}},document:{hidden:false,addEventListener(){}},
+  net:null,displayHash:null,crypto,load:()=>null,save(){},updateCareer(){},actor:()=>'',soloFruit:0,soloLook:0,
+  roomRequest:req=>new Promise(resolve=>requests.push({...req,resolve}))
+ })
+ const poll=ui.refreshHall()
+ assert.equal(requests[0].mode,'lobby')
+ requests[0].resolve({online:3,points:100})
+ await poll
+ assert.equal(slots['#population'].textContent,'3 מחוברים')
+ ui.hallOffline()
+ assert.equal(slots['#population'].textContent,'אין חיבור')
+ const late=ui.refreshHall()
+ slots['#hall'].isConnected=false
+ delete slots['#hall']
+ slots['#standings']={isConnected:true}
+ const board=ui.refreshHall()
+ assert.equal(requests[2].mode,'today')
+ requests[1].resolve({online:7})
+ await late
+ assert.equal(slots['#population'].textContent,'אין חיבור')
+ slots['#queue-count']={}
+ slots['#my-position']={}
+ slots['#board-rows']={dataset:{}}
+ requests[2].resolve({online:5,waitingCount:1,rows:[],mode:'today'})
+ await board
+ assert.equal(slots['#population'].textContent,'5 מחוברים')
+ assert.match(slots['#queue-count'].textContent,/שחקן אחד/)
+}
+
+{
+ const memory={},lamp={classList:{toggle:(key,on)=>lamp[key]=on},setAttribute:(key,value)=>lamp[key]=value}
+ const menu=runInNewContext(src('spark')+';'+src('lobby')+';lobbyNews',{
+  window:{addEventListener(){}},document:{addEventListener(){}},setInterval(){},
+  soundPrefs:{muted:false},icon:()=>'',localDay:()=>0,$:key=>key==='.spark-lamp'?lamp:null,
+  load:key=>memory[key],save:(key,value)=>memory[key]=value
+ })
+ const bar=menu.homeBar()
+ for(const action of ['seeBoard','rules','updates','sound','profile','spark'])assert(bar.includes('data-act="'+action+'"'))
+ assert.match(bar,/החידה היומית/)
+ assert(!bar.includes('spark-invite'))
+ menu.syncLamp('1970-01-01',true)
+ assert(lamp.played)
+ assert.match(lamp['aria-label'],/לתוצאות/)
+ assert.match(menu.homeBar(),/spark-lamp played/)
+ menu.syncLamp('1970-01-02',false)
+ assert(!lamp.played)
+ assert.equal(lamp['aria-label'],'החידה היומית')
+}
+console.log('Compact lobby, reconnect, stale poll, table navigation and daily completion marker passed')

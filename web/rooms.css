@@ -29,7 +29,7 @@
 .pass-qr svg{height:auto;width:100%}
 .pass>div{display:flex;flex-direction:column;justify-content:center;padding-block:9px;min-width:0}
 .pass strong{font:1000 clamp(1.95rem,8.9vw,3.5rem)/1.18 Arial;letter-spacing:.04em}
-.pass-links{display:flex;margin:0;justify-content:center;flex-wrap:wrap}
+.pass-links{display:flex;gap:5px;margin:4px 0 0;justify-content:center;flex-wrap:wrap}
 .pass-links .link{padding:7px 10px;font-size:1rem;min-height:42px}
 .big-qr svg{margin-top:16px;width:min(90%,40svh);height:auto;border:var(--line)}
 #lineup h3{margin:10px auto;font-size:1.16rem;display:flex;justify-content:space-between;align-items:center;border-top:var(--line);padding-top:12px}

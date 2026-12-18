@@ -19,6 +19,11 @@ async function lobbyInfo(db,b,who,now){
  const expired=db.prepare('DELETE FROM online_players WHERE player IN (SELECT player FROM online_players WHERE seen<=? LIMIT 64)').bind(now-ONLINE_MS)
  await db.batch([pulse,expired])
  if(b.action==='pulse')return reply({ok:true})
+ // The lobby and wardrobe need the local score, not every racer's profile.
+ if(b.mode==='lobby'){
+  const [{online},points]=await Promise.all([population(db,now),racerPoints(db,who)])
+  return reply({online,points})
+ }
  const day=scoreDay(now),mode=['today','total','record'].includes(b.mode)?b.mode:'today'
  const period=mode==='record'?'all':day
  const metric=mode==='total'?'total':'best'

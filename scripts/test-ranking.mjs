@@ -21,6 +21,7 @@ assert.equal((await get(70)).online,1)
 assert.equal((await get(70)).online,1)
 await request(71,'pulse')
 assert.equal((await get(70)).online,2)
+assert.deepEqual(await get(70,'lobby'),{online:2,points:0})
 time+=51000
 assert.equal((await get(71)).online,1)
 assert.equal((await get(71)).rows.length,0)

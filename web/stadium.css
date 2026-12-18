@@ -12,7 +12,8 @@
 #seeking #search-options p{margin:8px 0 2px;text-wrap:balance}
 #search-options .btn{min-height:48px;padding:10px 8px;font-size:1.15rem}
 #seeking:has(#search-options:not([hidden])) .search-privacy{display:none}
-#seeking:has(#search-options:not([hidden]))>.btn{box-shadow:none;background:none;border:none;text-decoration:underline;font-size:1rem;min-height:44px;padding:6px 12px;color:var(--ink)}
+#seeking:has(#search-options:not([hidden]))>.btn{box-shadow:none;background:#fffdf142;border:none;font-size:1rem;min-height:44px;padding:6px 12px;color:var(--ink)}
+#seeking:has(#search-options:not([hidden]))>.btn:is(:hover,:active){background:#fffdf18c;transform:none}
 @media(max-height:760px){
  #seeking:has(#search-options:not([hidden])) :is(.versus,.eyebrow,.pulse-search){display:none}
  #seeking h1{margin-block:8px}
@@ -175,7 +176,7 @@ body:has(.climb) .panel{width:min(100%,1240px);min-width:0;animation:none}
 .locked .bib{width:110cqw}
 .locked .bib bdi,.locked .bib b{min-width:0;max-width:110cqw}
 .race-review{display:flex;align-items:center;justify-content:center;background:var(--ink);color:var(--paper)}
-.race-review .link{white-space:nowrap;color:var(--lime);font-size:.94rem;padding-inline:7px}
+.race-review .link{background:#fffdf11c;white-space:nowrap;color:var(--lime);font-size:.94rem;padding-inline:7px}
 .race-review .watch{margin:0;padding:5px}
 .race-review .auto-next{flex:1}
 #next-auto{display:inline-block;min-width:1ch}

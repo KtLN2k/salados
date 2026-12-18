@@ -1,4 +1,4 @@
-// Lobby controls are mounted again after navigation and when sound is toggled.
+// The home menu is a disclosure. Keep sound and help available during play.
 const lobbyNews=(()=>{
  const issue='2026-12-17-categories'
  const mark=(kind,label,art)=>'<button class="news-icon '+kind+'" type="button" data-act="'+kind+'" title="'+label+'" aria-label="'+label+'" aria-haspopup="dialog"><svg viewBox="0 0 44 44" aria-hidden="true" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round">'+art+'</svg></button>'
@@ -7,42 +7,50 @@ const lobbyNews=(()=>{
   const news=mark('updates','מה חדש בסלאדוס?','<path fill="#141311" d="M7 9 39 6 41 35 27 36 18 42 17 37 9 38Z"/><path fill="#ff97ad" d="M4 6 36 4 38 32 24 33 15 39 14 34 6 35Z"/><path fill="#141311" stroke="none" d="m17 10 7-.6-1 13-4 .3Z"/><circle cx="21.5" cy="27" r="2.5" stroke="none" fill="currentColor"/>')
   return help+news
  }
+ function homeBar(){
+  const label=soundPrefs.muted?'הפעלת צלילים':'השתקה'
+  return `<button type="button" class="open-kit" data-act="profile" title="הדמות שלי">הדמות שלי</button>
+   <nav class="lobby-nav" aria-label="ניווט ראשי">
+    <details class="lobby-menu">
+     <summary aria-label="תפריט" title="תפריט">${icon('menu')}</summary>
+     <div>
+      <button type="button" data-act="rules" aria-haspopup="dialog">${icon('help')}איך משחקים?</button>
+      <button type="button" data-act="updates" class="updates" aria-haspopup="dialog">${icon('news')}מה חדש</button>
+      <button type="button" class="sound" data-act="sound">${icon(soundPrefs.muted?'mute':'sound')}${label}</button>
+      <a class="gear" href="#settings">${icon('gear')}הגדרות</a>
+     </div>
+    </details>
+    <button type="button" data-act="seeBoard" title="טבלת המובילים" aria-label="טבלת המובילים">${icon('trophy')}<span>מובילים</span></button>
+    ${dailySpark.button()}
+   </nav>`
+ }
+ // Closing before showModal lets Escape return focus to the visible trigger.
+ function collapse(returnFocus){
+  const menu=$('.lobby-menu[open]')
+  if(!menu)return
+  menu.open=false
+  if(returnFocus)menu.querySelector('summary').focus({preventScroll:true})
+ }
+ document.addEventListener('click',e=>{
+  if(e.target.closest('.lobby-menu summary,.lobby-menu .sound'))return
+  collapse(!!e.target.closest('.lobby-menu'))
+ })
+ document.addEventListener('focusin',e=>{if(!e.target.closest('.lobby-menu'))collapse(false)})
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open)collapse(true)})
  const today=()=>new Date(localDay()*86400000).toISOString().slice(0,10)
- let checked='',seen='',pending='',hideTimer,showTimer
- function hide(){
-  clearTimeout(showTimer);clearTimeout(hideTimer)
-  $('#spark-invite')?.remove()
- }
+ let checked='',pending=''
  function syncLamp(day,played){
-  $('.spark-lamp')?.classList.toggle('played',played)
-  if(played){save('spark-done',day);hide()}
- }
- function invite(day){
-  if(!$('#hall')||!$('.spark-lamp')||dialog.open||document.hidden||location.hash==='#daily'||day!==today()||seen===day||load('spark-done','')===day||load('spark-dismissed','')===day)return
-  if($('#splash')){showTimer=setTimeout(()=>invite(day),250);return}
   const lamp=$('.spark-lamp')
-  if(lamp.getBoundingClientRect().bottom<=0)return
-  seen=day
-  const tip=document.createElement('aside')
-  tip.id='spark-invite';tip.setAttribute('aria-label','הזמנה לחידה היומית')
-  tip.innerHTML='<button type="button" class="spark-try" data-act="spark"><strong>עוד לא ניסיתם את החידה של היום!</strong><span>בואו לגלות כמה יחשבו כמוכם</span></button><button type="button" class="spark-hide" aria-label="סגירת התזכורת להיום">'+icon('x')+'</button>'
-  lamp.after(tip)
-  const close=()=>{
-   const focused=tip.contains(document.activeElement)
-   save('spark-dismissed',day);hide()
-   if(focused)lamp.focus({preventScroll:true})
+  if(lamp){
+   lamp.classList.toggle('played',played)
+   lamp.setAttribute('aria-label',dailySpark.lampLabel(played))
   }
-  tip.querySelector('.spark-hide').onclick=close
-  const schedule=()=>{clearTimeout(hideTimer);hideTimer=setTimeout(()=>{if(!tip.contains(document.activeElement))hide()},10000)}
-  tip.onpointerenter=tip.onfocusin=()=>clearTimeout(hideTimer)
-  tip.onpointerleave=tip.onfocusout=schedule
-  schedule()
+  if(played)save('spark-done',day)
  }
  async function check(){
   if(!$('#hall')||document.hidden||location.hash==='#daily'||new URLSearchParams(location.search).has('room'))return
   const day=today()
   if(day===checked||day===pending)return
-  if(checked&&checked!==day)hide()
   pending=day
   try{
    const status=await roomRequest({action:'sparkStatus',token:playerKey()})
@@ -50,9 +58,8 @@ const lobbyNews=(()=>{
    checked=status.day
    syncLamp(checked,status.played||load('spark-done','')===checked)
    dailyAlerts.refresh()
-   if(!status.played){clearTimeout(showTimer);showTimer=setTimeout(()=>invite(status.day),380)}
   }catch{
-   // Failed lookups must never tell players they missed a puzzle.
+   // Keep the local completion state and retry later.
   }finally{if(pending===day)pending=''}
  }
  function mounted(){
@@ -60,7 +67,6 @@ const lobbyNews=(()=>{
   if(badge&&load('news-seen','')!==issue)badge.classList.add('unread')
  }
  function open(){
-  hide()
   save('news-seen',issue)
   $('header .updates')?.classList.remove('unread')
   modal('מה חדש בסלאדוס?',`<section id="salados-news">
@@ -78,15 +84,13 @@ const lobbyNews=(()=>{
  }
  window.addEventListener('storage',e=>{
   if(e.key==='salados-spark-done'&&load('spark-done','')===today())syncLamp(today(),true)
-  if(e.key==='salados-spark-dismissed'&&load('spark-dismissed','')===today())hide()
   if(e.key==='salados-news-seen'&&load('news-seen','')===issue)$('header .updates')?.classList.remove('unread')
  })
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#spark-invite')&&!dialog.open)$('#spark-invite .spark-hide').click()})
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})
  window.addEventListener('pageshow',check)
  window.addEventListener('online',check)
  setInterval(check,30000)
- return {controls,open,hide,mounted,check,syncLamp}
+ return {controls,homeBar,open,mounted,check,syncLamp}
 })()
 
 const dailyAlerts=(()=>{
@@ -129,7 +133,7 @@ const dailyAlerts=(()=>{
    toggle.hidden=!label;toggle.disabled=false;toggle.onclick=handler||null
    toggle.textContent=label||''
   }
-  if(appleMobile()&&!standalone())return state('באייפון ובאייפד הוסיפו את סלאדוס למסך הבית דרך תפריט השיתוף. פתחו משם את המשחק ולחצו על סימן הקריאה להפעלת התזכורת.')
+  if(appleMobile()&&!standalone())return state('באייפון ובאייפד הוסיפו את סלאדוס למסך הבית דרך תפריט השיתוף. פתחו משם את המשחק ובחרו בתפריט ״מה חדש״ להפעלת התזכורת.')
   if(!capable())return state('הדפדפן הזה לא תומך בהתראות. החידה מחכה לכם בנורה בכל יום.')
   if(window.top!==window)return state('כדי להפעיל תזכורת, פתחו את המשחק בחלון נפרד.')
   const blocked='ההתראות חסומות. אפשר לאפשר אותן בהגדרות המכשיר או הדפדפן ולחזור לכאן.'

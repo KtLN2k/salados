@@ -1,5 +1,10 @@
 const $=q=>document.querySelector(q),main=$('main'),dialog=$('dialog'),footer=$('footer')
 const icons={
+keypad:'<rect x="2" y="3" width="20" height="18" rx="2"/><path stroke-width="2.6" d="M6 8h2m3 0h2m3 0h2M6 12h2m3 0h2m3 0h2M9 16h6"/>',
+menu:'<path d="M2 5h20M2 12h20M2 19h20"/>',
+help:'<circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14v.4M12 16v2"/>',
+news:'<path stroke-linejoin="round" d="M2 3h20v14H10l-5 4v-4H2ZM7 8h10M7 12h7"/>',
+pencil:'<path d="M3 21L4 15 17 2 22 7 9 20Z M14 5L19 10M4 15L9 20"/>',
 sound:'<path d="M2 9H6L12 4V20L6 15H2Z" fill="currentColor"/><path d="M16 8Q20 12 16 16M19 4Q27 12 19 20"/>',
 mute:'<path d="M2 9H6L12 4V20L6 15H2Z" fill="currentColor"/><path d="M16 9L22 15M16 15L22 9"/>',
 play:'<path d="M5 3 21 12 5 21Z" fill="currentColor"/>',
@@ -28,8 +33,7 @@ let game=null,frame,clock=null
 function header(){
  const muted=soundPrefs.muted
  const sound='<button class="sound" aria-label="'+(muted?'הפעלת צלילים':'השתקה')+'" data-act="sound">'+icon(muted?'mute':'sound')+'</button>'
- const replay=document.body.classList.contains('home')&&!matchMedia('(prefers-reduced-motion: reduce)').matches
- const markButton='<button aria-label="'+(replay?'הפעלת הפתיח של סלאדוס':'סלאדוס, תפריט ראשי')+'" class="mini" data-act="'+(replay?'intro':'exit')+'">'+mark+'<img src="brand.svg" alt=""></button>'
+ const markButton='<button aria-label="סלאדוס, תפריט ראשי" class="mini" data-act="exit">'+mark+'<img src="brand.svg" alt=""></button>'
  const sub=$('#preferences,#net-setup,#locker,#alias-screen,#standings')
  const bar=$('header')
  bar.classList.toggle('sub-nav',!!sub)
@@ -39,9 +43,8 @@ function header(){
   bar.innerHTML=markButton.replace('data-act="exit"','data-act="'+target+'"')+'<div class="tools">'+back+(sub.id==='preferences'?'':sound)+'</div>'
   return
  }
- const gear=document.body.classList.contains('home')?'<a class="gear" href="#settings" aria-label="הגדרות" title="הגדרות">'+icon('gear')+'<span>הגדרות</span></a>':''
- const spark=gear&&typeof dailySpark!=='undefined'?'<div class="spark-anchor">'+dailySpark.button()+'</div>':''
- $('header').innerHTML=markButton+'<div class="tools">'+spark+(!game?lobbyNews.controls():(game.done?'':btn('יציאה','exit','x','exit')))+sound+gear+'</div>'
+ if($('#hall'))bar.innerHTML=lobbyNews.homeBar()
+ else bar.innerHTML=markButton+'<div class="tools">'+(!game?lobbyNews.controls():(game.done?'':btn('יציאה','exit','x','exit')))+sound+'</div>'
  lobbyNews.mounted()
 }
 function show(html,bg='#bcaaff',home=false){
@@ -50,7 +53,7 @@ function show(html,bg='#bcaaff',home=false){
  document.body.style.setProperty('--bg',bg)
  main.innerHTML=home?html:'<section class="panel">'+html+'</section>'
  header()
- footer.innerHTML=home?'<div class="tape">'+tape+'</div><div aria-hidden="true" class="tape">'+tape+'</div>':''
+ footer.innerHTML=home?'<span id="population" title="שחקנים פעילים ב־50 השניות האחרונות">בודקים חיבור…</span>':''
  activeViewport.refresh()
  scorePlayer.scene(!!$('#entry,.starting,.display-room'))
  window.scrollTo(0,0)
@@ -58,11 +61,24 @@ function show(html,bg='#bcaaff',home=false){
 function home(){
  document.title='SALADOS • סלאדוס'
  game=null
- show('<section class="hero"><div class="art"><img src="runner.svg" alt="תפוח עם משקפי שמש מזנק קדימה"></div><div class="copy"><h1><img class="wordmark" src="brand.svg" alt="SALADOS"></h1><div class="subtitle">כמה נדיר הראש שלך?</div><p>'+ROUND_SECONDS+' שניות. תשובה נכונה אחת. מי יגיע רחוק יותר?</p><div class="actions">'+btn('ראש בראש','seek','play')+btn('חדר פרטי','multi','friends','btn alt')+'</div>'+'<div class="below-play"><button class="open-kit" data-act="profile" aria-label="הדמות שלי"><b>הדמות שלי</b></button>'+btn('יש לי קוד חדר','joinCode','friends','join-shortcut')+'</div>'+'</div><section id="hall" aria-label="טבלת מובילים"></section></section>','#bcaaff',true)
+ const logo='<img class="wordmark" src="brand.svg" alt="SALADOS" width="740" height="192">'
+ const replay=!matchMedia('(prefers-reduced-motion: reduce)').matches
+ show(`<section id="hall" class="hero">
+  <div class="art"><img src="runner.svg" alt="" width="730" height="670"></div>
+  <div class="copy">
+   <h1>${replay?'<button type="button" data-act="intro" aria-label="SALADOS · הפעלת הפתיח">'+logo+'</button>':logo}</h1>
+   <div class="subtitle">כמה נדיר הראש שלך?</div>
+   <p>${ROUND_SECONDS} שניות לשאלה. ככל שהתשובה נדירה יותר, רצים רחוק יותר.</p>
+   <div class="actions">
+    ${btn('ראש בראש','seek','play')}
+    ${btn('משחק עם חברים','multi','friends','btn alt')}
+   </div>
+   ${btn('יש לי קוד חדר','joinCode','keypad','code-link')}
+  </div>
+ </section>`,'#bcaaff',true)
  if(typeof startHall==='function')startHall()
 }
 function modal(title,content){
- lobbyNews.hide()
  const dismiss=content.includes('class="cast-close"')?'':'<button class="modal-return" data-act="close" aria-label="סגירת החלון">'+icon('x')+'</button>'
  dialog.innerHTML='<div class="modal-heading"><h2 id="heading">'+title+'</h2>'+dismiss+'</div>'+content
  if(!dialog.open)dialog.showModal()
@@ -77,12 +93,15 @@ function modal(title,content){
 actions.updates=()=>lobbyNews.open()
 actions.spark=()=>dailySpark.open()
 actions.intro=()=>{play([285,395,550],.09,'clicks');launchSalados()}
-actions.rules=()=>modal('איך משחקים?','<div class="rules"><p><b>ראש בראש אונליין.</b> המשחק מחפש יריב אמיתי. אחרי 10 שניות בלי התאמה אפשר להמשיך לחכות, לעבור לחידה היומית או לשחק מול המחשב במשחק ידידותי מחוץ לטבלה. המחשב משלב תשובות קודמות של שחקנים עם תשובות מהמאגר. בפער של יותר מ־150 נקודות, המחשב מקל כשאתם בפיגור ומעלה את הקושי כשאתם מובילים. המשחק נותן עדיפות לשאלות שלא ראיתם לאחרונה. הכינוי שבחרתם יופיע מול היריב ובמשחק מדורג גם בטבלה הציבורית. משחקים שבע שאלות, גם אם שניכם כתבתם את אותה התשובה. אחרי חמש שניות על המסלול עוברים אוטומטית לשאלה הבאה, גם בחדר עם חברים.</p><p><b>'+ROUND_SECONDS+' שניות לכל שאלה במרוץ.</b> התשובה המתאימה הראשונה ננעלת מיד. אם המילה לא מתאימה, אפשר לנסות שוב כל עוד נשאר זמן. כשמופיעה הצעה, רק אישור שלכם ישלח את הנוסח המוצע. אם בדיקת תשובה נקטעת, המשחק מנסה שוב פעם אחת ושומר את זמן השליחה המקורי. תשובה באנגלית שאינה במילון נספרת עד RARE. אפשר גם להשאיר תשובה תקפה או לערוך אותה. השעון ממשיך לרוץ.</p><p><b>על מה פחות אנשים יחשבו?</b> ב״משהו בצבע כתום״ גם גזר וגם גלגל הצלה מתאימים. גלגל הצלה נדיר יותר בשאלה הזאת ולכן שווה יותר נקודות.</p><p><b>כל דרגה שווה עוד 100 נקודות.</b> מקבלים 100 נקודות על COMMON ועד 600 על ULTIMATE, ועוד עד 50 נקודות על מהירות. כל נקודה מקדמת אתכם מטר אחד. המרחק מצטבר משאלה לשאלה. על המסלול רצים איתכם עד שני יריבים קרובים. הדירוג כולל את כל המשתתפים. לחצו על שם בטבלה כדי לבדוק את התוצאה שלו. האפקטים מסמנים את הדרגה בלבד.</p><p><b>הניצוץ היומי.</b> לחצו על הנורה בלובי כדי לנסות את החידה של היום. יש ניסיון אחד, ובסוף מגלים כמה ענו כמוכם. בסימן הקריאה אפשר להפעיל תזכורת יומית.</p><p><b>טבלת המובילים.</b> נספרים רק משחקי ראש בראש שהסתיימו מול יריב אקראי. השיא היומי והסכום היומי מתאפסים בחצות בישראל. שיא כל הזמנים הוא התוצאה הטובה ביותר במשחק אחד. משחקים חוזרים הם ידידותיים.</p><p><b>עם חברים</b> עד 20 משתתפים במרוץ, עד 10 בקבוצות ובכדור אחרון. כל אחד משחק מהמכשיר שלו. המארח שולח קוד או קישור. הדרגות בחדרים מתעדכנות לפי שכיחות של תשובות נכונות במשחקים קודמים. במצב כפילויות, כל מי ששלח את אותה תשובה מקבל אפס בסיבוב הזה. הניקוד המצטבר קובע מי מנצח.</p><p><b>כדור אחרון.</b> בחדר עם חברים הכדור עובר פעם אחת לכל שחקן בסדר אקראי. רק מי שקיבל את הכדור בוחר תשובה. טעות או סוף הזמן מובילים להדחה. בכל סבב יורדת שנייה, מ־10 עד 5. מי שנשאר אחרון מנצח.</p><p><b>ניסיון אישי.</b> בסיום משחק מקבלים 10 נקודות ניסיון לכל דרגה של תשובה שזכתה בניקוד. בכל 500 עולים רמה. הרמה נשמרת במכשיר ואינה משנה את הניקוד.</p></div><div class="levels">'+tape+'</div>'+btn('הבנתי','close','check')+'<br>'+btn('תשובות לשאלות ששיחקתם','dictionary','','link'))
+actions.rules=()=>modal('איך משחקים?','<div class="rules"><p><b>ראש בראש אונליין.</b> המשחק מחפש יריב אמיתי. אחרי 10 שניות בלי התאמה אפשר להמשיך לחכות, לעבור לחידה היומית או לשחק מול המחשב במשחק ידידותי מחוץ לטבלה. המחשב משלב תשובות קודמות של שחקנים עם תשובות מהמאגר. בפער של יותר מ־150 נקודות, המחשב מקל כשאתם בפיגור ומעלה את הקושי כשאתם מובילים. המשחק נותן עדיפות לשאלות שלא ראיתם לאחרונה. הכינוי שבחרתם יופיע מול היריב ובמשחק מדורג גם בטבלה הציבורית. משחקים שבע שאלות, גם אם שניכם כתבתם את אותה התשובה. אחרי חמש שניות על המסלול עוברים אוטומטית לשאלה הבאה, גם בחדר עם חברים.</p><p><b>'+ROUND_SECONDS+' שניות לכל שאלה במרוץ.</b> התשובה המתאימה הראשונה ננעלת מיד. אם המילה לא מתאימה, אפשר לנסות שוב כל עוד נשאר זמן. כשמופיעה הצעה, רק אישור שלכם ישלח את הנוסח המוצע. אם בדיקת תשובה נקטעת, המשחק מנסה שוב פעם אחת ושומר את זמן השליחה המקורי. תשובה באנגלית שאינה במילון נספרת עד RARE. אפשר גם להשאיר תשובה תקפה או לערוך אותה. השעון ממשיך לרוץ.</p><p><b>על מה פחות אנשים יחשבו?</b> ב״משהו בצבע כתום״ גם גזר וגם גלגל הצלה מתאימים. גלגל הצלה נדיר יותר בשאלה הזאת ולכן שווה יותר נקודות.</p><p><b>כל דרגה שווה עוד 100 נקודות.</b> מקבלים 100 נקודות על COMMON ועד 600 על ULTIMATE, ועוד עד 50 נקודות על מהירות. כל נקודה מקדמת אתכם מטר אחד. המרחק מצטבר משאלה לשאלה. על המסלול רצים איתכם עד שני יריבים קרובים. הדירוג כולל את כל המשתתפים. לחצו על שם בטבלה כדי לבדוק את התוצאה שלו. האפקטים מסמנים את הדרגה בלבד.</p><p><b>הניצוץ היומי.</b> לחצו על הנורה בלובי כדי לנסות את החידה של היום. יש ניסיון אחד, ובסוף מגלים כמה ענו כמוכם. בתפריט תחת ״מה חדש״ אפשר להפעיל תזכורת יומית.</p><p><b>טבלת המובילים.</b> נספרים רק משחקי ראש בראש שהסתיימו מול יריב אקראי. השיא היומי והסכום היומי מתאפסים בחצות בישראל. שיא כל הזמנים הוא התוצאה הטובה ביותר במשחק אחד. משחקים חוזרים הם ידידותיים.</p><p><b>עם חברים</b> עד 20 משתתפים במרוץ, עד 10 בקבוצות ובכדור אחרון. כל אחד משחק מהמכשיר שלו. המארח שולח קוד או קישור. הדרגות בחדרים מתעדכנות לפי שכיחות של תשובות נכונות במשחקים קודמים. במצב כפילויות, כל מי ששלח את אותה תשובה מקבל אפס בסיבוב הזה. הניקוד המצטבר קובע מי מנצח.</p><p><b>כדור אחרון.</b> בחדר עם חברים הכדור עובר פעם אחת לכל שחקן בסדר אקראי. רק מי שקיבל את הכדור בוחר תשובה. טעות או סוף הזמן מובילים להדחה. בכל סבב יורדת שנייה, מ־10 עד 5. מי שנשאר אחרון מנצח.</p><p><b>ניסיון אישי.</b> בסיום משחק מקבלים 10 נקודות ניסיון לכל דרגה של תשובה שזכתה בניקוד. בכל 500 עולים רמה. הרמה נשמרת במכשיר ואינה משנה את הניקוד.</p></div><div class="levels">'+tape+'</div>'+btn('הבנתי','close','check')+'<br>'+btn('תשובות לשאלות ששיחקתם','dictionary','','link'))
 actions.sound=()=>{
  adjustSound('muted',!soundPrefs.muted)
- const focused=document.activeElement?.matches('.sound')
- header()
- if(focused)$('.sound').focus({preventScroll:true})
+ const button=$('header .sound')
+ if(button){
+  const muted=soundPrefs.muted,label=muted?'הפעלת צלילים':'השתקה'
+  button.setAttribute('aria-label',label)
+  button.innerHTML=icon(muted?'mute':'sound')+(button.closest('.lobby-menu')?label:'')
+ }
  play([420,630],.08,'clicks')
 }
 actions.exit=()=>{
@@ -262,10 +281,7 @@ function burst(){
 }
 installSettings()
 scorePlayer.install()
-if(!openSettingsRoute()){
- home()
- if(!new URLSearchParams(location.search).has('room')&&!['#leaders','#daily'].includes(location.hash))launchSalados()
-}
+if(!openSettingsRoute())home()
 // A question's answer list reaches the browser only after its reveal in a
 // room. Keep the latest lists so players can look back at what they played.
 function revealedSheets(){
