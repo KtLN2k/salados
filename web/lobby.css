@@ -26,7 +26,11 @@ body.home{
 .lobby-nav{gap:clamp(12px,2vw,36px);flex:none}
 .lobby-nav svg{width:24px;height:24px}
 .lobby-nav>button{min-width:44px}
-.lobby-nav .spark-lamp.played svg{fill:var(--lime)}
+.lobby-nav .spark-lamp{gap:5px}
+.lobby-nav .spark-lamp svg{width:30px;height:30px}
+.spark-lamp .glass{fill:#ffda52}
+.spark-lamp.played .glass{fill:var(--paper)}
+.spark-lamp:not(.played) .solved,.spark-lamp.played .glint{display:none}
 .lobby-menu{position:relative}
 .lobby-menu summary{width:44px;justify-content:center;cursor:pointer;list-style:none;touch-action:manipulation}
 .lobby-menu summary::-webkit-details-marker{display:none}
@@ -69,13 +73,16 @@ body.home{
 .actions .btn b{transform:skew(5deg);font-weight:900;gap:.5em}
 .actions .btn.alt b{font-weight:800}
 .actions svg{width:1.06em;height:1.06em}
-.code-link{min-height:44px;padding-inline:12px;margin-top:13px;text-decoration:underline;text-underline-offset:4px;font-size:1.07rem}
-.code-link b{font-weight:690}
+.code-link{position:relative;isolation:isolate;min-height:44px;padding-inline:19px;margin-top:17px;font-size:1.07rem}
+.code-link:before{content:"";position:absolute;inset:3px 0;background:#fffdf142;z-index:-1;transform:skew(-5deg);transition:background .16s}
+.code-link b{display:flex;align-items:center;gap:8px;font-weight:750}
+.code-link svg{width:20px;height:20px}
+.code-link:active:before{background:#fffdf192}
 @media(hover:hover){
  .actions .btn:enabled:hover{transform:translateY(-2px) skew(-5deg);box-shadow:4px 7px var(--ink);background:#d1ff65;color:var(--ink)}
  .actions .btn.alt:enabled:hover{background:white;box-shadow:3px 5px var(--ink)}
- .open-kit:hover span,.lobby-nav>button:hover span,.code-link:hover b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
- .lobby-menu summary:hover,.lobby-nav>button:hover svg{color:#503897}
+ .code-link:hover:before{background:#fffdf18c}
+ .open-kit:hover,.lobby-nav>button:hover,.lobby-menu summary:hover{color:#503897}
 }
 .actions .btn:enabled:active{transform:translate(3px,3px) skew(-5deg);box-shadow:1px 1px var(--ink)}
 .home footer{
@@ -105,12 +112,19 @@ body.home{
 }
 @media(max-width:565px){
  .lobby-nav{gap:3px}
- .lobby-nav>button span{display:none}
+ .lobby-nav>button[data-act="seeBoard"] span{display:none}
+ .lobby-nav .spark-lamp{font-size:.95rem;gap:3px}
+ .lobby-nav .spark-lamp svg{width:27px;height:27px}
  .open-kit{font-size:.99rem;gap:6px}
  .open-kit .skin{width:38px;height:38px}
 }
-@media(max-width:350px){.open-kit svg:last-child{display:none}.lobby-nav{gap:0}}
-@media(max-width:280px){.open-kit span{display:none}}
+@media(min-width:375px) and (max-width:430px){.open-kit svg:last-child{display:none}}
+@media(max-width:374px){
+ .open-kit span{display:none}
+ .open-kit{gap:2px}
+ .lobby-nav{gap:0}
+}
+@media(max-width:285px){.open-kit svg:last-child{display:none}.lobby-nav .spark-lamp span{display:none}}
 @media(max-height:735px) and (orientation:portrait){
  body.home{--bar:50px}
  .hero{gap:10px;padding-block:4px}

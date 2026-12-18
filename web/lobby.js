@@ -40,7 +40,11 @@ const lobbyNews=(()=>{
  const today=()=>new Date(localDay()*86400000).toISOString().slice(0,10)
  let checked='',pending=''
  function syncLamp(day,played){
-  $('.spark-lamp')?.classList.toggle('played',played)
+  const lamp=$('.spark-lamp')
+  if(lamp){
+   lamp.classList.toggle('played',played)
+   lamp.setAttribute('aria-label',dailySpark.lampLabel(played))
+  }
   if(played)save('spark-done',day)
  }
  async function check(){

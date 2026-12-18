@@ -1,5 +1,6 @@
 const $=q=>document.querySelector(q),main=$('main'),dialog=$('dialog'),footer=$('footer')
 const icons={
+keypad:'<rect x="2" y="3" width="20" height="18" rx="2"/><path stroke-width="2.6" d="M6 8h2m3 0h2m3 0h2M6 12h2m3 0h2m3 0h2M9 16h6"/>',
 menu:'<path d="M2 5h20M2 12h20M2 19h20"/>',
 help:'<circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14v.4M12 16v2"/>',
 news:'<path stroke-linejoin="round" d="M2 3h20v14H10l-5 4v-4H2ZM7 8h10M7 12h7"/>',
@@ -72,7 +73,7 @@ function home(){
     ${btn('ראש בראש','seek','play')}
     ${btn('משחק עם חברים','multi','friends','btn alt')}
    </div>
-   ${btn('יש לי קוד חדר','joinCode','','code-link')}
+   ${btn('יש לי קוד חדר','joinCode','keypad','code-link')}
   </div>
  </section>`,'#bcaaff',true)
  if(typeof startHall==='function')startHall()
