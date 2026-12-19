@@ -27,7 +27,7 @@ dialog .modal-return svg{width:23px;height:23px}
 dialog:has(.audition) .modal-heading{justify-content:center}
 dialog .link[data-act=netLeave]{margin:10px}
 .playing:is([data-room="short"],[data-room="tiny"],.split) .meta .compact-exit{
- width:40px;height:36px;border:2px solid;background:var(--purple);box-shadow:2px 2px var(--ink)
+ width:40px;height:36px;border:2px solid;background:var(--sky);box-shadow:2px 2px var(--ink)
 }
 body.preferences .prefs-nav{top:calc(82px + var(--safe-top))}
 body.preferences .policy-back{width:100%;background:var(--lime);margin-top:12px}
@@ -79,7 +79,7 @@ body:has(#standings) main{align-items:flex-start;padding-top:clamp(14px,3svh,36p
 .flag-place b{display:block;margin-top:9px;font-size:clamp(1.25rem,2.4vw,2.12rem);font-weight:990;line-height:1;overflow-wrap:anywhere}
 .leader-list{border-top:3px solid}
 .board-row{display:grid;grid-template-columns:42px 48px minmax(0,1fr) 35% minmax(95px,auto);align-items:center;gap:12px;padding:4px 15px;font-size:1.15rem;font-weight:840}
-.board-row:nth-child(even){background:#edeaff}
+.board-row:nth-child(even){background:var(--ice)}
 .board-row+.board-row{border-top:1px solid #1413115e}
 .board-row .skin{width:46px;height:42px}
 .board-row b{font-variant-numeric:tabular-nums;text-align:end}

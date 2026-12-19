@@ -1,5 +1,5 @@
 @font-face{font-family:sal;src:url(hebrew.ttf);font-display:swap;font-weight:100 1000}
-:root{--ink:#141311;--paper:#fffdf1;--lime:#c0fa34;--purple:#bcaaff;--bg:var(--purple);--pad:clamp(18px,4.5vw,95px);--line:2.5px solid var(--ink);font-family:sal,Arial,sans-serif;color:var(--ink)}
+:root{--ink:#141311;--paper:#fffdf1;--lime:#c0fa34;--purple:#bcaaff;--sky:#6cdef7;--gold:#ffda50;--ice:#e7f9fd;--bg:#fff;--pad:clamp(18px,4.5vw,95px);--line:2.5px solid var(--ink);font-family:sal,Arial,sans-serif;color:var(--ink)}
 *{box-sizing:border-box}body,h1,h2,p{margin:0}body{background:var(--bg);min-height:100vh;min-height:100svh;display:flex;flex-direction:column;overflow-x:hidden}
 button,input{font:inherit;color:inherit;background:none;border:0;border-radius:0}
 button{display:inline-flex;align-items:center;justify-content:center;gap:.55em;cursor:pointer;touch-action:manipulation;user-select:none;transition:transform .13s,background .13s,color .13s;padding:0}
@@ -22,12 +22,12 @@ body.home main{padding:0 var(--pad)}
 .link{padding:10px 12px;min-height:44px}
 /* Secondary actions stay distinct from inline links. */
 button:where(.link,.room-notice button,#kit-progress button,.spark-error button){
- background:#5732be18;color:#38236d
+ background:#0061841a;color:#003d50
 }
 @media(hover:hover){
- button:where(.link,.room-notice button,#kit-progress button,.spark-error button):enabled:hover{background:#5732be2b}
+ button:where(.link,.room-notice button,#kit-progress button,.spark-error button):enabled:hover{background:#0061842b}
 }
-button:where(.link,.room-notice button,#kit-progress button,.spark-error button):enabled:active{background:#5732be3a}
+button:where(.link,.room-notice button,#kit-progress button,.spark-error button):enabled:active{background:#0061843a}
 footer:empty{display:none}
 .rank{display:inline-flex;align-items:center;gap:.44em;font:1000 italic clamp(16px,1.55vw,38px)/1 Arial,sans-serif;letter-spacing:-.045em;white-space:nowrap;direction:ltr}
 @keyframes pop{from{opacity:.25;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
@@ -35,7 +35,7 @@ footer:empty{display:none}
 .wipe{position:fixed;z-index:10;inset:0 -20%;background:repeating-linear-gradient(90deg,var(--ink) 0 60px,var(--lime) 60px 68px,var(--ink) 68px 95%);animation:wipe .39s ease-in-out both;pointer-events:none}
 .panel,dialog{width:min(100%,730px);text-align:center;animation:pop .26s ease-out}
 dialog{background:var(--paper);border:3px solid var(--ink);box-shadow:9px 9px var(--ink);padding:30px;width:min(520px,88vw);max-height:86svh;color:var(--ink)}
-dialog::backdrop{background:#16112bbb}
+dialog::backdrop{background:#101820b8}
 h1,h2{line-height:1.13;letter-spacing:-.055em;font-size:clamp(2rem,4vw,4rem);-webkit-text-stroke:.025em;text-wrap:balance}
 h2{font-size:clamp(1.7rem,3vw,2.5rem)}
 p{font-size:1.13rem;line-height:1.45;margin-top:14px;text-wrap:pretty}
@@ -113,7 +113,7 @@ form button{background:var(--lime);border-right:3px solid;width:74px;font-size:1
 .name-slot:focus-within{background:white;box-shadow:4px 4px var(--ink)}
 .name-slot:has([aria-invalid]){border-color:#ab1730}
 .skin-btn,.dice{width:45px;height:48px;flex:none}
-.skin-btn{background:#e2dbff;border-left:2px solid}
+.skin-btn{background:var(--sky);border-left:2px solid}
 .dice{width:41px;border-right:2px solid}
 .dice:hover,.dice:focus-visible{background:var(--lime)}
 .dice svg{transition:transform .15s}.dice:active svg{transform:rotate(-40deg)}

@@ -407,7 +407,7 @@ actions.seek=()=>{
  show('<section id="seeking">'+tag('ראש בראש · 7 שאלות')+'<div class="versus">'+actor(ticket.fruit,'run','vs-fruit',0,ticket.look)+'<strong>VS</strong><div class="unknown">?</div></div><h1 role="status">מחפשים יריב…</h1><div class="pulse-search"></div><div id="pool-size" role="status"></div><div class="search-time" dir="ltr">00:00</div>'+
   '<div id="search-options" hidden><p>ממשיכים לחפש עד שתבחרו. המשחק מול המחשב ידידותי ולא נכנס לטבלה.</p>'+
   btn('שחקו מול המחשב','seekComputer','play')+btn('לחידה היומית','seekDaily','','btn alt')+'</div>'+
-  '<p class="search-privacy">הכינוי שלך · '+labelName(onlineName)+'<br>היריב יראה את הדמות, הניקוד והתשובות שננעלו.</p>'+btn('ביטול החיפוש','cancelSeek','x','btn alt')+'</section>','#bcaaff')
+  '<p class="search-privacy">הכינוי שלך · '+labelName(onlineName)+'<br>היריב יראה את הדמות, הניקוד והתשובות שננעלו.</p>'+btn('ביטול החיפוש','cancelSeek','x','btn alt')+'</section>')
  ticket.clock=setInterval(()=>{
   const t=Math.floor((Date.now()-ticket.at)/1000)
   const clock=$('.search-time')

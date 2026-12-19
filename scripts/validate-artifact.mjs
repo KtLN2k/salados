@@ -27,6 +27,12 @@ for(const {src,sizes} of [...manifest.icons,{src:'icon-180.png',sizes:'180x180'}
  const png=Buffer.from(await res.arrayBuffer())
  assert.equal(png.readUInt32BE(16)+'x'+png.readUInt32BE(20),sizes)
 }
+for(const art of ['lobby-portrait.webp','lobby-landscape.webp']){
+ const frame=await request(art)
+ assert.equal(frame.status,200,art)
+ assert.equal(frame.headers.get('content-type'),'image/webp',art)
+ assert.deepEqual(await readFile(config.assets.directory+'/'+art),Buffer.from(await frame.arrayBuffer()),art)
+}
 for(const path of ['ziko','prompts.js','ziko-data.js','hebrew.ttf'])assert.equal((await request(path)).status,200,path)
 // The full answer bank is server-only, whatever its name was in earlier builds.
 for(const path of ['bank.js','worker/bank.js','tools/match.js'])assert.equal((await request(path)).status,404,path)
