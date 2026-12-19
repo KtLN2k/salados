@@ -42,7 +42,7 @@ async function findDuel(db,b,now,who){
   }
   const computerAt=ticket.joined+COMPUTER_WAIT
   if(computer&&now<computerAt)return reply({waiting:true,now:Date.now(),computerAt})
-  const other=computer?{token:crypto.randomUUID(),fruit:(ticket.fruit+1+rand(7))%8,nickname:'המחשב'}:await db.prepare('SELECT token,fruit,player,nickname,look FROM duel_queue WHERE code IS NULL AND token<>? AND expires>? AND ((player IS NULL AND ? IS NULL) OR (player IS NOT NULL AND player<>?)) ORDER BY joined,token LIMIT 1').bind(token,now,ticket.player,ticket.player).first()
+  const other=computer?{token:crypto.randomUUID(),fruit:(ticket.fruit+1+rand(unlockAt[0].length-1))%unlockAt[0].length,nickname:'המחשב'}:await db.prepare('SELECT token,fruit,player,nickname,look FROM duel_queue WHERE code IS NULL AND token<>? AND expires>? AND ((player IS NULL AND ? IS NULL) OR (player IS NOT NULL AND player<>?)) ORDER BY joined,token LIMIT 1').bind(token,now,ticket.player,ticket.player).first()
   if(!other)return reply({waiting:true,now:Date.now(),computerAt,...(!existing||b.population?await population(db,now):{})})
   const code=numericCode(),names=shuffle(nicknames)
   const r={code,host:0,seq:0,phase:'lobby',number:0,players:[],deck:[],recent:[],limit:2,length:7,unique:false,teams:false,turn:crypto.randomUUID()}

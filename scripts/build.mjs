@@ -32,9 +32,9 @@ mkdirSync('dist/server',{recursive:true})
 // Existing Workers Builds deployments do not run D1 migrations automatically.
 // Apply the idempotent, additive migrations once per DB binding on a miss.
 const judgeDDL=['0005_judge','0007_judge_terms','0009_concept_lookup','0010_judge_rejects'].flatMap(name=>read('drizzle/'+name+'.sql','utf8').split('--> statement-breakpoint').map(s=>s.trim()))
-const sparkDDL=read('drizzle/0006_spark.sql','utf8').split('--> statement-breakpoint').map(s=>s.trim())
+const dailyDDL=['0006_spark','0011_spark_attempts','0012_crews'].flatMap(name=>read('drizzle/'+name+'.sql','utf8').split('--> statement-breakpoint').map(s=>s.trim()))
 const reminderDDL=read('drizzle/0008_daily_reminders.sql','utf8').split('--> statement-breakpoint').map(s=>s.trim())
-const source='const reminderDDL='+JSON.stringify(reminderDDL)+';\nconst sparkDDL='+JSON.stringify(sparkDDL)+';\nconst judgeDDL='+JSON.stringify(judgeDDL)+';\n'+['worker/bank.js','web/players.js','web/ziko-data.js','web/ziko-engine.js','worker/learning.js','worker/judge.js','tools/ball.js','worker/ball.js','worker/board.js','tools/spark.js','worker/spark.js','worker/reminders.js','worker/duel.js','worker/index.js'].map(f=>f==='tools/ball.js'?'const ballCards='+JSON.stringify(cards):read(f,'utf8')).join('\n;\n')
+const source='const reminderDDL='+JSON.stringify(reminderDDL)+';\nconst dailyDDL='+JSON.stringify(dailyDDL)+';\nconst judgeDDL='+JSON.stringify(judgeDDL)+';\n'+['worker/bank.js','web/players.js','web/ziko-data.js','web/ziko-engine.js','worker/learning.js','worker/judge.js','tools/ball.js','worker/ball.js','worker/crews.js','worker/board.js','tools/spark.js','worker/spark.js','worker/reminders.js','worker/duel.js','worker/index.js'].map(f=>f==='tools/ball.js'?'const ballCards='+JSON.stringify(cards):read(f,'utf8')).join('\n;\n')
 write('dist/server/index.js','const files='+JSON.stringify(assets)+';\n'+source)
 write(publicDir+'/_headers',`/*
   X-Content-Type-Options: nosniff

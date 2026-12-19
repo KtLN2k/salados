@@ -9,7 +9,11 @@ const cast=[
  ['Pineapple','השחצן','#ffb52c',40,7,-3,-7,'crown','הכתרה'],
  ['Kiwi','המסתורי','#88db86',34,5,14,-4,'blink','היעלמות'],
  ['Lemon','העצבני','#f6f036',31,8,18,11,'zap','סערת ברקים'],
- ['Avocado','האדיש','#9ce46a',47,4,-5,-9,'float','ריחוף']
+ ['Avocado','האדיש','#9ce46a',47,4,-5,-9,'float','ריחוף'],
+ ['Coconut','גולש הגלים','#e9b580',41,5,8,-6,'surfRide','גל ענק'],
+ ['Cherries','צמד מנצח','#ff5770',32,8,10,4,'twinHop','קפיצה כפולה'],
+ ['Orange','סוחט מהירות','#ffa02d',34,9,10,7,'citrusSpin','סחרור כתום'],
+ ['Cauliflower','ראש בעננים','#fef2ca',44,6,-4,-6,'cloudPuff','ענן ניצחון']
 ]
 const poses=['idle','run','win','loss','wrong','ultimate']
 const poseLabels=['בהמתנה','ריצה','ניצחון','הפסד','טעות','ULTIMATE']
@@ -17,21 +21,22 @@ const fruitData=i=>cast[validFruit(i)]
 const ink='#151412',ivory='#fffdf4'
 // Swap pigment on the fruit itself, leaving the facial art, running bib,
 // outline and identity of each fruit intact. The rear kit sits below the bib.
-const racePaint=[null,['#ff615b','#be294b'],['#51d8ff','#2388ed'],['#ff9fda','#e145a0'],['#84f7cb','#14ac86'],['#c49bff','#8053ee'],['#ffba4a','#f36429'],['#fff6d0','#f4b642'],['#ff9575','#ed4a61'],['#7371e5','#3f3887']]
+const racePaint=[null,['#ff615b','#be294b'],['#51d8ff','#2388ed'],['#ff9fda','#e145a0'],['#84f7cb','#14ac86'],['#c49bff','#8053ee'],['#ffba4a','#f36429'],['#fff6d0','#f4b642'],['#ff9575','#ed4a61'],['#7371e5','#3f3887'],['#14e7dd','#087d91'],['#ffce32','#d36a0a']]
 const pigment=[
  ['c0fa34 bdff36','71cf41 66bf38'],['ffdf39 ffe046','ffb327 f89221'],
  ['ff5752 78de68','36c86b 168a59'],['ff4775 ff4771','d62960 db244a'],
  ['ffc539 ffc237','fa8429'],['b5ed58 bb794e','aa724d 78452d'],
- ['fcf13c ffed35','ffbc2a f3ad20'],['c2f478 ade642','378356 318753']
+ ['fcf13c ffed35','ffbc2a f3ad20'],['c2f478 ade642','378356 318753'],
+ ['b97448','753d2a'],['ff3654','b61542'],['ff9824','f35a19'],['fff1d3','e6be80']
 ].map(row=>row.map(s=>s.split(' ')))
 function dressArt(art,id,look,back=false){
  if(!look)return art
  const [,color,hat,kit]=unpackLook(id,look)
  const paint=racePaint[color],skin=pigment[id]
  if(paint)art=art.replace(/fill="#([a-f0-9]{6})"/g,(tag,c)=>skin[0].includes(c)?'fill="'+paint[0]+'"':skin[1].includes(c)?'fill="'+paint[1]+'"':tag)
- const x=back?[0,18,0,0,0,0,0,0][id]:[0,-10,0,0,1,0,-1,0][id]
- const y=(back?[-78,-79,-78,-76,-76,-78,-78,-85]:[-55,-64,-60,-54,-58,-57,-59,-64])[id]
- const scale=[1,.72,1.13,.83,.93,.96,1,.73][id]
+ const x=back?[0,18,0,0,0,0,0,0,0,0,0,0][id]:[0,-10,0,0,1,0,-1,0,0,0,0,0][id]
+ const y=(back?[-78,-79,-78,-76,-76,-78,-78,-85,-79,-68,-79,-84]:[-55,-64,-60,-54,-58,-57,-59,-64,-59,-51,-61,-66])[id]
+ const scale=[1,.72,1.13,.83,.93,.96,1,.73,1.06,1.08,1.04,1.12][id]
  const svg=(d,c='none',w=3)=>'<path d="'+d+'" fill="'+c+'" stroke-width="'+w+'"/>'
  const group=(trans,d)=>'<g transform="'+trans+'" stroke="#151412" stroke-linejoin="round" stroke-linecap="round">'+d+'</g>'
  const light='#fffdf2',dark='#1a1720',blue='#39d4ff',hot='#ff4a60',gold='#ffd849'
@@ -59,6 +64,17 @@ function dressArt(art,id,look,back=false){
  if(hat===9)top=svg('M-22 -5L-7 -32L12 -38L6 -28L22 -5Z','#512c96')+
   svg('M-30 -4Q2 -10 33 -4L29 2Q0 -1 -29 2Z','#9961ff')+
   svg('M-7 -21L-2 -19 3 -24 2 -17 7 -14 1 -14 -2 -9 -3 -15 -9 -16 -5 -17Z',gold,1.3)
+ if(hat===10)top=svg('M-28 4Q-29 -25 0 -24Q29 -25 28 4L19 1Q0 -6 -19 1Z',blue)+
+  mirror(svg('M19 -7L44 -23 40 -14 46 -15 33 -1 20 3Z',light)+svg('M24 -5L36 -12','none',2))+
+  svg('M-3 -19H6L1 -12H7L-6 -3 -2 -10H-7Z',gold,1.6)
+ if(hat===11)top=svg('M-29 0L-36 -19 -18 -14Q0 -43 17 -14L35 -20 28 0Z',dark)+
+  svg('M-30 -3Q0 -7 30 -3L27 4Q0 -1 -28 4Z',hot)+
+  svg('M-5 -12C-15 -22 13 -24 6 -12L4 -8H-4Z',light,1.6)+svg('M-3 -15H-2M2 -15H3','none',2.4)
+ if(hat===12)top=svg('M-25 -4L-18 -20Q0 -25 18 -20L25 -4Z','#ff8862')+
+  svg('M-25 -6Q0 -1 25 -6L32 4Q0 0 -32 4Z',gold)+svg('M-17 -12L-12 -10M8 -13L15 -15','none',2)
+ if(hat===13)top=svg('M-30 -10Q0 -19 30 -10V3Q0 -4 -30 3Z',dark)+
+  svg('M-24 -8Q0 -14 24 -8L21 -3Q0 -8 -21 -3Z','#36fbd7',1.3)+
+  mirror(svg('M-31 -5L-36 -22 -32 -25 -26 -9Z',hot,2))
  if(kit===1)clothes=svg('M-13 0L-43 0 -34 6 -42 13 -12 8Z',hot)+svg('M-21 -5Q0 5 21 -5L19 3 2 12 -19 4Z',hot)+svg('M-14 1L-1 6 9 2','none',1.8)
  if(kit===2)clothes=svg('M-23 -6L-9 -4 0 1 10 -4 23 -6 27 3 20 5 22 14 -21 14 -19 5 -27 3Z',blue)+svg('M-8 -3L-2 1 -7 13H-15Z',light,1.7)+svg('M13 -4L21 -5 17 13H9Z',dark,1)
  if(kit===3)clothes=svg('M-22 -4L-11 -8 0 1 11 -8 22 -5 27 7 18 8 20 14 -20 14 -17 8 -27 7Z','#8053ee')+svg('M-23 -6L-8 -3 0 1 8 -3 23 -6 19 2 8 7 0 4 -8 7 -19 2Z',light,2.3)+svg('M0 4V13','none',2.5)
@@ -75,10 +91,18 @@ function dressArt(art,id,look,back=false){
  if(kit===9)clothes=svg('M-21 -4L-42 8 -52 1 -45 15 -54 20 -26 22 -4 11 17 1Z','#e62c51')+
   svg('M-23 -4Q0 5 23 -4L21 3 0 11 -21 3Z','#9030b3')+svg('M-7 1H7L0 10Z',gold,2)+
   svg('M-42 17L-26 15 -14 7','none',2.4)
+ if(kit===10)clothes=shirt('#147bcf',hot)+svg('M-15 -4L-4 12H4L-7 -2Z',light,1)+svg('M8 3H15L12 10H8Z',gold,1)
+ if(kit===11)clothes=shirt(dark,'#b2ceef')+svg('M-18 -3L-10 6H10L18 -3M-12 11H12','none',2)+
+  svg('M-12 0L0 4 12 0 9 9 0 13 -9 9Z','#14e7dd',2)+svg('M-3 5H3V9H-3Z',gold,1.5)
+ if(kit===12)clothes=shirt('#17ceb0','#fc8456')+svg('M-14 -4L0 4 14 -4 10 5 0 9 -10 5Z',light,1.8)+
+  mirror(svg('M11 7L14 5 14 8 17 9 14 10 13 13 12 10 9 9Z',gold,.9))
+ if(kit===13)clothes=shirt('#495787',gold)+mirror(svg('M19 5L27 25 29 16 35 19 31 4Z','#ff752b',2)+
+  svg('M18 6L16 -9 23 -17 31 -9 32 6Z',light)+svg('M17 -8L23 -16 30 -8Z',hot,2)+svg('M19 2H31V6H19Z',blue,1.6))
  return art+(clothes?group('translate('+(id===1?(back?4:0):0)+' '+(back?-41:id===1?-20:-18)+') scale('+(id===2?1.19:id===3?.8:.94)+')',clothes):'')+
   (top?group('translate('+x+' '+y+') scale('+scale+')',top):'')
 }
 function fruitArt(id,look=0){
+ id=validFruit(id)
  const f=(d,c='none',s=3.7)=>'<path d="'+d+'" fill="'+c+'" stroke-width="'+s+'"/>'
  const spot=(x,y,r,c=ink,stroke=0)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" stroke-width="'+stroke+'"/>'
  const cut=(d,c=ink)=>f(d,c,0)
@@ -148,6 +172,42 @@ function fruitArt(id,look=0){
    f('M-12 -57L0 -57M10 -57L19 -57','none',3.5)+spot(-4,-54,2.2)+spot(16,-54,2.2)+f('M3 -49h6','none',2.5)+
    f('M-12 -68l5 -5M-18 -58l5 -5','none',2.4)
   break
+ case 8:
+  // A cut coconut with a striped straw, white flesh and rough shell.
+  img=f('M-33 -54Q-39 -14 1 -15Q36 -15 33 -54Z','#b97448')+
+   cut('M-30 -50Q-17 -16 27 -34Q22 -16 0 -17Q-27 -18 -30 -50','#753d2a')+
+   f('M-33 -55C-32 -75 32 -75 33 -55C31 -42 -31 -42 -33 -55Z',ivory)+
+   f('M-22 -56Q0 -68 22 -56Q2 -49 -22 -56Z','#75ebdd',2.2)+
+   f('M9 -56L16 -78 29 -84 32 -79 21 -74 15 -56Z','#ff6d6d',2.6)+glint('M15 -67l3 1M18 -74l2 1M25 -79l1 2')+
+   f('M-23 -62Q-32 -81 -46 -75Q-35 -58 -23 -62Z','#91dc45',2.8)+
+   f('M-25 -44L25 -46 21 -34Q10 -29 5 -40H0Q-7 -28 -21 -34Z',ink,2)+glint('M-11 -42l-4 5M19 -43l-4 5')+
+   f('M-3 -29Q5 -23 15 -30','none',2.8)+f('M-25 -35l3 4m3 1l2 3M27 -42l-1 4','none',2)
+  break
+ case 9:
+  // Two independent faces on a single forked stem.
+  img=f('M-19 -45Q-18 -66 6 -83Q9 -63 20 -48','none',6)+
+   '<path d="M-19 -45Q-18 -66 6 -83Q9 -63 20 -48" stroke="#8bc93f" fill="none" stroke-width="2.5"/>'+
+   f('M6 -81Q24 -92 37 -73Q20 -68 6 -81Z','#7fdf43',3)+
+   [-1,1].map((sign,i)=>'<g transform="translate('+sign*18+' '+(i?-40:-35)+')">'+
+    spot(0,0,20,'#ff3654',3.2)+cut('M-18 1Q-1 19 18 -2Q14 17 0 18Q-15 16 -18 1','#b61542')+glint('M-13 -8l5 -5')+
+    (i?f('M-9 -3q4 -5 7 0M4 -3q4 -5 7 0','none',2.7):spot(-6,-3,2.5)+spot(7,-3,2.5))+
+    (i?f('M-6 4H7Q0 17 -6 4Z',ivory,2):f('M-5 5Q0 10 6 5','none',2.5))+'</g>').join('')
+  break
+ case 10:
+  img=sprout+f('M0 -66L-5 -77','none',5)+spot(0,-45,31,'#ff9824',3.7)+
+   cut('M-28 -42Q-4 -12 28 -48Q28 -23 6 -17Q-22 -13 -28 -42','#f35a19')+
+   glint('M-21 -55Q-16 -66 -6 -66')+eye(-6,-47,7)+eye(12,-48,7)+
+   f('M-14 -57l10 2M9 -57l10 -4','none',3)+tooth+
+   [[-22,-40],[-18,-34],[-17,-41],[22,-38],[23,-42]].map(([x,y])=>spot(x,y,1.3,'#a64211')).join('')
+  break
+ case 11:
+  img=f('M-30 -42Q-43 -51 -30 -61Q-30 -76 -15 -74Q-5 -92 9 -77Q24 -82 26 -67Q44 -63 33 -47Q44 -32 25 -27Q9 -9 -11 -23Q-37 -21 -30 -42Z','#fff1d3')+
+   cut('M-28 -39Q-16 -23 2 -32Q16 -23 32 -44Q32 -27 17 -25L-13 -22Z','#e6be80')+
+   f('M-24 -57Q-16 -65 -10 -58M-10 -68Q-5 -74 2 -68M10 -60Q18 -68 25 -58','none',2.4)+
+   f('M0 -17Q-36 -9 -41 -44Q-21 -41 -15 -31L-16 -40 0 -24Q19 -45 35 -41Q32 -8 0 -17Z','#59cb64',3.1)+
+   f('M-25 -32L-5 -20M8 -21L23 -32','none',2.3)+
+   eye(-9,-47,8)+eye(11,-47,8)+f('M-19 -49H-27M19 -49H25M0 -47H3M-3 -34Q2 -30 7 -35','none',2.8)
+  break
  }
  return '<g class="fruit" stroke="'+ink+'" stroke-linejoin="round" stroke-linecap="round">'+dressArt(img,id,look)+'</g>'
 }
@@ -172,7 +232,11 @@ const signatureArt=[
  'M-25 -114L-11 -107 0 -122 10 -107 23 -115 16 -97H-19Z',
  'M-56 -66L-50 -55 -39 -52 -51 -48 -56 -35 -60 -47 -70 -52 -60 -57ZM47 -96l4 9 12 4 -12 4 -4 9 -4 -9 -10 -4 10 -4Z',
  'M-41 -101L-68 -69 -55 -72 -69 -46 -34 -81 -48 -78ZM48 -81l-9 25 12 -5 -9 24 27 -35 -14 4 8 -17Z',
- 'M-61 -28Q-93 6 36 -3Q65 -6 66 -27Q75 5 0 8Q-83 10 -61 -28Z'
+ 'M-61 -28Q-93 6 36 -3Q65 -6 66 -27Q75 5 0 8Q-83 10 -61 -28Z',
+ 'M-66 -33Q-93 -98 -32 -91Q-57 -78 -42 -60Q-63 -70 -66 -33Z',
+ 'M-56 -71Q-91 -97 -69 -108L-56 -101Q-30 -116 -38 -91ZM52 -69Q30 -100 49 -95L56 -89Q81 -99 64 -77Z',
+ 'M-66 -60L-42 -78 -44 -62 -22 -74 -51 -41 -48 -58ZM55 -87L79 -72 58 -70 68 -52 41 -74 58 -74Z',
+ 'M-72 -60Q-95 -85 -62 -91Q-44 -117 -26 -93L-40 -76ZM50 -48Q21 -74 57 -78Q76 -95 83 -69Z'
 ]
 function actor(i,state='idle',cls='mini-run',tone=0,look=0){
  const id=validFruit(i),[name,,color,stride,lift,lean,angle,special]=cast[id]
@@ -183,10 +247,29 @@ function actor(i,state='idle',cls='mini-run',tone=0,look=0){
  <path class="wrong-mark" d="M32 -86l6 -6 10 11 12 -12 6 7 -12 11 10 11 -6 6 -11 -11 -11 10 -6 -6 11 -10Z" stroke="#151412" stroke-width="3" fill="#ff5a48"/>
  </svg>`
 }
+function shelfArrows(action,label,content='<span aria-live="polite"></span>'){
+ const arrow=flip=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="'+(flip?'M15 5L8 12L15 19':'M9 5L16 12L9 19')+'"/></svg>'
+ return '<div class="shelf-arrows"><button type="button" aria-label="'+label+' · עמוד קודם" data-act="'+action+':-1">'+arrow(false)+'</button>'+content+'<button type="button" aria-label="'+label+' · עמוד הבא" data-act="'+action+':1">'+arrow(true)+'</button></div>'
+}
+function shelfPage(page,count){
+ const size=Math.ceil(count/2)
+ const start=page*size
+ return {start,end:start+size,label:(page+1)+' מתוך 2'}
+}
 function castPicker(){
- return '<section class="pick-fruit" aria-label="בחירת דמות"><div class="show-fruit" aria-live="polite"></div><div class="fruits">'+cast.map(([name,role],i)=>'<button type="button" class="fruit-choice" aria-label="'+name+' · '+role+'" data-act="pick:'+i+'" aria-pressed="'+(i===draftFruit)+'">'+portrait(i)+'</button>').join('')+'</div></section>'
+ return '<section class="pick-fruit" aria-label="בחירת דמות"><div class="show-fruit" aria-live="polite"></div><div class="fruit-shelf"><div class="fruits">'+cast.map(([name,role],i)=>'<button type="button" class="fruit-choice" aria-label="'+name+' · '+role+'" data-act="pick:'+i+'" aria-pressed="'+(i===draftFruit)+'">'+portrait(i)+'</button>').join('')+'</div>'+shelfArrows('fruitPage','דמויות')+'</div></section>'
+}
+function showFruitPage(step=0){
+ const shelf=$('.fruit-shelf')
+ if(!shelf)return
+ const page=step?(Number(shelf.dataset.page)+step+2)%2:Math.floor(draftFruit/6)
+ const {start,end,label}=shelfPage(page,cast.length)
+ shelf.dataset.page=page
+ shelf.querySelector('.shelf-arrows span').textContent=label
+ shelf.querySelectorAll('.fruit-choice').forEach((el,i)=>el.hidden=i<start||i>=end)
 }
 function refreshFruit(){
+ showFruitPage()
  const id=draftFruit,[name,role,color]=cast[id]
  const tile=$('.show-fruit')
  if(!tile)return

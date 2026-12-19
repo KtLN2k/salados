@@ -147,7 +147,7 @@ body:has(#standings) main{align-items:flex-start;padding-top:clamp(14px,3svh,36p
 .net-box .unique-pick small{line-height:1.15}
 #kit-collection{background:var(--ink);color:var(--lime);font-weight:810;padding:3px 10px;transform:rotate(-2deg);font-variant-numeric:tabular-nums}
 #kit-progress button{min-height:32px;padding-inline:8px;font-weight:760}
-#kit-items.shelf-ten{grid-template-columns:repeat(5,minmax(0,1fr))}
+#kit-items.shelf-six{grid-template-columns:repeat(3,minmax(0,1fr))}
 #kit-items button{overflow-wrap:anywhere;justify-content:space-between;padding-block:7px 4px}
 #kit-items button .skin{margin-block:auto}
 #kit-items button.locked-item .skin{margin-top:4px}
@@ -225,8 +225,6 @@ body:has(#standings) main{align-items:flex-start;padding-top:clamp(14px,3svh,36p
  #net-setup .ball-modes button{gap:4px;font-size:1rem}
  .leader-live #queue-count,.leader-live #population{font-size:.82rem;padding-inline:5px}
  #locker .kit-rack{padding-inline:8px}
- #kit-items.shelf-ten{gap:5px}
- #kit-items.shelf-ten button{font-size:.74rem}
  .kit-footer .btn b{gap:3px}
  .kit-top{inset-inline:6px}
 }
@@ -238,12 +236,9 @@ body:has(#standings) main{align-items:flex-start;padding-top:clamp(14px,3svh,36p
  #net-setup .room-pick b{font-size:.88rem}
  #net-setup .ball-modes button{font-size:.93rem}
  #kit-items small{letter-spacing:-.02em;padding-inline:2px}
- #kit-items.shelf-ten button{font-size:.71rem}
- #kit-items.shelf-ten .kit-swatch{width:30px}
  .kit-top b{font-size:.9rem;padding:3px 6px}
  #locker .kit-footer .btn{font-size:.88rem}
  #locker .kit-footer button:not(.btn){font-size:.88rem}
- #kit-info button{padding:3px 4px}
  .flag-place,.board-row{padding-inline:6px;gap:4px}
 }
 @media (max-height:750px){
@@ -279,7 +274,6 @@ body:has(#standings) main{align-items:flex-start;padding-top:clamp(14px,3svh,36p
  #locker #kit-items{margin-top:6px}
  #locker .kit-rack .kit-privacy{margin:3px 0 5px}
  #locker #kit-info{font-size:.78rem;min-height:34px}
- #locker #kit-info button{min-height:32px;margin-right:0}
  #net-setup .net-info{display:none}
  #net-setup .seat-options{margin-top:10px}
 }
