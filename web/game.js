@@ -47,7 +47,7 @@ function header(){
  else bar.innerHTML=markButton+'<div class="tools">'+(!game?lobbyNews.controls():(game.done?'':btn('יציאה','exit','x','exit')))+sound+'</div>'
  lobbyNews.mounted()
 }
-function show(html,bg='#bcaaff',home=false){
+function show(html,bg='var(--ice)',home=false){
  cancelAnimationFrame(frame);clock=null
  document.body.className=home?'home':''
  document.body.style.setProperty('--bg',bg)
@@ -75,7 +75,7 @@ function home(){
    </div>
    ${btn('יש לי קוד חדר','joinCode','keypad','code-link')}
   </div>
- </section>`,'#bcaaff',true)
+ </section>`,'#ffffff',true)
  if(typeof startHall==='function')startHall()
 }
 function modal(title,content){

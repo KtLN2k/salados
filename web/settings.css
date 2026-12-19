@@ -34,8 +34,8 @@ body.preferences main{align-items:flex-start;padding-top:clamp(24px,7vh,84px)}
 [aria-checked="true"] .slider-switch:before{transform:translateX(26px)}
 .volume-label output{color:var(--paper);background:var(--ink);font:900 italic 1.05rem Arial,sans-serif;padding:4px 7px}
 #level{display:block;width:100%;height:44px;cursor:pointer;margin:2px 0 13px;appearance:none;-webkit-appearance:none;background:linear-gradient(to right,var(--lime) var(--level),#e3dfcf var(--level)) center/100% 10px no-repeat,linear-gradient(var(--ink),var(--ink)) center/100% 14px no-repeat;box-shadow:none;touch-action:pan-y}
-#level::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;border:3px solid var(--ink);background:var(--purple);width:22px;height:34px;box-shadow:2px 2px var(--ink);border-radius:0}
-#level::-moz-range-thumb{border:3px solid var(--ink);background:var(--purple);width:16px;height:28px;box-shadow:2px 2px var(--ink);border-radius:0}
+#level::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;border:3px solid var(--ink);background:var(--sky);width:22px;height:34px;box-shadow:2px 2px var(--ink);border-radius:0}
+#level::-moz-range-thumb{border:3px solid var(--ink);background:var(--sky);width:16px;height:28px;box-shadow:2px 2px var(--ink);border-radius:0}
 .sound-foot{padding:21px 0 27px;border-top:2px solid;flex-wrap:wrap}
 .sound-foot .btn{font-size:1.1rem;min-height:46px;padding:10px 17px;box-shadow:4px 4px var(--ink)}
 .prefs-sheet .policy{padding-block:23px 28px}

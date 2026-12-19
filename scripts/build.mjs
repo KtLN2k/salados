@@ -3,7 +3,7 @@ import {readFileSync as read,writeFileSync as write,mkdirSync,readdirSync,rmSync
 import {execFileSync} from 'node:child_process'
 execFileSync(process.execPath,['tools/build.cjs'])
 execFileSync(process.execPath,['tools/ziko-build.cjs'])
-const types={js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',html:'text/html; charset=utf-8',svg:'image/svg+xml',ttf:'font/ttf',png:'image/png',webmanifest:'application/manifest+json',txt:'text/plain; charset=utf-8'}
+const types={js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',html:'text/html; charset=utf-8',svg:'image/svg+xml',ttf:'font/ttf',png:'image/png',webp:'image/webp',webmanifest:'application/manifest+json',txt:'text/plain; charset=utf-8'}
 const assets={}
 // The public Cloudflare target uses asset-first routing and only Salados.
 // The combined bundle remains available for local development and Ziko tests.
