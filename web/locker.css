@@ -28,7 +28,7 @@ main:has(#locker){padding-block:16px max(20px,env(safe-area-inset-bottom))}
 .kit-poses{border-top:3px solid}
 .kit-tabs{border:2px solid}
 .kit-tabs button,.kit-poses button{min-height:43px;background:var(--paper);font-weight:850;font-size:1.04rem}
-.kit-tabs button[aria-pressed=true],.kit-poses button[aria-pressed=true]{background:var(--ink);color:var(--lime)}
+.kit-tabs button[aria-pressed=true],.kit-poses button[aria-pressed=true]{background:var(--control);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .kit-rack{min-width:0;padding:clamp(16px,2vw,26px)}
 #kit-progress{margin-bottom:15px;font-weight:740}
 #kit-progress strong{font:950 1.4rem/1.1 sal,Arial;letter-spacing:-.03em}
@@ -36,7 +36,7 @@ main:has(#locker){padding-block:16px max(20px,env(safe-area-inset-bottom))}
 .kit-meter i{display:block;background:var(--lime);height:100%;box-shadow:inset -1px 0 var(--ink)}
 #kit-items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:14px;min-height:184px;grid-auto-rows:1fr;grid-template-rows:repeat(2,1fr)}
 #kit-items button{position:relative;min-width:0;flex-direction:column;gap:0;background:var(--ice);border:2px solid;box-shadow:2px 2px;min-height:82px;padding:4px 1px 3px;font-size:.92rem;line-height:1.1;font-weight:820}
-#kit-items button[aria-pressed=true]{background:var(--lime);box-shadow:inset 0 0 0 1px var(--ink);transform:translate(1px,2px)}
+#kit-items button[aria-pressed=true]{background:var(--control);box-shadow:inset 0 0 0 1px var(--ink);transform:translate(1px,2px)}
 #kit-items .skin{width:55px;height:51px;transition:transform .14s}
 #kit-items .locked-item:not([aria-pressed=true]) .skin{filter:saturate(.6)}
 #kit-items small{position:absolute;direction:ltr;left:-2px;top:-2px;display:flex;align-items:center;gap:3px;background:var(--ink);color:white;font-size:.68rem;padding:2px 5px;font-weight:850;font-variant-numeric:tabular-nums}
@@ -46,19 +46,18 @@ main:has(#locker){padding-block:16px max(20px,env(safe-area-inset-bottom))}
 .kit-name{display:flex;align-items:center;gap:9px;min-width:0}
 .kit-name label{font-size:1.08rem;font-weight:860}
 .kit-name .player{flex:1;min-width:0;border:2px solid;background:#fff;font-size:1.05rem;min-height:44px;padding:6px 9px;font-weight:750;text-align:right}
-.kit-name button{border:2px solid;width:44px;height:44px;background:var(--sky)}
+.kit-name button{border:2px solid;width:44px;height:44px;background:var(--control)}
 .kit-name svg{width:25px;height:25px}
 .kit-rack .kit-privacy{font-size:.9rem;line-height:1.25;font-weight:580;margin:6px 0 14px;text-align:right}
 .kit-rack .err:empty{display:none}
 .kit-footer .btn{flex:1;padding:9px;min-height:48px;font-size:1.15rem;box-shadow:3px 3px}
 .kit-footer .btn[hidden]{display:none}
-.kit-footer [data-act=skipLocked]{background:var(--gold)}
 #locker details{margin:16px auto 0;max-width:630px;font-weight:640}
 #locker summary{cursor:pointer;font-weight:820;min-height:40px}
 #locker details p{font-size:1rem;line-height:1.4;margin:0 0 7px}
 @media (hover:hover){
  #kit-items button:hover .skin{transform:translateY(-4px) rotate(-5deg)}
- .kit-title button:hover,.kit-footer button:not(.btn):hover{background:var(--ink);color:var(--paper);box-shadow:3px 3px var(--paper)}
+ .kit-title button:hover,.kit-footer button:not(.btn):hover{background:var(--control-hover);color:var(--ink)}
 }
 @media(max-width:820px){
  #queue-count{font-size:.86rem;padding:3px 4px}

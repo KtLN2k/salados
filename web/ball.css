@@ -1,7 +1,7 @@
 /* Last Ball */
 .ball-modes{display:flex;gap:10px;margin-top:17px}
 .ball-modes button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;border:var(--line);background:var(--paper);box-shadow:3px 3px var(--ink);font-weight:900;font-size:1.12rem}
-.ball-modes button[aria-pressed=true]{background:var(--lime)}
+.ball-modes button[aria-pressed=true]{background:var(--control);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .ball-modes svg,.pitch-top svg{width:25px;height:25px}
 .ball-rules{border-block:2px solid;padding-block:11px;font-size:1.04rem;line-height:1.35}
 .ball-rules b{display:block;font-size:1.17rem;margin-bottom:3px}
@@ -51,7 +51,7 @@ body.throwing .panel{width:min(100%,694px);animation:none}
 .ball-option:disabled.right{background:var(--lime);box-shadow:4px 4px var(--ink)}
 .ball-option:disabled.miss{background:#ff8054}
 .ball-option:disabled.committed{background:#ffe444}
-@media(hover:hover){.ball-option:enabled:hover,.ball-modes button:hover{background:#ffea60;transform:translateY(-2px)}}
+@media(hover:hover){.ball-option:enabled:hover,.ball-modes button:hover{background:var(--control-hover);transform:translateY(-2px)}}
 .ball-option:enabled:active{transform:translate(3px,3px);box-shadow:none}
 .pitch-note,.pitch-result{font-size:1.04rem;line-height:1.2;margin:0;font-weight:750}
 .pass-caption{display:grid;place-items:center;gap:9px;min-height:110px;font-size:1.35rem}
@@ -66,7 +66,7 @@ body.throwing .panel{width:min(100%,694px);animation:none}
 .last-win b{font-size:clamp(2.1rem,4vw,3.5rem);overflow-wrap:anywhere;max-width:100%}
 .last-win svg{width:46px;height:46px}
 .ball-replay{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
-.ball-replay .link{padding:9px 12px;background:var(--paper);text-decoration:none;border:var(--line);font-weight:900;box-shadow:3px 3px var(--ink)}
+.ball-replay .link{padding:9px 12px;background:var(--control);text-decoration:none;border:var(--line);font-weight:900;box-shadow:3px 3px var(--ink)}
 .pitch-paper{position:absolute;inset:0;pointer-events:none}
 .pitch-paper i{position:absolute;width:8px;height:15px;top:-20px;border:1px solid var(--ink);background:var(--lime);animation:pitch-rain 2.6s linear infinite}
 .pitch-paper i:nth-child(even){background:#ff7a3c}.pitch-paper i:nth-child(3n){background:#ffda3b}.pitch-paper i:nth-child(5n){background:#bcaaff}
