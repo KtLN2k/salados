@@ -119,9 +119,9 @@ async function refreshHall(){
  const standings=$('#standings')
  const needsProfile=hall||$('#locker')||$('.pick-fruit')
  try{
-  const d=await roomRequest({action:needsProfile?'board':'pulse',token:playerKey(),mode:standings?hallTabs[hallChoice][0]:'lobby'})
+  const d=await roomRequest({action:needsProfile?'board':'pulse',token:playerKey(),mode:standings?hallTabs[hallChoice][0]:'lobby',crews:!!needsProfile&&!standings})
   if(hallVersion!==ver)return
-  updateCareer(d.points)
+  updateCareer(d.points,d.crew)
   if(!hall?.isConnected)return
   $('#population').textContent=populationLabel(d.online)
   $('#population').className='connected'
@@ -140,6 +140,7 @@ async function refreshHall(){
  }
 }
 function hallOffline(){
+ if($('#crew-score'))$('#crew-score').textContent='אין חיבור. נעדכן את התוצאה כשיתחדש.'
  if(!$('#population'))return
  $('#population').textContent='אין חיבור';$('#population').className=''
  if(!$('#standings'))return
@@ -222,4 +223,62 @@ function syncOffer(r){
   const states={declined:'המשחק החוזר נדחה',withdrawn:'ההזמנה בוטלה',expired:'חלון ההזמנה הסתיים',left:'היריב חזר ללובי'}
   action.innerHTML='<p>'+states[state]+'</p>'
  }
+}
+
+// The color challenge is separate from local room teams and ranked standings.
+const crewNames=['אדום','כחול']
+let myCrew=null
+function crewMeter(teams){
+ const [red,blue]=teams.map(t=>t.score)
+ const width=red+blue?100*red/(red+blue):50
+ return '<span class="crew-meter" aria-hidden="true"><i style="width:'+width+'%"></i></span>'
+}
+function renderCrew(crew){
+ myCrew=crew
+ const button=$('.crew-link')
+ if(button){
+  button.innerHTML='<span>אדום נגד כחול</span><b class="side-'+crew.side+'">אני ב'+crewNames[crew.side]+'</b>'+crewMeter(crew.teams)
+  const seen=load('crew-seen',0)
+  if(crew.wins>seen){
+   const prize=teamPrizes[crew.wins-1]
+   flagNotice('הצבע שלכם ניצח! '+(prize?'נפתח במחסן · '+prize.title:'ניצחונות באוסף · '+crew.wins))
+   save('crew-seen',crew.wins)
+  }
+ }
+ if($('#crew-score'))paintCrew()
+}
+function paintCrew(){
+ const target=$('#crew-score'),d=myCrew
+ if(!target||!d)return
+ const number=n=>n.toLocaleString('en-US')
+ const {teams,side,last}=d
+ const cards=teams.map(({score,racers},i)=>'<div class="crew-card side-'+i+'">'+
+  '<b>'+crewNames[i]+(side===i?' · אנחנו':'')+'</b>'+actor(i?8:9,score>teams[1-i].score?'win':'idle','crew-fruit',0,i?2:0)+
+  '<strong dir="ltr">'+number(score)+'</strong><small>'+(racers===1?'שחקן אחד תרם':racers?number(racers)+' תרמו נקודות':'מחכים לנקודות')+'</small></div>').join('')
+ let recap=''
+ if(last){
+  const winner=last.red===last.blue?-1:Number(last.blue>last.red)
+  const won=winner===last.side
+  const date=last.day.split('-').slice(1).reverse().join('.')
+  recap='<p class="crew-recap">'+date+' · '+(winner<0?'תיקו':won?'ניצחתם עם '+crewNames[winner]:crewNames[winner]+' ניצח')+' · אדום '+number(last.red)+' / כחול '+number(last.blue)+'</p>'
+ }
+ target.innerHTML='<div class="crew-cards">'+cards+'</div>'+crewMeter(teams)+
+  '<p class="crew-mine">התרומה שלך היום · '+number(d.points)+' נק׳</p>'+recap
+ const prize=teamPrizes[d.wins]
+ $('#crew-reward').innerHTML=(prize?'<b>הפרס הבא · '+prize.title+'</b><span>ניצחונות <bdi dir="ltr">'+d.wins+' / '+teamPrizes.length+'</bdi></span>':'<b>כל פרסי הקבוצות פתוחים!</b><span>'+number(d.wins)+' ניצחונות</span>')
+ $('#crew-locker').textContent=prize?'הצצה לפרס במחסן':'למחסן שלי'
+}
+actions.crews=()=>{
+ modal('אדום נגד כחול','<section id="crews"><div id="crew-score">מתחברים לתחרות…</div>'+
+  '<p>בכל יום מקבלים צבע אוטומטית. כל נקודה במרוץ מילים מצטרפת לצבע שלכם. בראש בראש מדורג הנקודות נוספות בסוף השאלה השביעית.</p>'+
+  '<p>בחצות לפי שעון ישראל הצבע עם הכי הרבה נקודות מנצח. תרמתם לניצחון? בכל אחד מששת הניצחונות הראשונים ייפתח פריט במחסן. בתיקו אין פרס.</p>'+
+  '<div id="crew-reward"></div><button id="crew-locker" class="spark-send" data-act="crewLocker">למחסן שלי</button></section>')
+ paintCrew()
+ refreshHall()
+}
+actions.crewLocker=()=>{
+ actions.close()
+ openLocker()
+ const prize=teamPrizes[crewWinsCount]
+ if(prize)actions.inspectPrize(prize)
 }

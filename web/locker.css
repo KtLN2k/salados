@@ -43,7 +43,6 @@ main:has(#locker){padding-block:16px max(20px,env(safe-area-inset-bottom))}
 .kit-lock{height:1em;width:1em}
 .kit-swatch{margin:9px 0 8px;width:44px;height:35px;transform:skew(-10deg);border:2px solid;background:linear-gradient(130deg,#fffa 0 12%,transparent 12% 67%,#14131129 67%),var(--pigment)}
 #kit-info{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;font-size:.99rem;font-weight:650;gap:4px;min-height:44px;line-height:1.15;margin:6px 0}
-#kit-info button{font-weight:840;background:#ffce56;border:2px solid;min-height:36px;padding:3px 8px;margin-right:5px}
 .kit-name{display:flex;align-items:center;gap:9px;min-width:0}
 .kit-name label{font-size:1.08rem;font-weight:860}
 .kit-name .player{flex:1;min-width:0;border:2px solid;background:#fff;font-size:1.05rem;min-height:44px;padding:6px 9px;font-weight:750;text-align:right}
@@ -52,7 +51,8 @@ main:has(#locker){padding-block:16px max(20px,env(safe-area-inset-bottom))}
 .kit-rack .kit-privacy{font-size:.9rem;line-height:1.25;font-weight:580;margin:6px 0 14px;text-align:right}
 .kit-rack .err:empty{display:none}
 .kit-footer .btn{flex:1;padding:9px;min-height:48px;font-size:1.15rem;box-shadow:3px 3px}
-.kit-footer .btn:disabled{opacity:1;background:#dedce7}
+.kit-footer .btn[hidden]{display:none}
+.kit-footer [data-act=skipLocked]{background:var(--gold)}
 #locker details{margin:16px auto 0;max-width:630px;font-weight:640}
 #locker summary{cursor:pointer;font-weight:820;min-height:40px}
 #locker details p{font-size:1rem;line-height:1.4;margin:0 0 7px}
@@ -84,7 +84,6 @@ main:has(#locker){padding-block:16px max(20px,env(safe-area-inset-bottom))}
  #kit-items small{font-size:.61rem;padding:2px 4px}
  .kit-swatch{margin:6px 0 4px;width:36px;height:30px}
  #kit-info{font-size:.91rem;margin:3px 0;min-height:40px}
- #kit-info button{font-size:.85rem;padding:2px 5px}
  .kit-rack .kit-privacy{font-size:.81rem;margin:6px 0 9px}
  .kit-footer .btn{font-size:1.03rem}
  main:has(#locker){padding-top:6px}
@@ -98,3 +97,14 @@ main:has(#locker){padding-block:16px max(20px,env(safe-area-inset-bottom))}
  #kit-items button{font-size:.74rem}
 }
 @media(prefers-reduced-motion:reduce){.kit-runner .rear{animation:none}}
+#locker .shelf-arrows{grid-area:info;margin:7px 0;align-items:center}
+#locker .shelf-arrows>button{flex-shrink:0}
+#locker .kit-selection{flex:1;text-align:center}
+#locker #kit-page{display:block;font-size:.79rem;font-weight:700;color:#34505b;line-height:1.05}
+#locker #kit-info{margin:0;min-height:24px;line-height:1.1}
+#locker #kit-info b{overflow-wrap:anywhere}
+#locker #kit-items small svg{width:1em;height:1em}
+@media(orientation:landscape) and (max-height:530px){
+ #locker .shelf-arrows{margin:0}
+ #locker .shelf-arrows>button{min-width:38px}
+}

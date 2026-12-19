@@ -209,7 +209,7 @@ async function rooms(req,db,kids=false,env={}){
   try{return await reminderRequest(db,b,await boardPlayer(b.token),req,now,env)}
   catch{return problem('לא הצלחנו לעדכן את התזכורת. נסו שוב',503)}
  }
- if(!kids&&['spark','sparkVote','sparkStatus'].includes(act))return sparkRequest(db,b,await boardPlayer(b.token),now)
+ if(!kids&&['spark','sparkStart','sparkVote','sparkLeave','sparkStatus'].includes(act))return sparkRequest(db,b,await boardPlayer(b.token),now)
  if(!kids&&['pulse','board'].includes(act))return lobbyInfo(db,b,await boardPlayer(b.token),now)
  if(!kids&&['find','cancelSearch','computer'].includes(act))return findDuel(db,b,now,await boardPlayer(b.profile))
  let style
@@ -446,6 +446,7 @@ async function rooms(req,db,kids=false,env={}){
   }else if(!['join','sync','answer','done'].includes(act))return problem('פעולה לא תקינה')
   let rev=row.rev
   if(dirty){
+   if(r.samples&&!r.kids&&!r.ball)await ensureDailyTables(db)
    const increments=[...countWrites(db,r,rev),...creditProgress(db,r,rev),...awardDuel(db,r,rev)]
    delete r.samples
    const update=alive(r).length?db.prepare('UPDATE rooms SET rev=rev+1,body=?,expires=? WHERE code=? AND rev=?').bind(JSON.stringify(r),now+TTL,r.code,rev):db.prepare('DELETE FROM rooms WHERE code=? AND rev=?').bind(r.code,rev)

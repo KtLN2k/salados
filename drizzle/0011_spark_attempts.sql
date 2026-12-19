@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS spark_attempts (
+ day TEXT NOT NULL,
+ player TEXT NOT NULL,
+ started INTEGER NOT NULL,
+ ticket TEXT NOT NULL,
+ PRIMARY KEY(day,player)
+) WITHOUT ROWID;

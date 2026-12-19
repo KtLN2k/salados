@@ -48,3 +48,21 @@ dialog:has(#spark) #heading{font-size:clamp(24px,7vw,34px);font-weight:950;lette
 .spark-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #spark .spark-luck{margin:12px 0 0;font-size:15px;font-weight:750}
 #spark .spark-share{font-size:16px}
+dialog:has(#spark) .modal-return[hidden]{display:none}
+#spark .spark-ready{padding:12px 4px 0}
+#spark .spark-ready svg{width:66px;height:66px}
+#spark .spark-ready h3{font-size:1.8rem;margin:6px 0;letter-spacing:-.035em}
+#spark .spark-ready p{font-size:1.11rem;line-height:1.42;margin:0 auto 18px;max-width:33ch;text-wrap:balance}
+#spark .spark-meta{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+#spark [role=timer]{display:inline-block;font-weight:930;background:var(--gold);border:2px solid var(--ink);padding:3px 10px;min-width:104px;font-variant-numeric:tabular-nums}
+#spark [role=timer].urgent,#spark .spark-loss{background:#ffd3ca;color:#921d18}
+#spark .spark-loss{margin:12px 0 0;padding:8px;font-weight:900}
+#spark .spark-leave{min-height:44px;color:#832d25;font-size:.96rem;margin-top:7px}
+dialog:has(.spark-live) .modal-heading{position:static}
+#spark:has(.spark-live) .spark-meta{position:sticky;top:-12px;z-index:2;padding-block:6px;background:var(--paper)}
+#spark .spark-opts button{width:auto}
+@media(max-height:600px){
+ #spark .spark-q{margin:8px 0}
+ #spark .spark-art{margin:6px 0;padding-block:6px}
+ #spark form{margin:8px 0 0}
+}
