@@ -7,7 +7,7 @@ header.sub-nav .tools{gap:10px}
 .sub-nav .tools .back-menu,.tools button.exit,dialog .modal-return,.cast-close,
 dialog .link[data-act=netLeave],.finish-row~.link,.policy-back,.finish-title~.link{
  display:inline-flex;align-items:center;justify-content:center;text-decoration:none;
- min-height:44px;background:var(--paper);color:var(--ink);border:2px solid var(--ink);
+ min-height:44px;background:var(--control);color:var(--ink);border:2px solid var(--ink);
  padding:4px 14px;box-shadow:3px 3px var(--ink);font-weight:870;line-height:1.1
 }
 .sub-nav .back-menu b,.tools .exit b,.finish-title~.link b{display:flex;align-items:center;gap:6px}
@@ -22,18 +22,18 @@ dialog:not(:has(.audition)) .modal-heading{
  margin:-1px -2px 8px;padding:8px 4px 10px;border-bottom:2px solid var(--ink)
 }
 dialog:not(:has(.audition)){--modal-inset:12px;padding-top:var(--modal-inset);overscroll-behavior-y:contain}
-dialog .modal-return,.cast-close{background:var(--lime);padding:0;flex:none;width:42px;min-height:40px}
+dialog .modal-return,.cast-close{padding:0;flex:none;width:42px;min-height:40px}
 dialog .modal-return svg{width:23px;height:23px}
 dialog:has(.audition) .modal-heading{justify-content:center}
 dialog .link[data-act=netLeave]{margin:10px}
 .playing:is([data-room="short"],[data-room="tiny"],.split) .meta .compact-exit{
- width:40px;height:36px;border:2px solid;background:var(--sky);box-shadow:2px 2px var(--ink)
+ width:40px;height:36px;border:2px solid;background:var(--control);box-shadow:2px 2px var(--ink)
 }
 body.preferences .prefs-nav{top:calc(82px + var(--safe-top))}
-body.preferences .policy-back{width:100%;background:var(--lime);margin-top:12px}
+body.preferences .policy-back{width:100%;margin-top:12px}
 @media(hover:hover){
  .sub-nav .tools .back-menu:hover,.tools button.exit:hover,dialog .modal-return:hover,.cast-close:hover,.finish-title~.link:hover{
-  color:var(--lime);background:var(--ink);transform:translate(-1px,-1px);box-shadow:3px 3px var(--paper)
+  background:var(--control-hover);transform:translate(-1px,-1px);box-shadow:4px 4px var(--ink)
  }
 }
 :where(.sub-nav .tools,.modal-heading) button:active{transform:translate(2px,2px);box-shadow:none}
@@ -52,7 +52,6 @@ body:has(#standings) main{align-items:flex-start;padding-top:clamp(14px,3svh,36p
 .leader-live #queue-count.queue-active{background:var(--lime)}
 #standings .board-tabs{background:var(--paper);border:3px solid;box-shadow:4px 4px var(--ink);position:sticky;top:calc(65px + var(--safe-top));z-index:5}
 #standings .board-tabs button{font-size:clamp(1rem,2vw,1.32rem);min-height:50px;line-height:1.05}
-#standings .board-tabs button[aria-pressed=true]{background:var(--ink);color:var(--lime)}
 .leader-context{font-weight:730;line-height:1.2;padding:18px 0 14px}
 .leader-context strong{background:var(--lime);padding:5px 10px;border:2px solid;box-shadow:2px 2px;transform:rotate(-1deg);font-weight:900}
 #standings #board-rows{border:3px solid;background:var(--paper);box-shadow:5px 5px}
@@ -125,7 +124,7 @@ body:has(#standings) main{align-items:flex-start;padding-top:clamp(14px,3svh,36p
 .seat-options summary::-webkit-details-marker{display:none}
 .seat-options summary:before{content:'+';font:bold 1.25em/1 Arial}
 .seat-options[open] summary:before{content:'−'}
-.seat-options[open] summary{background:var(--lime)}
+.seat-options[open] summary{background:var(--control)}
 .seat-options summary:focus-visible{outline:3px dashed;outline-offset:3px}
 #net-setup .room-notice{font-size:.93rem;line-height:1.25;margin:4px auto 0}
 #net-setup .room-notice button{min-height:40px}
@@ -321,11 +320,11 @@ body:has(#standings) main{align-items:flex-start;padding-top:clamp(14px,3svh,36p
 }
 
 .send-fix{
- color:var(--ink);background:var(--lime);border:2px solid var(--ink);box-shadow:3px 3px;
+ color:var(--ink);background:var(--control);border:2px solid var(--ink);box-shadow:3px 3px;
  font-weight:870;line-height:1.16;min-height:44px;padding:5px 13px;max-width:100%;overflow-wrap:anywhere
 }
 .send-fix svg{height:21px;width:21px}
-.send-fix:hover{background:var(--ink);color:var(--lime)}
+.send-fix:hover{background:var(--control-hover)}
 .send-fix:active{transform:translate(2px,2px)}
 .lookup .send-fix{margin-block:8px}
 .playing:is([data-room="tiny"],.split) .send-fix{min-height:34px;padding:2px 7px}

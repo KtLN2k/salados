@@ -3,8 +3,8 @@
 /* Match setup */
 .record .skin{width:34px;height:34px}
 .match-note{font-weight:750;margin:21px 0 10px}
-.join-shortcut,.cam-nav button,.sheet-head button{min-height:40px;background:var(--paper);border:2px solid var(--ink);font-size:1rem;font-weight:850;padding:4px 16px;box-shadow:3px 3px var(--ink);transform:skew(-4deg)}
-.join-shortcut:hover,.cam-nav button:hover,.sheet-head button:hover{background:var(--lime)}
+.join-shortcut,.cam-nav button,.sheet-head button{min-height:40px;background:var(--control);color:var(--ink);border:2px solid var(--ink);font-size:1rem;font-weight:850;padding:4px 16px;box-shadow:3px 3px var(--ink);transform:skew(-4deg)}
+.join-shortcut:hover,.cam-nav button:hover,.sheet-head button:hover{background:var(--control-hover)}
 #seeking{max-width:540px;margin:auto}
 #seeking h1{font-size:clamp(1.65rem,5vw,3.2rem);margin:15px 0}
 #seeking p{font-size:1rem;font-weight:650;margin:16px 0}
@@ -12,8 +12,8 @@
 #seeking #search-options p{margin:8px 0 2px;text-wrap:balance}
 #search-options .btn{min-height:48px;padding:10px 8px;font-size:1.15rem}
 #seeking:has(#search-options:not([hidden])) .search-privacy{display:none}
-#seeking:has(#search-options:not([hidden]))>.btn{box-shadow:none;background:#fffdf142;border:none;font-size:1rem;min-height:44px;padding:6px 12px;color:var(--ink)}
-#seeking:has(#search-options:not([hidden]))>.btn:is(:hover,:active){background:#fffdf18c;transform:none}
+#seeking:has(#search-options:not([hidden]))>.btn{box-shadow:none;background:var(--control);border:none;font-size:1rem;min-height:44px;padding:6px 12px;color:var(--ink)}
+#seeking:has(#search-options:not([hidden]))>.btn:is(:hover,:active){background:var(--control-hover);transform:none}
 @media(max-height:760px){
  #seeking:has(#search-options:not([hidden])) :is(.versus,.eyebrow,.pulse-search){display:none}
  #seeking h1{margin-block:8px}
@@ -81,7 +81,7 @@ body:has(.climb) .panel{width:min(100%,1240px);min-width:0;animation:none}
 .cam-nav button{padding:5px 10px}
 .race-card{display:flex;flex-direction:column;min-width:0;max-height:calc(var(--map-h) + 52px)}
 .sheet-head{padding:10px 13px;background:var(--ink);color:white;font-size:1.25rem}
-.sheet-head button{font-size:.92rem;min-height:36px;background:var(--lime);padding:3px 9px;color:var(--ink)}
+.sheet-head button{font-size:.92rem;min-height:36px;padding:3px 9px;color:var(--ink)}
 .race-list{display:flex;flex-direction:column;overflow-anchor:none;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;min-height:0}
 .climb-row{flex:none;display:grid;width:100%;grid-template-columns:25px 34px minmax(0,1fr) auto auto;gap:9px;padding:12px 10px;text-align:right;border-bottom:2px solid;align-items:center}
 .climb-row[aria-pressed=true]{background:#e3ff9d;box-shadow:inset -5px 0}

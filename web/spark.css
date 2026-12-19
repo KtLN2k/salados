@@ -13,9 +13,10 @@ dialog:has(#spark) #heading{font-size:clamp(24px,7vw,34px);font-weight:950;lette
 .spark-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .spark-opts button,.spark-send,#spark input{padding:8px;border:2px solid;min-height:50px;background:white;font-size:18px;font-weight:830}
 .spark-opts button,.spark-send{box-shadow:3px 3px var(--ink)}
-.spark-opts button[aria-pressed=true]{background:#ffda54;transform:translate(2px,2px);box-shadow:1px 1px}
+.spark-opts button[aria-pressed=true]{background:var(--control);transform:translate(2px,2px);box-shadow:1px 1px}
 #spark input,.spark-send{width:100%;text-align:center}
-#spark .spark-send{background:var(--lime);opacity:1}
+.spark-send{background:var(--control);color:var(--ink);opacity:1}
+@media(hover:hover){.spark-send:enabled:hover{background:var(--control-hover)}}
 #spark .spark-send:disabled{background:#e3e0d8;color:#57544c;box-shadow:none}
 #spark .spark-note{font-size:14px;margin:13px 0 9px}
 #spark .spark-verdict{font-size:24px;font-weight:950;margin:12px 0 5px}
