@@ -260,6 +260,8 @@ for(const [id,word,want] of [['q-wheels','סיר',null],['class','ספר',null],
  assert.equal(answer(id,word)?.word??null,want,id+' '+word)
 for(const t of all)for(const [word,wrong] of [['קוף','קופה'],['טבע','טבעת'],['סיר','סירה'],['ספר','ספרות'],['מלך','מלכות']])
  assert.notEqual(ctx.resolve(t,word,false)?.word,wrong,t.id+' '+word)
+for(const [id,one,many] of [['q-teen-room','סוד','סודות'],['scc5da0642a16','גדר','גדרות']])
+ assert(answer(id,one)&&answer(id,one).key===answer(id,many).key,id+' '+one)
 // A homonym keeps its own sense: a cat's paw is not a spoon, and a swamp is not an egg.
 for(const [id,word,want] of [['q5e85b8097ac8','כפות','כפות'],['q5e85b8097ac8','כף','כפות'],['q5e85b8097ac8','spoon',null],
  ['q5e85b8097ac8','spoons',null],['q33bf6dab44ca','ביצה','ביצה'],['q33bf6dab44ca','ביצות','ביצה'],['q33bf6dab44ca','ביצים',null],
