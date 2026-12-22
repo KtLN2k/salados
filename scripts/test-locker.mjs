@@ -4,7 +4,7 @@ import {runInNewContext,Script} from 'node:vm'
 import {dbForPreview} from './sqlite.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import worker from '../dist/salados/index.js'
-const questions=runInNewContext(readFileSync('web/bank.js','utf8')+';questionIndex')
+const questions=runInNewContext(readFileSync('worker/bank.js','utf8')+';questionIndex')
 const DB=dbForPreview()
 const tokens=Array.from({length:100},()=>crypto.randomUUID())
 let time=Date.now()
@@ -33,16 +33,17 @@ const $=selector=>fields[selector]??={value:'',querySelector:()=>$('bold'),setAt
 const {openLocker,allowedLook,packLook,unpackLook,unlockAt,portrait,actor,rearArt,poseList,colors}=runInNewContext(
  ['players.js','characters.js','stadium.js','locker.js'].map(files).join('\n;\n')+
  ';({openLocker,allowedLook,packLook,unpackLook,unlockAt,portrait,actor,rearArt,poseList:poses,colors:racePaint})',
- {actions,$,document:{activeElement:{closest:()=>null},querySelectorAll:()=>[]},onlineName:'',game:null,pendingJoin:false,kitPoints:0,
+ {actions,$,document:{activeElement:{closest:()=>null},querySelectorAll:()=>[]},onlineName:'',game:null,pendingJoin:false,kitPoints:0,crewWinsCount:0,
   soloLook:0,soloFruit:0,draftFruit:0,dice:'',save:(k,v)=>memory[k]=v,flagNotice(){},home(){},show(){},refreshHall(){},esc:x=>x,icon:()=>'',btn:()=>''})
 for(const [k,group] of unlockAt.entries())for(const [i,at] of group.entries()){
  const parts=[0,0,0,0]
  parts[k]=i
- const allowed=n=>{const a=allowedLook(parts[0],packLook(parts),n);return unpackLook(a.fruit,a.look)[k]}
+ const allowed=(n,wins=0)=>{const a=allowedLook(parts[0],packLook(parts),n,wins);return unpackLook(a.fruit,a.look)[k]}
+ if(at<0){assert.equal(allowed(999999,-at-1),0);assert.equal(allowed(0,-at),i);continue}
  assert.equal(allowed(at),i)
  if(at)assert.equal(allowed(at-1),0)
 }
-for(let i=0;i<8;i++){
+for(let i=0;i<12;i++){
  const rear=look=>rearArt.render({id:i+1,fruit:i,look,tone:0,result:{score:0,rank:-1}})
  assert(portrait(i,'',2).includes(colors[2][0]),'front pigment '+i)
  assert(rear(2).includes(colors[2][0]),'rear pigment '+i)
@@ -55,7 +56,18 @@ for(let i=0;i<8;i++){
 }
 openLocker()
 const submit=$('#locker [data-act=saveKit]')
+const removeLocked=$('#locker [data-act=skipLocked]')
+assert(removeLocked.hidden)
+for(let tab=0;tab<4;tab++){
+ actions.kitTab(tab)
+ const first=$('#kit-items').innerHTML
+ actions.kitPage(1)
+ assert.notEqual($('#kit-items').innerHTML,first)
+ actions.kitPage(-1)
+ assert.equal($('#kit-items').innerHTML,first)
+}
 actions.nextPrize()
+assert(!removeLocked.hidden&&submit.hidden)
 assert($('#kit-info').innerHTML.includes('מסטיק'))
 actions.skipLocked()
 actions.kitTab(0)
@@ -67,7 +79,7 @@ actions.saveKit()
 assert(!Object.hasOwn(memory,'fruit'))
 for(const [k,v] of [[1,2],[2,1],[3,1]]){actions.kitTab(k);actions.kitItem(v)}
 actions.skipLocked()
-assert(!submit.disabled)
+assert(!submit.disabled&&!submit.hidden&&removeLocked.hidden)
 $('#kit-alias').value='אור'
 actions.saveKit()
 assert.equal(memory.look,112)
@@ -135,4 +147,4 @@ assert(pair.players.every(p=>!p.player&&!p.profile&&!p.points))
 assert.equal((await get(71)).waitingCount,0)
 time+=51000
 assert.equal((await get(71)).online,1)
-console.log('Lifetime migration, 8,000 front/rear looks, preview and save, server gates, private awards, unique waiting and lease renewal passed')
+console.log('Lifetime migration, 28,224 front/rear looks, preview and save, server gates, private awards, unique waiting and lease renewal passed')

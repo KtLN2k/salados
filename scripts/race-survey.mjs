@@ -106,7 +106,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const args=process.argv.slice(2),opt=name=>{const i=args.indexOf(name);return i<0?undefined:Number(args.splice(i,2)[1])}
  const panels=opt('--panels')??6,limit=opt('--limit')??Infinity,force=args.includes('--force'),all=args.includes('--all')
  const ids=args.filter(a=>!a.startsWith('--'))
- const bank=runInNewContext(readFileSync(new URL('../web/bank.js',import.meta.url),'utf8')+';({activeQuestions,resolve,normalize})')
+ const bank=runInNewContext(readFileSync(new URL('../worker/bank.js',import.meta.url),'utf8')+';({activeQuestions,resolve,normalize})')
  let text=readFileSync(surveyFile,'utf8')
  const done=new Set(text.split('\n').filter(l=>l&&!l.startsWith('#')).map(l=>l.split('|')[0]))
  const queue=bank.activeQuestions.filter(t=>(all||ids.includes(t.id))&&(force||!done.has(t.id))).slice(0,limit)

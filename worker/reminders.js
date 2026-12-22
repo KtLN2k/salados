@@ -78,14 +78,15 @@ async function dailyReminders(env,scheduled){
  // A delayed alarm must never send after the reminder window closes.
  if(reminderHour(scheduled)!==18||reminderHour(now)!==18||day!==scoreDay(now))return
  await ensureReminders(db)
- await ensureSpark(db)
+ await ensureDailyTables(db)
  await db.prepare('DELETE FROM push_devices WHERE refreshed<?').bind(now-180*86400000).run()
  // Atomic claim also guards overlapping ticks. Never retry ambiguous sends.
  const rows=(await db.prepare(`UPDATE push_devices SET last_day=? WHERE player IN (
    SELECT d.player FROM push_devices d WHERE d.last_day<?
    AND NOT EXISTS(SELECT 1 FROM spark_votes s WHERE s.day=? AND s.player=d.player)
+   AND NOT EXISTS(SELECT 1 FROM spark_attempts a WHERE a.day=? AND a.player=d.player)
    ORDER BY d.last_day,d.refreshed LIMIT 20
-  ) RETURNING endpoint,player`).bind(day,day,day).all()).results
+  ) RETURNING endpoint,player`).bind(day,day,day,day).all()).results
  if(!rows.length)return 0
  const identity=await pushIdentity(db),tokens=new Map()
  async function deliver({endpoint,player}){

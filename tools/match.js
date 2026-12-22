@@ -1,18 +1,9 @@
-const ranks=['COMMON','UNCOMMON','RARE','EPIC','LEGENDARY','ULTIMATE']
-const rand=n=>Math.floor(Math.random()*n)
-function shuffle(items){
- const a=items.slice()
- for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}
- return a
-}
-const load=(k,f)=>{try{return JSON.parse(localStorage.getItem('salados-'+k))??f}catch{return f}}
-const save=(k,v)=>{try{localStorage.setItem('salados-'+k,JSON.stringify(v))}catch{}}
-const ROUND_SECONDS=25, ROUND_MS=ROUND_SECONDS*1000
+// Server-only answer engine. It needs catalog rows, aliases and knownForms,
+// so it ships in worker/bank.js and never in the browser bundle.
 // ===== The rarity law =====
 // One definition for every question and every answer, listed or not:
 // a concept's band is the share of players in THIS question who give it.
 // The build, the referee, live learning and the result screen all use it.
-const rarityFloors=[20,8,3,1,.3] // percent floors of COMMON…LEGENDARY. Below the last: ULTIMATE
 function rarityBand(share){
  const i=rarityFloors.findIndex(min=>share>=min)
  return i<0?5:i
@@ -52,7 +43,6 @@ function rarityFromPlay(i,uses,total){
 // colour, size, age, material, taste or temperature word, a relation word, or
 // a purpose (ל + a known word): בצל לבן, נרתיק למצפן, מברשת ישנה. A name of a
 // kind is not a description and keeps its own band: כריש גובלין, קמח שקדים.
-const qualifierReach=2
 const descriptors=new Set(('לבן לבנה שחור שחורה אדום אדומה ירוק ירוקה כחול כחולה צהוב צהובה כתום כתומה סגול סגולה ורוד ורודה '+
  'חום חומה אפור אפורה זהוב זהובה כסוף כסופה צבעוני צבעונית שקוף שקופה בהיר בהירה כהה '+
  'קטן קטנה גדול גדולה ענק ענקי ענקית מיני ננסי ננסית ארוך ארוכה קצר קצרה עבה דק דקה גבוה גבוהה נמוך נמוכה '+
@@ -84,27 +74,77 @@ function sameWord(a,b){
  const x=normalize(a),y=normalize(b)
  return x===y||x.length>=3&&y.length>=3&&stemOf(x)===stemOf(y)
 }
-function plain(s){
- return s.replace(/^C\+\+$/i,'סי פלוס פלוס').replace(/^C#$/i,'סי שארפ').normalize('NFKD').toLowerCase().replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7'׳״"’]/g,'').replace(/[^א-תa-z0-9]+/g,' ').trim()
-}
-function normalize(s){
- const p=plain(s)
- if(p==='בגד ים'||p==='בגדי ים')return 'בגד-ים'
- // ים is a separate noun in כלב ים, but a plural ending in כלבים.
- // Keep its boundary before collapsing spaces and repeated yods.
- return p.replace(/ ים$/,'-ים').replace(/ /g,'').replace(/[ךםןףץ]/g,c=>'כמנפצ'['ךםןףץ'.indexOf(c)]).replace(/יי/g,'י').replace(/וו/g,'ו')
-}
-function satisfiesLetters(t,s){
- if(!t.lex)return true
- const [kind,x]=t.lex
- if(/[a-z0-9]/i.test(s))return false
- const w=plain(s).replace(/[^א-ת]/g,'')
- return kind==='length'?w.length===x:kind==='start'?w.startsWith(x):kind==='end'?w.endsWith(x):w.replace(/[ךםןףץ]/g,c=>'כמנפצ'['ךםןףץ'.indexOf(c)]).includes(x)
-}
 // Keep all known forms available for cross-topic typo rejection from the
 // first answer. Expand the lookup maps only for topics actually played.
 // Enumerable getters preserve the room's per-round {...topic,adjust} copy.
 const lexicon=new Set(knownForms.split(' '))
+// Hebrew spelling help for every question. Built from forms that an answer
+// lists together, so a known word only joins its own concept. See build.cjs.
+const looseKey=s=>plain(s).replace(/[ךםןףץ]/g,c=>'כמנפצ'['ךםןףץ'.indexOf(c)])
+const skeletonOf=k=>k[0]+k.slice(1).replace(/[וי]/g,'').replace(/א$/,'ה')
+const skeletons=new WeakMap()
+// Names of people and places do not inflect: אלון is not אלונים and גשר is not הגושרים.
+const properIds=new Set(['states','cities','basket','seaBorder','aleph','q9998f4ef7429','qe72e00318a7f','q3c2e2a8e0343','qe6657ccf9b76','qcf4105fa98fd'])
+function properNames(t){
+ return properIds.has(t.id)||['names','map-il','israel'].includes(t.family)||['world','names'].includes(t.domain)||
+  /^(?:שם של )?(?:עיר|מדינה|הר|נהר|נחל|אתר|יישוב|קיבוץ|מושב|אי|אגם) /.test(t.main||t.prompt||t.sourceMain||'')
+}
+// Full and defective spelling (מלא/חסר) of a word that no list knows yet:
+// the shorter spelling only drops ו or י, and a final א may stand for ה.
+// The letter order stays. A listed defective form (טגון) never licenses a
+// new full one (טגיון): letters are added only to the answer's main word.
+function dropsVowelLetters(long,short){
+ long=long.replace(/א$/,'ה');short=short.replace(/א$/,'ה')
+ if(long===short)return true
+ // Permit one inferred spelling difference. Longer variants need explicit
+ // evidence, otherwise arbitrary strings of vavs/yods match a real answer.
+ if(long.length!==short.length+1||long[0]!==short[0])return false
+ let j=0
+ for(const c of long){
+  if(j<short.length&&c===short[j])j++
+  else if(c!=='ו'&&c!=='י')return false
+ }
+ return j===short.length
+}
+// A plural or spelling that another answer lists with its singular. A word
+// can have two senses: מלונים are melons, and a hotel's plural is מלונות. So
+// an answer that lists its own plural does not take a different one, and a
+// singular never reaches a plural answer: ספרה (digit) is not ספרות (literature).
+function listedPartner(topic,s){
+ if(topic.prefix||topic.type!=='R'||properNames(topic))return null
+ const p=plain(s),found=new Set()
+ for(const text of new Set([p,p.replace(/^ה(?=[א-ת]{3})/,'')])){
+  const plural=/(?:ים|ות)$/.test(text)
+  for(const key of formEquivalents.get(looseKey(text))?.split(' ')||[]){
+   const e=topic.map.get(key)
+   if(!e||e.derived||!plural&&/(?:ימ|ות)$/.test(key))continue
+   if(plural&&e.forms.some(f=>/(?:ים|ות)$/.test(plain(f))&&normalize(f)!==normalize(text)&&!/ /.test(plain(f))))continue
+   found.add(e)
+  }
+ }
+ return found.size===1?[...found][0]:null
+}
+function spellingVariant(topic,keys){
+ let index=skeletons.get(topic.map)
+ if(!index){
+  index=new Map()
+  for(const [k,e] of topic.map){
+   if(e.derived||k.length<3||/[^א-ת]/.test(k))continue
+   const s=skeletonOf(k)
+   if(s.length<3)continue
+   if(!index.has(s))index.set(s,[])
+   index.get(s).push([k,e])
+  }
+  skeletons.set(topic.map,index)
+ }
+ for(const k of keys){
+  if(k.length<3||lexicon.has(k)||/[^א-ת]/.test(k))continue
+  const found=new Set((index.get(skeletonOf(k))||[])
+   .filter(([form,e])=>dropsVowelLetters(form,k)||form===e.key&&dropsVowelLetters(k,form)).map(([,e])=>e))
+  if(found.size===1)return [...found][0]
+ }
+ return null
+}
 function answerIndex(topic){
  if(topic.indexed)return topic.indexed
  const map=new Map(),entries=[]
@@ -195,6 +235,7 @@ function formsFor(s,topic){
   for(const text of new Set([v,stripped])){
    const k=normalize(text)
    keys.add(k)
+   if(properNames(topic))continue
    // A singular may name a concept listed only in the plural here
    // (כפכף for כפכפים). Only this question's own map can accept it.
    // Single words only: compound order and combinations stay symmetric.
@@ -240,16 +281,6 @@ function cookingPhrase(t,s){
 }
 // Suggestions are separate from scoring. The room still verifies the complete
 // word with typos disabled, and the original clock never pauses.
-function oneEdit(a,b){
- if(Math.abs(a.length-b.length)>1)return false
- if(a.length<b.length)return oneEdit(b,a)
- let k=0
- while(k<b.length&&a[k]===b[k])k++
- if(a.length>b.length)return a.slice(k+1)===b.slice(k)
- if(k===a.length)return false
- if(a.slice(k+1)===b.slice(k+1))return true
- return a[k]===b[k+1]&&a[k+1]===b[k]&&a.slice(k+2)===b.slice(k+2)
-}
 function correctionFor(t,s){
  if(!s||s.length>50||t.lex||t.prefix||['states','aleph','seaBorder','cities','basket'].includes(t.id))return null
  const text=plain(s),key=normalize(text)
@@ -305,6 +336,8 @@ function retryText(t,s,guess=correctionFor(t,s)){
 }
 function resolve(topic,s,typos=true){
  if(!satisfiesLetters(topic,s))return null
+ // Normalization usually folds doubled yods. A shake (שייק) is not a cheque (שיק).
+ if(topic.id==='qbf42cf9c8fd2'&&/שיי+ק/.test(plain(s)))return null
  if(topic.lex){const entry=topic.map.get(normalize(s));return entry?.forms.some(f=>plain(s)===plain(f))?entry:null}
  if(!topic.prefix){
   const direct=topic.map.get(normalize(s))
@@ -352,11 +385,18 @@ function resolve(topic,s,typos=true){
  }
  const keys=formsFor(s,topic)
  for(const k of keys)if(topic.map.has(k))return topic.map.get(k)
+ const partner=listedPartner(topic,s)
+ if(partner)return partner
  const inferred=infer(topic,s)
  if(inferred)return inferred
  const category=categoryForm(topic,s)
  if(category)return category
  if(composable.has(topic.id)&&/ ו[א-ת]{2}| עם /.test(plain(s)))return null
+ if(!topic.prefix&&topic.type==='R'&&!properNames(topic)){
+  const plainKey=normalize(s),bare=normalize(plain(s).replace(/^ה(?=[א-ת]{3})/,''))
+  const variant=spellingVariant(topic,[plainKey,bare])
+  if(variant)return variant
+ }
  if(topic.prefix||['states','aleph','seaBorder','cities','basket'].includes(topic.id)||!typos||keys.some(k=>lexicon.has(k)))return null
  const n=keys[0]
  if(!n||n.length<5||/\d|^(לא |בלי |אין )/.test(plain(s)))return null
@@ -388,29 +428,6 @@ function categoryForm(t,s){
  }
  return null
 }
-// Preserve the ID index for in-flight games and old daily snapshots only.
-const indexedQuestion=t=>!!t&&!t.reference&&!t.lex&&t.id!=='aleph'
-const historyQuestions=catalog.filter(indexedQuestion)
-const playable=t=>t?.approved===true
-const activeQuestions=historyQuestions.filter(playable)
-// Six seen flags per character. Only question positions, never answers or
-// identities, travel with a join request. A stale or malformed mask is ignored.
-const historyChars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
-function packHistory(positions,size){
- const mask=new Uint8Array(Math.ceil(size/6))
- for(const i of positions)if(Number.isInteger(i)&&i>=0&&i<size)mask[Math.floor(i/6)]|=1<<(i%6)
- return Array.from(mask,n=>historyChars[n]).join('')
-}
-function readHistory(mask,size){
- if(typeof mask!=='string'||mask.length!==Math.ceil(size/6)||/[^A-Za-z0-9_-]/.test(mask))return []
- const ids=[]
- for(let j=0;j<mask.length;j++){
-  let flags=historyChars.indexOf(mask[j])
-  for(let k=0;flags;k++,flags>>=1)if((flags&1)&&j*6+k<size)ids.push(j*6+k)
- }
- return ids
-}
-const questionIndex=new Map(catalog.map(t=>[t.id,t]))
 const leaders={
  ice:/^(?:גלידת|גלידה בטעם|גלידה|טעם) /,
  soup:/^מרק /,salads:/^סלט /,cakes:/^עוגת /,pizza:/^(?:פיצה עם|פיצה|תוספת) /,
@@ -537,7 +554,6 @@ if(Array.isArray(oldDiscoveries))for(const row of oldDiscoveries.slice(0,350)){
 }
 // The same mix applies to a local game and to an online room. Choose only
 // among unseen prompts. Keep large subjects moving throughout a full cycle.
-const familyOf=t=>t.group||t.family||t.id
 function choosePrompt(pool,recentIds,opening){
  const recent=recentIds.slice(-8).map(id=>questionIndex.get(id)).filter(Boolean)
  const families=new Set(recent.map(familyOf))
@@ -593,6 +609,22 @@ function exampleBands(t){
  const rows=Array.from({length:6},()=>[])
  for(const entry of t.entries)if(!entry.derived)rows[effectiveRank(t,entry)].push(entry.word)
  return rows
+}
+// Sent to the browser only after a reveal. The ladder follows the room's
+// learned shifts, so its examples match the tiers that were just scored.
+function ladderFor(t){
+ return exampleBands(t).map(row=>({examples:row.slice(0,3),size:row.length}))
+}
+// A locked answer that is itself a listed answer of the band it scored in.
+function listedAnswer(t,result){
+ const entry=result?.key&&!result.derived&&!result.judged&&t.map.get(result.key)
+ return !!entry&&!entry.derived&&entry.key===result.key&&effectiveRank(t,entry)===result.rank
+}
+// The full list for one revealed question, at the base tiers the dictionary shows.
+function answerSheet(t){
+ const forms={}
+ for(const e of t.entries)if(!e.derived&&e.forms.length>1)forms[e.word]=e.forms.slice(1)
+ return {id:t.id,prompt:t.main||t.prompt,type:t.type,rows:t.rows,forms}
 }
 function evaluateAnswer(t,s,left,learn=true,typos=true,durationMs=ROUND_MS){
  const match=resolve(t,s,typos)

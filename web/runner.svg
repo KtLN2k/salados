@@ -4,13 +4,13 @@
 <pattern id="d" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.1" stroke="none"/></pattern>
 <path id="glint" d="M0-29Q3-3 22 0Q3 3 0 29Q-3 3-22 0Q-3-3 0-29Z"/>
 <style>
-#front{transform-origin:400px 425px;animation:kick 1.16s ease-in-out infinite}
-#back{transform-origin:305px 412px;animation:kick 1.16s ease-in-out infinite reverse}
-#head{transform-origin:350px 400px;animation:nod 1.16s ease-in-out infinite}
-#leaf{transform-origin:370px 161px;animation:wind 1.16s ease-in-out infinite}
-#speed{animation:pass .72s ease-in-out infinite alternate}
-#shine{animation:flash 3.48s ease-in-out infinite;transform-origin:458px 260px}
-#fist{animation:pump 1.16s ease-in-out infinite}
+#front{transform-origin:400px 425px;animation:kick 1.16s ease-in-out}
+#back{transform-origin:305px 412px;animation:kick 1.16s ease-in-out reverse}
+#head{transform-origin:350px 400px;animation:nod 1.16s ease-in-out}
+#leaf{transform-origin:370px 161px;animation:wind 1.16s ease-in-out}
+#speed{animation:pass .72s ease-in-out 2 alternate}
+#shine{animation:flash 3.48s ease-in-out both;transform-origin:458px 260px}
+#fist{animation:pump 1.16s ease-in-out}
 @keyframes kick{50%{transform:rotate(-9deg)}}
 @keyframes pump{50%{transform:translate(-10px,13px)}}
 @keyframes wind{50%{transform:rotate(-12deg)}}

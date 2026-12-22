@@ -6,7 +6,7 @@ import cards from '../tools/ball.js'
 
 const source=f=>readFileSync(f,'utf8')
 const api=source('worker/index.js').split('function addPlayer')[0]
-const ctx=runInNewContext([source('web/bank.js'),source('web/players.js'),source('worker/ball.js'),api,
+const ctx=runInNewContext([source('worker/bank.js'),source('web/players.js'),source('worker/ball.js'),api,
  '({activeQuestions,historyQuestions,answerCount,questionIndex,priorQuestions,legacyIDs,readRaceHistory,packHistory,noteRaceHistory,noteBallHistory,drawBallCard,resolve,evaluateAnswer,racePoints,tally,normalize,plain,describes,qualifierReach})'
 ].join('\n;\n'),{ballCards:cards})
 const {historyQuestions:all,questionIndex:byId}=ctx

@@ -40,35 +40,22 @@ actions.keepAlias=()=>{
 }
 
 const hallTabs=[['today','שיא היום'],['total','מצטבר היום'],['record','כל הזמנים']]
-let hallChoice=0,hallVersion=0,hallData=null
+let hallChoice=0,hallVersion=0
 const populationLabel=n=>n===1?'1 מחובר':n.toLocaleString('en-US')+' מחוברים'
 function startHall(){
  renderKitButton()
- const box=$('#hall')
- if(!box||/^\d{6}$/.test(codeFromURL()))return
+ if(!$('#hall')||/^\d{6}$/.test(codeFromURL()))return
  lobbyNews.check()
- box.innerHTML='<div class="league-title"><strong>'+icon('trophy')+' המובילים</strong><span id="population" title="שחקנים פעילים ב־50 השניות האחרונות">בודקים חיבור…</span></div>'+
-  '<div id="queue-count" role="status"></div><div class="board-tabs" role="group" aria-label="סוג הדירוג">'+hallTabs.map((t,i)=>'<button data-act="switchTable:'+i+'" aria-pressed="'+(i===hallChoice)+'">'+t[1]+'</button>').join('')+'</div>'+
-  '<div id="board-rows"><div class="empty-board">טוענים תוצאות…</div></div>'+
-  '<div class="board-tail"><span id="my-position">ראש בראש · 7 שאלות</span><button data-act="seeBoard">לטבלה המלאה</button></div>'
  refreshHall()
 }
-function visibleRacers(data,limit){
- const row=p=>'<div class="league-entry'+(p.mine?' own':'')+'"><strong>'+p.place+'</strong>'+portrait(p.fruit,'',p.look)+'<span>'+labelName(p.nickname)+(p.mine?' · אני':'')+'</span><b>'+racePoints(p.score)+'</b></div>'
- if(!data.rows.length)return '<div class="empty-board"><b>קו הזינוק פנוי!</b><span>סיימו ראש בראש עם ניקוד כדי להופיע כאן</span></div>'
- const list=data.rows.slice(0,limit)
- return list.map(row).join('')+(limit===20&&data.mine&&!list.some(p=>p.mine)?'<div class="my-row">'+row(data.mine)+'</div>':'')
-}
 actions.switchTable=i=>{
- if(!hallRoot()||!hallTabs[i]||i===hallChoice)return
- hallChoice=i;hallData=null
+ if(!$('#standings')||!hallTabs[i]||i===hallChoice)return
+ hallChoice=i
  document.querySelectorAll('.board-tabs button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j?'true':'false'))
  $('#board-rows').innerHTML='<div class="empty-board">טוענים תוצאות…</div>'
- $('#my-position').textContent='ראש בראש · 7 שאלות'
- if($('#standings')){
-  delete $('#board-rows').dataset.version
-  $('#board-context').textContent=boardContext()
- }
+ $('#my-position').textContent='טוענים…'
+ delete $('#board-rows').dataset.version
+ $('#board-context').textContent=boardContext()
  refreshHall()
 }
 // The full standings are a page, with a shareable route and browser back.
@@ -88,7 +75,6 @@ function openBoard(){
   '<div class="leader-context"><span id="board-context">'+boardContext()+'</span><strong id="my-position" role="status">טוענים…</strong></div>'+
   '<div id="board-rows"><div class="empty-board">טוענים תוצאות…</div></div>'+
   '<p class="leader-rules">עד 20 המובילים בראש בראש מדורג. בשוויון חולקים מקום. הדירוג היומי מתאפס בחצות לפי שעון ישראל.</p></section>')
- if(hallData?.mode===hallTabs[hallChoice][0]){drawTable(hallData);updatePersonal(hallData)}
  $('#league-title').focus({preventScroll:true})
  refreshHall()
 }
@@ -130,32 +116,34 @@ window.addEventListener('hashchange',()=>{
 async function refreshHall(){
  if(document.hidden||net?.display||displayHash)return
  const hall=hallRoot(),ver=++hallVersion
+ const standings=$('#standings')
+ const needsProfile=hall||$('#locker')||$('.pick-fruit')
  try{
-  const d=await roomRequest({action:hall||$('#locker')||$('.pick-fruit')?'board':'pulse',token:playerKey(),mode:hallTabs[hallChoice][0]})
+  const d=await roomRequest({action:needsProfile?'board':'pulse',token:playerKey(),mode:standings?hallTabs[hallChoice][0]:'lobby',crews:!!needsProfile&&!standings})
   if(hallVersion!==ver)return
-  updateCareer(d.points)
+  updateCareer(d.points,d.crew)
   if(!hall?.isConnected)return
-  hallData=d
-  if($('#hall'))lobbyNews.check()
   $('#population').textContent=populationLabel(d.online)
+  $('#population').className='connected'
+  if(!standings)return
   const waiting=d.waitingCount||0
   $('#queue-count').textContent=waiting===0?'כרגע אין ממתינים לראש בראש':waiting===1?'שחקן אחד מחפש יריב עכשיו':waiting.toLocaleString('en-US')+' שחקנים מחפשים יריב'
   $('#queue-count').className=waiting?'queue-active':''
-  $('#population').className='connected'
-  if($('#standings'))drawTable(d)
-  else $('#board-rows').innerHTML=visibleRacers(d,3)
-  if(!$('#standings'))$('#my-position').textContent=d.mine?'מקום '+d.mine.place+' · '+racePoints(d.mine.score):hallChoice===2?'שיא במשחק אחד':'איפוס בחצות · ישראל'
-  if($('#standings'))updatePersonal(d)
+  drawTable(d)
+  updatePersonal(d)
  }catch{
   if(!hall?.isConnected||hallVersion!==ver)return
   hallOffline()
+  if(!standings)return
   $('#board-rows').innerHTML='<div class="empty-board">אין חיבור לטבלה. מנסים שוב…</div>'
-  if($('#standings'))delete $('#board-rows').dataset.version
+  delete $('#board-rows').dataset.version
  }
 }
 function hallOffline(){
+ if($('#crew-score'))$('#crew-score').textContent='אין חיבור. נעדכן את התוצאה כשיתחדש.'
  if(!$('#population'))return
  $('#population').textContent='אין חיבור';$('#population').className=''
+ if(!$('#standings'))return
  $('#queue-count').textContent='ממתינים לחיבור מחדש';$('#queue-count').className=''
  $('#my-position').textContent='הנתונים אינם עדכניים'
 }
@@ -235,4 +223,62 @@ function syncOffer(r){
   const states={declined:'המשחק החוזר נדחה',withdrawn:'ההזמנה בוטלה',expired:'חלון ההזמנה הסתיים',left:'היריב חזר ללובי'}
   action.innerHTML='<p>'+states[state]+'</p>'
  }
+}
+
+// The color challenge is separate from local room teams and ranked standings.
+const crewNames=['אדום','כחול']
+let myCrew=null
+function crewMeter(teams){
+ const [red,blue]=teams.map(t=>t.score)
+ const width=red+blue?100*red/(red+blue):50
+ return '<span class="crew-meter" aria-hidden="true"><i style="width:'+width+'%"></i></span>'
+}
+function renderCrew(crew){
+ myCrew=crew
+ const button=$('.crew-link')
+ if(button){
+  button.innerHTML='<span>אדום נגד כחול</span><b class="side-'+crew.side+'">אני ב'+crewNames[crew.side]+'</b>'+crewMeter(crew.teams)
+  const seen=load('crew-seen',0)
+  if(crew.wins>seen){
+   const prize=teamPrizes[crew.wins-1]
+   flagNotice('הצבע שלכם ניצח! '+(prize?'נפתח במחסן · '+prize.title:'ניצחונות באוסף · '+crew.wins))
+   save('crew-seen',crew.wins)
+  }
+ }
+ if($('#crew-score'))paintCrew()
+}
+function paintCrew(){
+ const target=$('#crew-score'),d=myCrew
+ if(!target||!d)return
+ const number=n=>n.toLocaleString('en-US')
+ const {teams,side,last}=d
+ const cards=teams.map(({score,racers},i)=>'<div class="crew-card side-'+i+'">'+
+  '<b>'+crewNames[i]+(side===i?' · אנחנו':'')+'</b>'+actor(i?8:9,score>teams[1-i].score?'win':'idle','crew-fruit',0,i?2:0)+
+  '<strong dir="ltr">'+number(score)+'</strong><small>'+(racers===1?'שחקן אחד תרם':racers?number(racers)+' תרמו נקודות':'מחכים לנקודות')+'</small></div>').join('')
+ let recap=''
+ if(last){
+  const winner=last.red===last.blue?-1:Number(last.blue>last.red)
+  const won=winner===last.side
+  const date=last.day.split('-').slice(1).reverse().join('.')
+  recap='<p class="crew-recap">'+date+' · '+(winner<0?'תיקו':won?'ניצחתם עם '+crewNames[winner]:crewNames[winner]+' ניצח')+' · אדום '+number(last.red)+' / כחול '+number(last.blue)+'</p>'
+ }
+ target.innerHTML='<div class="crew-cards">'+cards+'</div>'+crewMeter(teams)+
+  '<p class="crew-mine">התרומה שלך היום · '+number(d.points)+' נק׳</p>'+recap
+ const prize=teamPrizes[d.wins]
+ $('#crew-reward').innerHTML=(prize?'<b>הפרס הבא · '+prize.title+'</b><span>ניצחונות <bdi dir="ltr">'+d.wins+' / '+teamPrizes.length+'</bdi></span>':'<b>כל פרסי הקבוצות פתוחים!</b><span>'+number(d.wins)+' ניצחונות</span>')
+ $('#crew-locker').textContent=prize?'הצצה לפרס במחסן':'למחסן שלי'
+}
+actions.crews=()=>{
+ modal('אדום נגד כחול','<section id="crews"><div id="crew-score">מתחברים לתחרות…</div>'+
+  '<p>בכל יום מקבלים צבע אוטומטית. כל נקודה במרוץ מילים מצטרפת לצבע שלכם. בראש בראש מדורג הנקודות נוספות בסוף השאלה השביעית.</p>'+
+  '<p>בחצות לפי שעון ישראל הצבע עם הכי הרבה נקודות מנצח. תרמתם לניצחון? בכל אחד מששת הניצחונות הראשונים ייפתח פריט במחסן. בתיקו אין פרס.</p>'+
+  '<div id="crew-reward"></div><button id="crew-locker" class="spark-send" data-act="crewLocker">למחסן שלי</button></section>')
+ paintCrew()
+ refreshHall()
+}
+actions.crewLocker=()=>{
+ actions.close()
+ openLocker()
+ const prize=teamPrizes[crewWinsCount]
+ if(prize)actions.inspectPrize(prize)
 }

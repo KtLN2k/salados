@@ -3,7 +3,40 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {dbForPreview} from './sqlite.mjs'
 import worker from '../dist/server/index.js'
-const questions=runInNewContext(readFileSync('web/bank.js','utf8')+';questionIndex')
+const questions=runInNewContext(readFileSync('worker/bank.js','utf8')+';questionIndex')
+const bank=runInNewContext(readFileSync('worker/bank.js','utf8')+';'+readFileSync('worker/duel.js','utf8')+';({questionIndex,playable,packHistory,historyQuestions,computerMove,computerLevel,effectiveRank,evaluateAnswer})')
+// The computer follows the score gap. It blends sparse crowd counts with the
+// editorial bands, and never reads the player's answer.
+{
+ const t=bank.questionIndex.get('animals'),start=1e6,none=new Map()
+ assert.deepEqual([-500,-151,-150,0,150,151,500].map(bank.computerLevel),[-1,-1,0,0,0,1,1])
+ const sample=(lead,counts=none,n=400)=>Array.from({length:n},()=>bank.computerMove(t,counts,start,lead))
+ const mean=list=>list.reduce((n,m)=>n+m.answer.rank,0)/list.length
+ const easy=sample(-500),even=sample(0),hard=sample(500)
+ for(const [list,low,high] of [[easy,6000,18000],[even,3500,13000],[hard,2500,9000]]){
+  assert(list.every(m=>m.at-start>=low&&m.at-start<=high&&m.answer.score>0))
+ }
+ assert(easy.every(m=>m.level===-1)&&even.every(m=>m.level===0)&&hard.every(m=>m.level===1))
+ assert(mean(easy)<mean(even)&&mean(even)<mean(hard),[mean(easy),mean(even),mean(hard)].join())
+ assert(even.every(m=>m.answer.rank<=2),'without counts the computer plays the first three bands')
+ const rare=t.entries.find(e=>e.i===5&&!e.derived)
+ const once=sample(0,new Map([[rare.key,1]]),2000).filter(m=>m.answer.key===rare.key).length
+ assert(once<300,'one recorded answer is not the computer habit: '+once)
+ const broad=sample(0,new Map([[rare.key,1e6]]),200).filter(m=>m.answer.key===rare.key).length
+ assert(broad>=199,'broad evidence is followed: '+broad)
+ // Frequency can reverse adjacent bands. Decide difficulty from the actual
+ // score for this round, with the same two draws in both cases.
+ const common=t.entries.find(e=>e.i===0),other=t.entries.find(e=>e.i===1)
+ const adjusted={...t,entries:[common,other],adjust:{[common.key]:1,[other.key]:-1}}
+ for(const lead of [-151,151]){
+  const rolls=[0,.9,0]
+  const move=runInNewContext(readFileSync('worker/duel.js','utf8')+';computerMove',{
+   rand:n=>Math.floor(n*rolls.shift()),ROUND_MS:25000,
+   ...bank
+  })
+  assert.equal(move(adjusted,none,start,lead).answer.key,lead<0?other.key:common.key)
+ }
+}
 const DB=dbForPreview()
 const tokens=Array.from({length:100},()=>crypto.randomUUID())
 let time=Date.now()
@@ -161,7 +194,8 @@ console.log('20 concurrent seats, answers and synchronized totals passed',Math.r
   const e=t.entries.find(e=>e.i===4)
   if(!e)continue
   chosen.set(t.id,e)
-  for(const key of ['@rounds','@total',e.key])db.prepare('INSERT INTO question_counts VALUES(?,?,1)').bind(t.id,key).run()
+  // Broad crowd evidence outweighs the editorial prior, so the computer plays it.
+  for(const [key,n] of [['@rounds',1],['@total',1],[e.key,1e9]])db.prepare('INSERT INTO question_counts VALUES(?,?,?)').bind(t.id,key,n).run()
   if(chosen.size===7)break
  }
  const token=crypto.randomUUID()
@@ -194,15 +228,16 @@ console.log('20 concurrent seats, answers and synchronized totals passed',Math.r
    state=await call(token,'answer',state,{word})
    assert.equal(state.phase,'play')
    assert(!state.players[0].done)
-   time=state.start+14000
+   // The player trails after the first round, so the computer slows down.
+   time=state.start+18100
    state=await call(token,'sync',state)
   }
   assert.equal(state.phase,'results')
   const bot=state.players[0].result
   assert.equal(bot.word,expected.word)
   assert.equal(bot.rank,4)
-  assert(bot.score>=524&&bot.score<=543)
-  assert.equal(db.prepare('SELECT uses FROM question_counts WHERE topic=? AND answer_key=?').bind(id,expected.key).first().uses,1)
+  assert(bot.score>=(i===1?524:514)&&bot.score<=543,bot.score)
+  assert.equal(db.prepare('SELECT uses FROM question_counts WHERE topic=? AND answer_key=?').bind(id,expected.key).first().uses,1e9)
   time=state.autoAt
   state=await call(token,'sync',state)
  }
@@ -230,4 +265,39 @@ console.log('20 concurrent seats, answers and synchronized totals passed',Math.r
  assert(choice.code&&(other.waiting||other.code===choice.code))
  assert.equal(one('SELECT count(*) n FROM rooms').n,3)
  console.log('10s queue, explicit computer choice, private history, seven unranked rounds, cold start and racing claims passed')
+ // Seen questions stay out even when only a few played ones remain unseen.
+ {
+  db.prepare('DELETE FROM question_counts').bind().run()
+  // The racing claims above still hold this browser's queue position.
+  db.prepare('DELETE FROM duel_queue').bind().run()
+  const played=[]
+  for(const t of questions.values()){
+   if(!t.approved||t.type!=='R'||t.archived||t.redirect||!bank.playable(t))continue
+   played.push(t.id)
+   for(const key of ['@rounds','@total',t.entries[0].key])db.prepare('INSERT INTO question_counts VALUES(?,?,1)').bind(t.id,key).run()
+   if(played.length===20)break
+  }
+  const seen=new Set(played.slice(0,14)),open=new Set(played.slice(14))
+  const raceSeen=bank.packHistory([...seen].map(id=>bank.historyQuestions.indexOf(bank.questionIndex.get(id))),bank.historyQuestions.length)
+  const viewer=crypto.randomUUID()
+  await wait(viewer)
+  let game=await call(viewer,'sync',await call(viewer,'computer'),{raceSeen,recent:[]})
+  const asked=[]
+  for(let i=1;i<=7;i++){
+   assert.equal(game.number,i)
+   time=game.start+200
+   game=await call(viewer,'sync',game)
+   asked.push(game.q.id)
+   game=await call(viewer,'answer',game,{word:questions.get(game.q.id).rows[0][0]})
+   time=game.start+18100
+   game=await call(viewer,'sync',game)
+   assert.equal(game.phase,'results')
+   time=game.autoAt
+   game=await call(viewer,'sync',game)
+  }
+  assert(asked.every(id=>!seen.has(id)),'a seen question came back')
+  assert(asked.slice(0,open.size).every(id=>open.has(id)),'unseen played questions come first')
+  assert.equal(new Set(asked).size,7)
+  console.log('Computer games: seen questions stay out and unseen played questions come first')
+ }
 }

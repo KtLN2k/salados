@@ -1,10 +1,10 @@
 // Only the server selects the card and closes the day. Keep the first valid
 // vote, including when multiple tabs submit different answers at once.
-const sparkReady=new WeakSet()
-async function ensureSpark(db){
- if(sparkReady.has(db))return
- for(const sql of sparkDDL)await db.prepare(sql).bind().run()
- sparkReady.add(db)
+const dailyTablesReady=new WeakSet()
+async function ensureDailyTables(db){
+ if(dailyTablesReady.has(db))return
+ for(const sql of dailyDDL)await db.prepare(sql).bind().run()
+ dailyTablesReady.add(db)
 }
 function sparkKey(s){
  return s.normalize('NFKC').replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c7]/g,'')
@@ -20,27 +20,54 @@ async function sparkBucket(card,value,day){
  // Never publish arbitrary strings. Preserve agreement on unexpected guesses.
  return card.kind==='number'?'n'+key:'w'+await judgeHash('spark/'+day+'/'+key)
 }
+const SPARK_MS=30000
 async function sparkRequest(db,b,who,now){
  if(!who)return problem('יש לרענן את העמוד')
- const day=scoreDay(now)
+ const day=scoreDay(now),starting=b.action==='sparkStart',voting=b.action==='sparkVote',leaving=b.action==='sparkLeave'
+ if((starting||voting||leaving)&&b.day!==day)return problem('החידה התחלפה. פתחו את החידה החדשה',409)
+ await ensureDailyTables(db)
+ // Only the request that creates the row sees the card and its one-use ticket.
+ // Never send either on a preview, a second tab or a reload.
+ const ticket=starting?crypto.randomUUID():null
+ if(starting){
+  if(scoreDay(now+SPARK_MS)!==day)return problem('עוד רגע חצות. אפשר להתחיל בחידה החדשה בעוד כמה שניות',409)
+  await db.prepare(`INSERT OR IGNORE INTO spark_attempts(day,player,started,ticket)
+   SELECT ?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM spark_votes WHERE day=? AND player=?)`).bind(day,who,now,ticket,day,who).run()
+ }
+ const getMine=()=>db.prepare('SELECT bucket FROM spark_votes WHERE day=? AND player=?').bind(day,who).first()
+ let mine=await getMine()
+ const attempt=mine?null:await db.prepare('SELECT started,ticket FROM spark_attempts WHERE day=? AND player=?').bind(day,who).first()
+ const end=attempt?attempt.started+SPARK_MS:0
+ if(b.action==='sparkStatus')return reply({day,played:!!mine||!!attempt&&now>=end})
+ if(!mine&&!attempt){
+  if(voting||leaving)return problem('יש להתחיל את החידה תחילה',409)
+  return reply({day,seconds:SPARK_MS/1000})
+ }
  const card=sparkFor(day)
  const {prompt,art,kind,answers,correct,why}=card
  const view={day,prompt,art,kind}
  const labels=answers.map(a=>a.split('|')[0])
  if(kind==='choice')view.options=labels
- const submitting=b.action==='sparkVote'
- if(submitting&&b.day!==day)return problem('החידה התחלפה. פתחו את החידה החדשה',409)
- const bucket=submitting?await sparkBucket(card,b.answer,day):null
- if(submitting&&bucket===null)return problem(kind==='number'?'כתבו עד חמש ספרות':'יש להזין תשובה קצרה בעברית')
- await ensureSpark(db)
- if(submitting){
-  await db.prepare('INSERT INTO spark_votes(day,player,bucket) VALUES(?,?,?) ON CONFLICT(day,player) DO NOTHING').bind(day,who,bucket).run()
+ if(!mine){
+  if(now<end&&!leaving&&!voting){
+   if(ticket===attempt.ticket)return reply({...view,ticket,end,now:Date.now()})
+   return reply({day,locked:true,end,now:Date.now()})
+  }
+  let bucket='timeout'
+  if(now<end){
+   if(b.ticket!==attempt.ticket)return problem('אפשר לענות רק בחלון שבו התחלתם',409)
+   bucket=leaving?'left':await sparkBucket(card,b.answer,day)
+   if(bucket===null)return problem(kind==='number'?'כתבו עד חמש ספרות':'יש להזין תשובה קצרה בעברית')
+  }
+  await db.prepare('INSERT OR IGNORE INTO spark_votes(day,player,bucket) VALUES(?,?,?)').bind(day,who,bucket).run()
+  mine=await getMine()
  }
- const mine=await db.prepare('SELECT bucket FROM spark_votes WHERE day=? AND player=?').bind(day,who).first()
- if(b.action==='sparkStatus')return reply({day,played:!!mine})
- if(!mine)return reply(view)
- // One snapshot for all totals. Never return other profiles or raw Hebrew.
- const rows=(await db.prepare('SELECT bucket,count(*) AS n FROM spark_votes WHERE day=? GROUP BY bucket ORDER BY n DESC,bucket').bind(day).all()).results
+ // Count an abandoned tab even if its browser never delivered a close event.
+ const rows=(await db.prepare(`SELECT bucket,count(*) AS n FROM (
+  SELECT bucket FROM spark_votes WHERE day=?
+  UNION ALL SELECT 'timeout' FROM spark_attempts a WHERE a.day=? AND a.started<=?
+   AND NOT EXISTS(SELECT 1 FROM spark_votes v WHERE v.day=a.day AND v.player=a.player)
+ ) GROUP BY bucket ORDER BY n DESC,bucket`).bind(day,day,now-SPARK_MS).all()).results
  const counts=new Map(rows.map(r=>[r.bucket,r.n]))
  const total=rows.reduce((s,r)=>s+r.n,0)
  const matched=counts.get(mine.bucket)
@@ -55,8 +82,9 @@ async function sparkRequest(db,b,who,now){
   for(const {bucket:k} of rows)if(k.startsWith('n')&&(distribution.length<6||k===mine.bucket))add(k,k.slice(1))
  }
  if(mine.bucket.startsWith('w'))add(mine.bucket,'התשובה שלך')
+ for(const [key,label] of [['timeout','נגמר הזמן'],['left','יצאו בלי לענות']])if(counts.has(key))add(key,label)
  const rest=total-distribution.reduce((s,r)=>s+r.n,0)
  if(kind!=='choice')distribution.sort((a,b)=>b.n-a.n)
  if(rest)distribution.push({label:'תשובות אחרות',n:rest})
- return reply({...view,result:{total,passed,failed:total-passed,matched,distribution,solution:labels[correct],won:mine.bucket===String(correct),why}})
+ return reply({...view,result:{forfeit:mine.bucket==='timeout'||mine.bucket==='left'?mine.bucket:undefined,total,passed,failed:total-passed,matched,distribution,solution:labels[correct],won:mine.bucket===String(correct),why}})
 }

@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {dbForPreview} from './sqlite.mjs'
 import worker from '../dist/server/index.js'
-const questions=runInNewContext(readFileSync('web/bank.js','utf8')+';questionIndex')
+const questions=runInNewContext(readFileSync('worker/bank.js','utf8')+';questionIndex')
 const DB=dbForPreview()
 const tokens=Array.from({length:100},()=>crypto.randomUUID())
 let time=Date.now()
@@ -21,6 +21,7 @@ assert.equal((await get(70)).online,1)
 assert.equal((await get(70)).online,1)
 await request(71,'pulse')
 assert.equal((await get(70)).online,2)
+assert.deepEqual(await get(70,'lobby'),{online:2,points:0})
 time+=51000
 assert.equal((await get(71)).online,1)
 assert.equal((await get(71)).rows.length,0)

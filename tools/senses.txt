@@ -8,3 +8,5 @@ q3dafe907acd1|book,books
 dairy|white
 saveContact q5b92a14fcdd9 q9c56d8a53d3e q274516f57e55 q370f2083c284 qd03c457c20db q02f49e512c5b qe23b15f02f1f qa691ea596dc7 qe61e84e2df8a q3a0583b0f7ee q47aa7eeac465 q14f76a7db3a0|סמארטפון,סמארטפונים,מכשיר סלולרי,mobile phone,cellphone,smartphone,טלפונים,פלאפונים,טלפונים ניידים,טלפונים סלולריים
 class|ספרה
+q5e85b8097ac8|spoon,spoons
+q33bf6dab44ca|egg,eggs,ביצים

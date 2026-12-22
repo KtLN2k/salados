@@ -42,7 +42,7 @@ async function findDuel(db,b,now,who){
   }
   const computerAt=ticket.joined+COMPUTER_WAIT
   if(computer&&now<computerAt)return reply({waiting:true,now:Date.now(),computerAt})
-  const other=computer?{token:crypto.randomUUID(),fruit:(ticket.fruit+1+rand(7))%8,nickname:'המחשב'}:await db.prepare('SELECT token,fruit,player,nickname,look FROM duel_queue WHERE code IS NULL AND token<>? AND expires>? AND ((player IS NULL AND ? IS NULL) OR (player IS NOT NULL AND player<>?)) ORDER BY joined,token LIMIT 1').bind(token,now,ticket.player,ticket.player).first()
+  const other=computer?{token:crypto.randomUUID(),fruit:(ticket.fruit+1+rand(unlockAt[0].length-1))%unlockAt[0].length,nickname:'המחשב'}:await db.prepare('SELECT token,fruit,player,nickname,look FROM duel_queue WHERE code IS NULL AND token<>? AND expires>? AND ((player IS NULL AND ? IS NULL) OR (player IS NOT NULL AND player<>?)) ORDER BY joined,token LIMIT 1').bind(token,now,ticket.player,ticket.player).first()
   if(!other)return reply({waiting:true,now:Date.now(),computerAt,...(!existing||b.population?await population(db,now):{})})
   const code=numericCode(),names=shuffle(nicknames)
   const r={code,host:0,seq:0,phase:'lobby',number:0,players:[],deck:[],recent:[],limit:2,length:7,unique:false,teams:false,turn:crypto.randomUUID()}
@@ -76,7 +76,7 @@ function endDuel(r,now,reason){
  r.reason=reason;r.revealed=now
  if(reason==='complete'&&!r.computer)r.replay={state:r.leftAfterFinish?'left':'open',until:now+90000}
  if(reason==='abandoned'||reason==='unconfirmed'){
-  r.q=null;delete r.samples;delete r.avoid
+  r.q=null;delete r.samples;delete r.avoid;delete r.share
   for(const p of r.players){p.answers=[];delete p.result}
  }
 }
@@ -122,15 +122,35 @@ async function progressDuel(r,me,now,db,b){
 
 // Sample anonymous player choices in proportion to their frequency. Only
 // display curated labels, never raw player text, profile data or custom phrases.
-function computerMove(topic,counts,start){
+// Sparse counts are blended with the editorial bands, so one earlier player's
+// word does not become the computer's habit. The level follows the score gap
+// at the start of the question: a trailing player meets commoner, slower
+// answers, and a leading player meets rarer, faster ones. Neither changes how
+// the player's own answer is scored.
+function computerMove(topic,counts,start,lead=0){
  const entries=topic.entries.filter(e=>!e.derived)
  const total=entries.reduce((n,e)=>n+(counts.get(e.key)||0),0)
- let draw=rand(total)
- const previous=total&&entries.find(e=>(draw-=counts.get(e.key)||0)<0)
- const pool=previous?[previous]:entries.filter(e=>e.i<=2)
- const entry=pool[rand(pool.length)],delay=3500+rand(9501)
+ const basic=entries.filter(e=>e.i<=2)
+ const pick=()=>{
+  if(total&&rand(total+20)<total){
+   let draw=rand(total)
+   const previous=entries.find(e=>(draw-=counts.get(e.key)||0)<0)
+   if(previous)return previous
+  }
+  return basic[rand(basic.length)]
+ }
+ const level=computerLevel(lead)
+ let entry=pick()
+ if(level){
+  const other=pick()
+  if(level*(effectiveRank(topic,other)-effectiveRank(topic,entry))>0)entry=other
+ }
+ const delay=level<0?6000+rand(12001):level>0?2500+rand(6501):3500+rand(9501)
  const {word,key,score,rank,speed,ageBonus}=evaluateAnswer(topic,entry.word,ROUND_MS-delay,false,false)
- return {at:start+delay,answer:{word,key,score,rank,speed,ageBonus,shift:rank-entry.i}}
+ return {at:start+delay,level,answer:{word,key,score,rank,speed,ageBonus,shift:rank-entry.i}}
+}
+function computerLevel(lead){
+ return lead<-150?-1:lead>150?1:0
 }
 
 const replayActions=['offer','accept','decline','withdraw']

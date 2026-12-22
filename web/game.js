@@ -1,5 +1,10 @@
 const $=q=>document.querySelector(q),main=$('main'),dialog=$('dialog'),footer=$('footer')
 const icons={
+keypad:'<rect x="2" y="3" width="20" height="18" rx="2"/><path stroke-width="2.6" d="M6 8h2m3 0h2m3 0h2M6 12h2m3 0h2m3 0h2M9 16h6"/>',
+menu:'<path d="M2 5h20M2 12h20M2 19h20"/>',
+help:'<circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14v.4M12 16v2"/>',
+news:'<path stroke-linejoin="round" d="M2 3h20v14H10l-5 4v-4H2ZM7 8h10M7 12h7"/>',
+pencil:'<path d="M3 21L4 15 17 2 22 7 9 20Z M14 5L19 10M4 15L9 20"/>',
 sound:'<path d="M2 9H6L12 4V20L6 15H2Z" fill="currentColor"/><path d="M16 8Q20 12 16 16M19 4Q27 12 19 20"/>',
 mute:'<path d="M2 9H6L12 4V20L6 15H2Z" fill="currentColor"/><path d="M16 9L22 15M16 15L22 9"/>',
 play:'<path d="M5 3 21 12 5 21Z" fill="currentColor"/>',
@@ -28,8 +33,7 @@ let game=null,frame,clock=null
 function header(){
  const muted=soundPrefs.muted
  const sound='<button class="sound" aria-label="'+(muted?'הפעלת צלילים':'השתקה')+'" data-act="sound">'+icon(muted?'mute':'sound')+'</button>'
- const replay=document.body.classList.contains('home')&&!matchMedia('(prefers-reduced-motion: reduce)').matches
- const markButton='<button aria-label="'+(replay?'הפעלת הפתיח של סלאדוס':'סלאדוס, תפריט ראשי')+'" class="mini" data-act="'+(replay?'intro':'exit')+'">'+mark+'<img src="brand.svg" alt=""></button>'
+ const markButton='<button aria-label="סלאדוס, תפריט ראשי" class="mini" data-act="exit">'+mark+'<img src="brand.svg" alt=""></button>'
  const sub=$('#preferences,#net-setup,#locker,#alias-screen,#standings')
  const bar=$('header')
  bar.classList.toggle('sub-nav',!!sub)
@@ -39,18 +43,17 @@ function header(){
   bar.innerHTML=markButton.replace('data-act="exit"','data-act="'+target+'"')+'<div class="tools">'+back+(sub.id==='preferences'?'':sound)+'</div>'
   return
  }
- const gear=document.body.classList.contains('home')?'<a class="gear" href="#settings" aria-label="הגדרות" title="הגדרות">'+icon('gear')+'<span>הגדרות</span></a>':''
- const spark=gear&&typeof dailySpark!=='undefined'?'<div class="spark-anchor">'+dailySpark.button()+'</div>':''
- $('header').innerHTML=markButton+'<div class="tools">'+spark+(!game?lobbyNews.controls():(game.done?'':btn('יציאה','exit','x','exit')))+sound+gear+'</div>'
+ if($('#hall'))bar.innerHTML=lobbyNews.homeBar()
+ else bar.innerHTML=markButton+'<div class="tools">'+(!game?lobbyNews.controls():(game.done?'':btn('יציאה','exit','x','exit')))+sound+'</div>'
  lobbyNews.mounted()
 }
-function show(html,bg='#bcaaff',home=false){
+function show(html,bg='var(--ice)',home=false){
  cancelAnimationFrame(frame);clock=null
  document.body.className=home?'home':''
  document.body.style.setProperty('--bg',bg)
  main.innerHTML=home?html:'<section class="panel">'+html+'</section>'
  header()
- footer.innerHTML=home?'<div class="tape">'+tape+'</div><div aria-hidden="true" class="tape">'+tape+'</div>':''
+ footer.innerHTML=home?'<button class="crew-link" type="button" data-act="crews" aria-haspopup="dialog"><span>אדום נגד כחול</span></button><span id="population" title="שחקנים פעילים ב־50 השניות האחרונות">בודקים חיבור…</span>':''
  activeViewport.refresh()
  scorePlayer.scene(!!$('#entry,.starting,.display-room'))
  window.scrollTo(0,0)
@@ -58,11 +61,24 @@ function show(html,bg='#bcaaff',home=false){
 function home(){
  document.title='SALADOS • סלאדוס'
  game=null
- show('<section class="hero"><div class="art"><img src="runner.svg" alt="תפוח עם משקפי שמש מזנק קדימה"></div><div class="copy"><h1><img class="wordmark" src="brand.svg" alt="SALADOS"></h1><div class="subtitle">כמה נדיר הראש שלך?</div><p>'+ROUND_SECONDS+' שניות. תשובה נכונה אחת. מי יגיע רחוק יותר?</p><div class="actions">'+btn('ראש בראש','seek','play')+btn('חדר פרטי','multi','friends','btn alt')+'</div>'+'<div class="below-play"><button class="open-kit" data-act="profile" aria-label="הדמות שלי"><b>הדמות שלי</b></button>'+btn('יש לי קוד חדר','joinCode','friends','join-shortcut')+'</div>'+'</div><section id="hall" aria-label="טבלת מובילים"></section></section>','#bcaaff',true)
+ const logo='<img class="wordmark" src="brand.svg" alt="SALADOS" width="740" height="192">'
+ const replay=!matchMedia('(prefers-reduced-motion: reduce)').matches
+ show(`<section id="hall" class="hero">
+  <div class="art"><img src="runner.svg" alt="" width="730" height="670"></div>
+  <div class="copy">
+   <h1>${replay?'<button type="button" data-act="intro" aria-label="SALADOS · הפעלת הפתיח">'+logo+'</button>':logo}</h1>
+   <div class="subtitle">כמה נדיר הראש שלך?</div>
+   <p>${ROUND_SECONDS} שניות לשאלה. ככל שהתשובה נדירה יותר, רצים רחוק יותר.</p>
+   <div class="actions">
+    ${btn('ראש בראש','seek','play')}
+    ${btn('משחק עם חברים','multi','friends','btn alt')}
+   </div>
+   ${btn('יש לי קוד חדר','joinCode','keypad','code-link')}
+  </div>
+ </section>`,'#ffffff',true)
  if(typeof startHall==='function')startHall()
 }
 function modal(title,content){
- lobbyNews.hide()
  const dismiss=content.includes('class="cast-close"')?'':'<button class="modal-return" data-act="close" aria-label="סגירת החלון">'+icon('x')+'</button>'
  dialog.innerHTML='<div class="modal-heading"><h2 id="heading">'+title+'</h2>'+dismiss+'</div>'+content
  if(!dialog.open)dialog.showModal()
@@ -77,12 +93,15 @@ function modal(title,content){
 actions.updates=()=>lobbyNews.open()
 actions.spark=()=>dailySpark.open()
 actions.intro=()=>{play([285,395,550],.09,'clicks');launchSalados()}
-actions.rules=()=>modal('איך משחקים?','<div class="rules"><p><b>ראש בראש אונליין.</b> המשחק מחפש יריב אמיתי. אחרי 10 שניות בלי התאמה אפשר להמשיך לחכות, לעבור לחידה היומית או לשחק מול המחשב במשחק ידידותי מחוץ לטבלה. המחשב בוחר מתשובות קודמות של שחקנים, ואם אין תשובות מתאימות הוא נעזר במאגר המשחק. הכינוי שבחרתם יופיע מול היריב ובמשחק מדורג גם בטבלה הציבורית. משחקים שבע שאלות, גם אם שניכם כתבתם את אותה התשובה. אחרי חמש שניות על המסלול עוברים אוטומטית לשאלה הבאה, גם בחדר עם חברים.</p><p><b>'+ROUND_SECONDS+' שניות לכל שאלה במרוץ.</b> התשובה המתאימה הראשונה ננעלת מיד. אם המילה לא מתאימה, אפשר לנסות שוב כל עוד נשאר זמן. כשמופיעה הצעה, רק אישור שלכם ישלח את הנוסח המוצע. אפשר גם להשאיר תשובה תקפה או לערוך אותה. השעון ממשיך לרוץ.</p><p><b>על מה פחות אנשים יחשבו?</b> ב״משהו בצבע כתום״ גם גזר וגם גלגל הצלה מתאימים. גלגל הצלה נדיר יותר בשאלה הזאת ולכן שווה יותר נקודות.</p><p><b>איך נקבעת הדרגה?</b> לפי החלק מהשחקנים שנותנים את אותה תשובה בשאלה הזאת: COMMON לפחות '+rarityFloors[0]+'%, UNCOMMON מ־'+rarityFloors[1]+'%, RARE מ־'+rarityFloors[2]+'%, EPIC מ־'+rarityFloors[3]+'%, LEGENDARY מ־'+String(rarityFloors[4]).replace('.',',')+'% ו־ULTIMATE פחות מזה. כתיב אחר, יחיד ורבים או שם הקטגוריה (״הר מירון״ בשאלה על הרים) הם אותה תשובה. תיאור שמוסיפים לתשובה, כמו צבע, גודל או ייעוד (״בצל לבן״), מעלה עד '+(qualifierReach===2?'שתי':qualifierReach)+' דרגות מעליה, ושם של סוג אחר (״כריש גובלין״) נשאר בדרגה שלו. רעיון שאינו במאגר נבדק לפי אותם כללים. אחרי מספיק משחקים, תשובה שרבים בוחרים יורדת, ותשובה שנבחרת לעיתים רחוקות עולה דרגה אחת לכל היותר.</p><p><b>כל דרגה שווה עוד 100 נקודות.</b> מקבלים 100 נקודות על COMMON ועד 600 על ULTIMATE, ועוד עד 50 נקודות על מהירות. כל נקודה מקדמת אתכם מטר אחד. המרחק מצטבר משאלה לשאלה. על המסלול רצים איתכם עד שני יריבים קרובים. הדירוג כולל את כל המשתתפים. לחצו על שם בטבלה כדי לבדוק את התוצאה שלו. האפקטים מסמנים את הדרגה בלבד.</p><p><b>הניצוץ היומי.</b> לחצו על הנורה בלובי כדי לנסות את החידה של היום. יש ניסיון אחד, ובסוף מגלים כמה ענו כמוכם. בסימן הקריאה אפשר להפעיל תזכורת יומית.</p><p><b>טבלת המובילים.</b> נספרים רק משחקי ראש בראש שהסתיימו מול יריב אקראי. השיא היומי והסכום היומי מתאפסים בחצות בישראל. שיא כל הזמנים הוא התוצאה הטובה ביותר במשחק אחד. משחקים חוזרים הם ידידותיים.</p><p><b>עם חברים</b> עד 20 משתתפים במרוץ, עד 10 בקבוצות ובכדור אחרון. כל אחד משחק מהמכשיר שלו. המארח שולח קוד או קישור. הדרגות בחדרים מתעדכנות לפי שכיחות של תשובות נכונות במשחקים קודמים. במצב כפילויות, כל מי ששלח את אותה תשובה מקבל אפס בסיבוב הזה. הניקוד המצטבר קובע מי מנצח.</p><p><b>כדור אחרון.</b> בחדר עם חברים הכדור עובר פעם אחת לכל שחקן בסדר אקראי. רק מי שקיבל את הכדור בוחר תשובה. טעות או סוף הזמן מובילים להדחה. בכל סבב יורדת שנייה, מ־10 עד 5. מי שנשאר אחרון מנצח.</p><p><b>ניסיון אישי.</b> בסיום משחק מקבלים 10 נקודות ניסיון לכל דרגה של תשובה שזכתה בניקוד. בכל 500 עולים רמה. הרמה נשמרת במכשיר ואינה משנה את הניקוד.</p></div><div class="levels">'+tape+'</div>'+btn('הבנתי','close','check')+'<br>'+btn('חיפוש במאגר התשובות','dictionary','','link'))
+actions.rules=()=>modal('איך משחקים?','<div class="rules"><p><b>ראש בראש אונליין.</b> המשחק מחפש יריב אמיתי. אחרי 10 שניות בלי התאמה אפשר להמשיך לחכות, לעבור לחידה היומית או לשחק מול המחשב במשחק ידידותי מחוץ לטבלה. המחשב משלב תשובות קודמות של שחקנים עם תשובות מהמאגר. בפער של יותר מ־150 נקודות, המחשב מקל כשאתם בפיגור ומעלה את הקושי כשאתם מובילים. המשחק נותן עדיפות לשאלות שלא ראיתם לאחרונה. הכינוי שבחרתם יופיע מול היריב ובמשחק מדורג גם בטבלה הציבורית. משחקים שבע שאלות, גם אם שניכם כתבתם את אותה התשובה. אחרי חמש שניות על המסלול עוברים אוטומטית לשאלה הבאה, גם בחדר עם חברים.</p><p><b>'+ROUND_SECONDS+' שניות לכל שאלה במרוץ.</b> התשובה המתאימה הראשונה ננעלת מיד. אם המילה לא מתאימה, אפשר לנסות שוב כל עוד נשאר זמן. כשמופיעה הצעה, רק אישור שלכם ישלח את הנוסח המוצע. אם בדיקת תשובה נקטעת, המשחק מנסה שוב פעם אחת ושומר את זמן השליחה המקורי. תשובה באנגלית שאינה במילון נספרת עד RARE. אפשר גם להשאיר תשובה תקפה או לערוך אותה. השעון ממשיך לרוץ.</p><p><b>על מה פחות אנשים יחשבו?</b> ב״משהו בצבע כתום״ גם גזר וגם גלגל הצלה מתאימים. גלגל הצלה נדיר יותר בשאלה הזאת ולכן שווה יותר נקודות.</p><p><b>איך נקבעת הדרגה?</b> לפי החלק מהשחקנים שנותנים את אותה תשובה בשאלה הזאת: COMMON לפחות '+rarityFloors[0]+'%, UNCOMMON מ־'+rarityFloors[1]+'%, RARE מ־'+rarityFloors[2]+'%, EPIC מ־'+rarityFloors[3]+'%, LEGENDARY מ־'+String(rarityFloors[4]).replace('.',',')+'% ו־ULTIMATE פחות מזה. כתיב אחר, יחיד ורבים או שם הקטגוריה (״הר מירון״ בשאלה על הרים) הם אותה תשובה. תיאור שמוסיפים לתשובה, כמו צבע, גודל או ייעוד (״בצל לבן״), מעלה עד '+(qualifierReach===2?'שתי':qualifierReach)+' דרגות מעליה, ושם של סוג אחר (״דוב קוטב״) נשאר בדרגה שלו. רעיון שאינו במאגר נבדק לפי אותם כללים. אחרי מספיק משחקים, תשובה שרבים בוחרים יורדת, ותשובה שנבחרת לעיתים רחוקות עולה דרגה אחת לכל היותר.</p><p><b>כל דרגה שווה עוד 100 נקודות.</b> מקבלים 100 נקודות על COMMON ועד 600 על ULTIMATE, ועוד עד 50 נקודות על מהירות. כל נקודה מקדמת אתכם מטר אחד. המרחק מצטבר משאלה לשאלה. על המסלול רצים איתכם עד שני יריבים קרובים. הדירוג כולל את כל המשתתפים. לחצו על שם בטבלה כדי לבדוק את התוצאה שלו. האפקטים מסמנים את הדרגה בלבד.</p><p><b>הניצוץ היומי.</b> לחצו על הנורה בלובי כדי לנסות את החידה של היום. מרגע חשיפת החידה יש 30 שניות לנעילת תשובה אחת. יציאה, רענון או תום הזמן בלי תשובה פוסלים את הניסיון היומי. בתפריט תחת ״מה חדש״ אפשר להפעיל תזכורת יומית.</p><p><b>אדום נגד כחול.</b> בכל יום משובצים לצבע. צברו נקודות במרוצי מילים עד חצות בישראל. אם הצבע שלכם ניצח ותרמתם נקודות, תקבלו ניצחון קבוצתי במחסן.</p><p><b>טבלת המובילים.</b> נספרים רק משחקי ראש בראש שהסתיימו מול יריב אקראי. השיא היומי והסכום היומי מתאפסים בחצות בישראל. שיא כל הזמנים הוא התוצאה הטובה ביותר במשחק אחד. משחקים חוזרים הם ידידותיים.</p><p><b>עם חברים</b> עד 20 משתתפים במרוץ, עד 10 בקבוצות ובכדור אחרון. כל אחד משחק מהמכשיר שלו. המארח שולח קוד או קישור. הדרגות בחדרים מתעדכנות לפי שכיחות של תשובות נכונות במשחקים קודמים. במצב כפילויות, כל מי ששלח את אותה תשובה מקבל אפס בסיבוב הזה. הניקוד המצטבר קובע מי מנצח.</p><p><b>כדור אחרון.</b> בחדר עם חברים הכדור עובר פעם אחת לכל שחקן בסדר אקראי. רק מי שקיבל את הכדור בוחר תשובה. טעות או סוף הזמן מובילים להדחה. בכל סבב יורדת שנייה, מ־10 עד 5. מי שנשאר אחרון מנצח.</p><p><b>ניסיון אישי.</b> בסיום משחק מקבלים 10 נקודות ניסיון לכל דרגה של תשובה שזכתה בניקוד. בכל 500 עולים רמה. הרמה נשמרת במכשיר ואינה משנה את הניקוד.</p></div><div class="levels">'+tape+'</div>'+btn('הבנתי','close','check')+'<br>'+btn('תשובות לשאלות ששיחקתם','dictionary','','link'))
 actions.sound=()=>{
  adjustSound('muted',!soundPrefs.muted)
- const focused=document.activeElement?.matches('.sound')
- header()
- if(focused)$('.sound').focus({preventScroll:true})
+ const button=$('header .sound')
+ if(button){
+  const muted=soundPrefs.muted,label=muted?'הפעלת צלילים':'השתקה'
+  button.setAttribute('aria-label',label)
+  button.innerHTML=icon(muted?'mute':'sound')+(button.closest('.lobby-menu')?label:'')
+ }
  play([420,630],.08,'clicks')
 }
 actions.exit=()=>{
@@ -92,6 +111,7 @@ actions.exit=()=>{
  home()
 }
 actions.close=()=>{
+ if(dailySpark.running())return
  dialog.close();main.style.visibility=''
  if(clock?.pause){clock.end+=performance.now()-clock.pause;clock.pause=0;tick();$('#entry')?.focus({preventScroll:true})}
 }
@@ -101,8 +121,10 @@ const labelName=(v)=>'<bdi>'+esc(v||'אורח')+'</bdi>'
 let onlineName=load('public-name','')
 if(!validAlias(onlineName))onlineName=''
 let kitPoints=Math.max(0,Number(load('career',0))||0)
-const initialKit=allowedLook(load('fruit',0),load('look',0),kitPoints)
+let crewWinsCount=Math.max(0,Number(load('crew-wins',0))||0)
+const initialKit=allowedLook(load('fruit',0),load('look',0),kitPoints,crewWinsCount)
 let soloFruit=initialKit.fruit,draftFruit=soloFruit,soloLook=initialKit.look
+actions.fruitPage=showFruitPage
 actions.pick=i=>{if(unlockAt[0][i]>kitPoints)return flagNotice(cast[i][0]+' · חסרות '+racePoints(unlockAt[0][i]-kitPoints)+' נקודות');draftFruit=validFruit(i);refreshFruit();play([360+32*i,535+19*i],.06,'clicks')}
 actions.audition=()=>audition()
 actions.pose=i=>{audition(i);dialog.querySelector('[aria-pressed=true]').focus({preventScroll:true});if(i===5)play([440,664,880,1320],.08)}
@@ -201,25 +223,13 @@ function submit(confirmed=false){
  if(!t)return finish()
  const field=$('#entry'),word=field.value.trim()
  if(!word)return
- // A near match may be a different, valid word. Check it before offering a correction.
- const match=resolve(game.topic,word,false)
- const expansion=!confirmed&&clarificationFor(game.topic,word,match)
- if(expansion)return tryAgain('',{word:expansion,keep:true})
- if(!match){
-  if(!game.judge){
-   const guess=correctionFor(game.topic,word)
-   return tryAgain(retryText(game.topic,word,guess),guess)
-  }
-  field.oninput=null
-  clock.locked=true
-  $('form button').disabled=true
-  return onlineAnswer(word,true)
- }
+ // Only the server has the answer list. It locks a match or replies with a
+ // retry note, a spelling suggestion or a question about a short word.
+ // The field keeps focus so a retry doesn't close the keyboard.
+ field.oninput=null
  clock.locked=true
- field.disabled=true
  $('form button').disabled=true
- field.blur()
- return onlineAnswer(word)
+ return onlineAnswer(word,confirmed)
 }
 function finish(){onlineTimeout()}
 document.addEventListener('click',e=>{
@@ -235,6 +245,7 @@ function race(){
 }
 function tierReason(topic,a){
  if(a?.checkFailed)return esc(a.word)
+ if(a?.englishCap)return 'תשובה באנגלית שאינה במילון מקבלת עד דרגת RARE'
  if(!a?.score)return a?.cancelled?.length?'תשובה זהה הופיעה פעמיים בחדר עם פסילת כפילויות':'הזמן נגמר לפני שננעלה תשובה'
  if(topic.mode==='history')return 'הדרגה משלבת נדירות ותקופה. בונוס הוותק מחושב בנפרד.'
  if(topic.type==='T')return topic.mode==='old'?'ככל שהתשובה עתיקה יותר הדרגה עולה':'ככל שהתשובה חדשה יותר הדרגה עולה'
@@ -254,19 +265,26 @@ function rarityRange(i){
 actions.ladder=()=>{
  const {topic,results}=game.log.at(-1)
  const mine=!net.display&&results[game.who],focus=mine||results.slice().sort((a,b)=>b.score-a.score)[0]
- const tiers=exampleBands(topic)
- const group=tiers[focus.rank]
- const count=focus.score&&!focus.derived&&topic.type==='R'&&group?.includes(focus.word)
-  ?'<small class="tier-share">בדרגה הזאת '+group.length+' מתוך '+tiers.flat().length+' תשובות במאגר של השאלה</small>':''
+ // The server adds examples per tier only after the reveal.
+ const bands=topic.ladder||[]
+ const total=bands.reduce((n,band)=>n+band.size,0)
+ const count=focus.score&&focus.listed&&topic.type==='R'&&bands[focus.rank]
+  ?'<small class="tier-share">בדרגה הזאת '+bands[focus.rank].size+' מתוך '+total+' תשובות במאגר של השאלה</small>':''
+ // Earlier rounds of this question, sent by the server with the reveal.
+ const share=focus.score&&focus.share,of=Number(share?.of),pct=Number(share?.pct)
+ const often=Number.isInteger(of)&&of>=100&&Number.isInteger(pct)&&pct>=0&&pct<=100
+  ?'<small class="tier-share">שכיחות התשובה מתוך <bdi dir="ltr">'+of.toLocaleString('en-US')+'</bdi> תשובות קודמות · '+(pct?'<bdi dir="ltr">'+pct+'%</bdi>':'פחות מ־<bdi dir="ltr">1%</bdi>')+'</small>':''
  const sample=ranks.map((_,i)=>{
   const picked=focus.rank===i
   // A band can be empty: the law never fills it with a weaker example.
-  const answer=picked?focus.word:tiers[i][0]??'—'
+  const answer=picked?focus.word:bands[i]?.examples[0]||'—'
   return '<div class="rung '+(picked?'picked':'')+'"><b>'+(picked?icon('trophy')+' ':'')+esc(answer)+'</b>'+rank(i)+'<b>'+racePoints(100*(i+1))+'</b></div>'
  }).reverse().join('')
  const summary=focus.score?'<b>'+esc(focus.word)+' · '+racePoints(focus.score)+' נק׳</b><br>'+racePoints(100*(focus.rank+1))+' בסיס'+(topic.mode==='history'?' + '+racePoints(focus.ageBonus)+' ותק':'')+' + '+racePoints(focus.speed)+' מהירות<br>':''
- modal('סולם הדרגות','<p>'+esc(topic.prompt)+'</p><p>'+summary+tierReason(topic,focus)+count+'</p><div class="ladder">'+sample+'</div><p>'+modeName[topic.mode]+' · דוגמה מכל דרגה</p>'+btn('חזרה למרוץ','close','check'))
+ const all=revealedSheets().some(sheet=>sheet.id===topic.id)?btn('כל התשובות לשאלה','sheet','','link'):''
+ modal('סולם הדרגות','<p>'+esc(topic.prompt)+'</p><p>'+summary+tierReason(topic,focus)+count+often+'</p><div class="ladder">'+sample+'</div><p>'+modeName[topic.mode]+' · דוגמה מכל דרגה</p>'+btn('חזרה למרוץ','close','check')+all)
 }
+actions.sheet=()=>openDictionary(game?.log.at(-1)?.topic.id||'')
 function burst(){
  for(let i=0;i<28;i++){
   const b=document.createElement('i');b.className='burst'
@@ -279,48 +297,59 @@ function burst(){
 }
 installSettings()
 scorePlayer.install()
-if(!openSettingsRoute()){
- home()
- if(!new URLSearchParams(location.search).has('room')&&!['#leaders','#daily'].includes(location.hash))launchSalados()
+if(!openSettingsRoute())home()
+// A question's answer list reaches the browser only after its reveal in a
+// room. Keep the latest lists so players can look back at what they played.
+function revealedSheets(){
+ const list=load('revealed-v1',[])
+ return Array.isArray(list)?list.filter(sheet=>typeof sheet?.id==='string'&&typeof sheet.prompt==='string'&&Array.isArray(sheet.rows)&&sheet.rows.length===6):[]
 }
-actions.dictionary=()=>{
- const total=answerCount
- modal('מאגר התשובות','<div class="lookup"><p>'+total.toLocaleString('en-US')+' תשובות שונות · '+activeQuestions.length.toLocaleString('en-US')+' שאלות פתוחות</p><input id="lookup" type="search" maxlength="50" aria-label="חיפוש תשובה" autocomplete="off" placeholder="למשל גזר או גלגל הצלה"><select id="scope" aria-label="בחירת נושא"><option value="">כל הנושאים</option>'+activeQuestions.slice().sort((a,b)=>a.prompt.localeCompare(b.prompt,'he')).map(t=>'<option value="'+t.id+'">'+t.prompt+'</option>').join('')+'</select><div class="findings" aria-live="polite"></div><p class="note"></p></div>'+btn('סגירה','close','check'))
+function keepSheet(sheet){
+ if(typeof sheet?.id!=='string'||!Array.isArray(sheet.rows))return
+ const list=[...revealedSheets().filter(s=>s.id!==sheet.id),sheet].slice(-40)
+ while(list.length>1&&JSON.stringify(list).length>400000)list.shift()
+ save('revealed-v1',list)
+}
+function sheetEntries(sheet){
+ const forms=sheet.forms&&typeof sheet.forms==='object'?sheet.forms:{}
+ return sheet.rows.flatMap((row,i)=>Array.isArray(row)?row.filter(w=>typeof w==='string').map(word=>{
+  const all=[word,...(Array.isArray(forms[word])?forms[word]:[])]
+  return {word,i,key:normalize(word),forms:all,keys:all.map(normalize)}
+ }):[])
+}
+actions.dictionary=()=>openDictionary('')
+function openDictionary(focusId){
+ const topics=revealedSheets().reverse().map(sheet=>({...sheet,entries:sheetEntries(sheet)}))
+ if(!topics.length)return modal('מאגר התשובות','<div class="lookup"><p>אחרי כל שאלה במרוץ אפשר לעיין כאן בכל התשובות שלה.</p></div>'+btn('סגירה','close','check'))
+ const total=new Set(topics.flatMap(t=>t.entries.map(e=>t.id+' '+e.key))).size
+ modal('מאגר התשובות','<div class="lookup"><p>'+(total===1?'תשובה אחת':total.toLocaleString('en-US')+' תשובות')+' · '+(topics.length===1?'שאלה אחת ששיחקתם':topics.length.toLocaleString('en-US')+' שאלות ששיחקתם')+'</p><input id="lookup" type="search" maxlength="50" aria-label="חיפוש תשובה" autocomplete="off" placeholder="חיפוש תשובה"><select id="scope" aria-label="בחירת שאלה"><option value="">כל השאלות ששיחקתם</option>'+topics.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.prompt)+'</option>').join('')+'</select><div class="findings" aria-live="polite"></div><p class="note"></p></div>'+btn('סגירה','close','check'))
  const input=$('#lookup'),scope=$('#scope'),out=$('.findings')
+ if(topics.some(t=>t.id===focusId))scope.value=focusId
  let limit=20
  function refresh(){
   const q=input.value.trim(),k=normalize(q)
-  const topics=activeQuestions.filter(t=>!scope.value||scope.value===t.id)
+  const scoped=topics.filter(t=>!scope.value||scope.value===t.id)
   const exact=[],related=[]
   if(!q&&!scope.value){
-   out.innerHTML='<div class="examples">'+['גזר','גלגל הצלה','מתמטיקה'].map(w=>'<button>'+w+'</button>').join('')+'</div>'
-   out.querySelectorAll('button').forEach(b=>b.onclick=()=>{input.value=b.textContent;refresh()})
-   $('.lookup .note').textContent='בחרו נושא לעיון בכל התשובות שלו, או חפשו מילה כדי להשוות בין נושאים.'
+   out.innerHTML=''
+   $('.lookup .note').textContent='בחרו שאלה לעיון בכל התשובות שלה, או חפשו מילה כדי להשוות בין השאלות.'
    return
   }
-  for(const t of topics){
-   const entry=q?resolve(t,q,false):null
-   if(entry)exact.push([t,entry])
-   // Search the normalized keys already built for scoring. Keep one result
-   // per answer even when several accepted spellings contain the query.
+  for(const t of scoped){
    if(!q){for(const e of t.entries)related.push([t,e]);continue}
-   const shown=new Set()
-   for(const [key,e] of t.map)if(k&&key.includes(k)&&e!==entry&&!shown.has(e)){
-    shown.add(e);related.push([t,e])
+   for(const e of t.entries){
+    if(k&&e.keys.includes(k))exact.push([t,e])
+    else if(k&&e.keys.some(key=>key.includes(k)))related.push([t,e])
    }
   }
-  const render=([t,e])=>'<article><div><b>'+esc(e.word)+'</b>'+(scope.value?'':'<small>'+esc(t.prompt)+'</small>')+(e.derived?'<small>'+(t.map.has(normalize(e.word))?'נשמר במכשיר':'צירוף מזוהה')+'</small>':'')+(t.meta?'<small>בונוס ותק · '+racePoints(5*t.meta[e.key].age)+'</small>':'')+(e.forms.length>1?'<small>גם '+e.forms.slice(1).map(esc).join(' · ')+'</small>':'')+'</div><div>'+(t.type==='T'?'<small>עתיק · '+racePoints(100*(6-e.i))+'</small>'+rank(5-e.i)+'<small>מודרני</small>':'')+rank(e.i)+'<small>'+(t.type==='T'?'בסיס למודרני ':'בסיס ')+racePoints(100*(e.i+1))+'</small></div></article>'
+  const render=([t,e])=>'<article><div><b>'+esc(e.word)+'</b>'+(scope.value?'':'<small>'+esc(t.prompt)+'</small>')+(e.forms.length>1?'<small>גם '+e.forms.slice(1).map(esc).join(' · ')+'</small>':'')+'</div><div>'+(t.type==='T'?'<small>עתיק · '+racePoints(100*(6-e.i))+'</small>'+rank(5-e.i)+'<small>מודרני</small>':'')+rank(e.i)+'<small>'+(t.type==='T'?'בסיס למודרני ':'בסיס ')+racePoints(100*(e.i+1))+'</small></div></article>'
   const shown=related.slice(0,limit)
-  out.innerHTML=(q?'<h3>'+(exact.length===1?'התאמה בקטגוריה אחת':exact.length?'התאמה ב־'+exact.length+' קטגוריות':'אין התאמה ישירה')+'</h3>':'')+exact.map(render).join('')+(related.length?'<h3>'+(q?'תשובות קרובות':'תשובות בנושא')+' · '+related.length+'</h3>':'')+shown.map(render).join('')+(shown.length<related.length?'<button class="link more">עוד תשובות</button>':'')
-  if(q&&!exact.length){
-   const candidates=new Map()
-   for(const t of topics){
-    const entry=correctionFor(t,q)
-    if(entry)candidates.set(entry.key,entry.word)
-    if(candidates.size>1)break
-   }
-   if(candidates.size===1){
-    const word=[...candidates.values()][0]
+  out.innerHTML=(q?'<h3>'+(exact.length===1?'התאמה בשאלה אחת':exact.length?'התאמה ב־'+exact.length+' שאלות':'אין התאמה ישירה')+'</h3>':'')+exact.map(render).join('')+(related.length?'<h3>'+(q?'תשובות קרובות':'תשובות בשאלה')+' · '+related.length+'</h3>':'')+shown.map(render).join('')+(shown.length<related.length?'<button class="link more">עוד תשובות</button>':'')
+  if(q&&!exact.length&&k.length>=4){
+   const near=new Set()
+   for(const t of scoped)for(const e of t.entries)if(e.keys.some(key=>key.length>=4&&oneEdit(k,key)))near.add(e.word)
+   if(near.size===1){
+    const word=[...near][0]
     out.insertAdjacentHTML('afterbegin','<button class="send-fix" type="button">חיפוש ״'+esc(word)+'״ במקום?</button>')
     out.querySelector('.send-fix').onclick=()=>{input.value=word;limit=20;refresh()}
    }

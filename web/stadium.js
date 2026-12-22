@@ -57,7 +57,30 @@ const rearArt=(()=>{
   path('M-22 -76C-17 -102 16 -101 21 -76C25 -62 39 -57 33 -39Q23 -19 -2 -25C-43 -25 -37 -53 -27 -65Z','#ade642')+
   path('M-17 -74C-14 -94 14 -94 16 -74Q18 -63 26 -56C46 -18 -46 -19 -25 -57Q-17 -68 -17 -74Z','#318753',2.6)+
   cut('M-27 -51Q-8 -27 27 -51Q20 -16 -18 -36Z','#22613c')+shine('M-12 -70L-8 -79')+
-  pair(oval(19,-49,2.4,3.3,'#174b36')+oval(12,-62,2,2,'#64c564')+oval(14,-41,1.8,2,'#63b449'))
+  pair(oval(19,-49,2.4,3.3,'#174b36')+oval(12,-62,2,2,'#64c564')+oval(14,-41,1.8,2,'#63b449')),
+  // Coconut shell, rim and straw
+  path('M-35 -72Q-37 -27 0 -27Q36 -28 35 -72Z','#b97448')+
+  cut('M-32 -63Q-20 -29 30 -50Q23 -29 -2 -29Q-25 -29 -32 -63','#753d2a')+
+  path('M-35 -72C-34 -92 35 -92 35 -72C35 -57 -33 -57 -35 -72Z',milk)+
+  oval(0,-72,22,5,'#75ebdd',2)+path('M-14 -72L-21 -91 -34 -97 -31 -102 -17 -96 -8 -72Z','#ff716a',2.5)+
+  path('M22 -78Q31 -97 43 -91Q36 -74 22 -78Z','#91dc45',2.8)+
+  pair(path('M-27 -59l2 6M-20 -52l2 5M-16 -60l1 3','none',2.3,'#54291f')),
+  // Cherries from behind, with one race number across the pair
+  path('M-19 -62Q-16 -83 -6 -103Q15 -87 19 -61','none',6)+
+  path('M-19 -62Q-16 -83 -6 -103Q15 -87 19 -61','none',2.4,'#8bc93f')+
+  path('M-6 -101Q-22 -112 -38 -93Q-18 -89 -6 -101Z','#7fdf43')+
+  [-1,1].map(a=>at('translate('+a*18+' '+(a===1?-51:-57)+')',
+   oval(0,0,21,21,'#ff3654',3.5)+cut('M-19 1Q-2 20 19 -3Q14 19 0 19Q-16 17 -19 1','#b61542')+shine('M-14 -9l6 -6'))).join(''),
+  // Orange with a turned leaf and citrus pores
+  path('M-1 -82Q-14 -107 -34 -93Q-25 -77 -1 -82Z','#69d35b')+path('M0 -82L6 -98','none',5)+
+  oval(0,-58,32,32,'#ff9824',3.6)+cut('M-29 -55Q-7 -26 29 -60Q29 -34 6 -29Q-21 -25 -29 -55','#f35a19')+
+  pair(oval(23,-54,1.8,1.8,'#aa4211')+oval(19,-48,1.6,1.6,'#aa4211')+oval(18,-55,1.5,1.5,'#aa4211'))+shine('M-20 -69Q-18 -77 -8 -79'),
+  // Cauliflower florets above the leafy collar
+  path('M-32 -60Q-42 -73 -30 -80Q-30 -93 -15 -90Q-5 -109 9 -94Q25 -97 26 -84Q44 -78 33 -64Q43 -47 26 -43Q8 -27 -11 -40Q-37 -35 -32 -60Z','#fff1d3')+
+  cut('M-33 -57Q-12 -42 3 -50Q16 -41 34 -59Q27 -18 -23 -40Z','#e6be80')+
+  pair(path('M-27 -66Q-22 -77 -14 -73Q-15 -83 -6 -84M-25 -61Q-22 -56 -18 -57','none',2.4,'#b07843'))+
+  path('M0 -28Q-37 -22 -42 -57Q-20 -55 -14 -43L-13 -54 0 -36Q20 -58 39 -53Q33 -21 0 -28Z','#59cb64')+
+  pair(path('M-28 -45L-16 -38','none',2))
  ]
  // All equipment is constructed in the same rear projection as the runners.
  const tyre=path('M-11 -31Q0 -36 11 -31L12 -4Q12 4 0 4Q-12 4 -12 -4Z','#30263e')+
@@ -123,7 +146,7 @@ function trackPuppet(el,p,leader){
  const pivot=(a,x,y)=>'rotate('+a+' '+x+' '+y+')'
  const lift=h=>'translate(0 '+h+') '
  const size=(x,y)=>'scale('+x+' '+y+')'
- const period=[.36,.41,.48,.32,.38,.34,.36,.43][p.fruit]||.36
+ const period=[.36,.41,.48,.32,.38,.34,.36,.43,.41,.32,.34,.44][p.fruit]||.36
  return (t,energy,charge,land)=>{
   if(!p.result.score)return
   const phase=t*.5+raceEase(t)*.5
@@ -270,11 +293,17 @@ function wakePainter(canvas){
  return {resize,clear,draw}
 }
 
+// The share of earlier rounds that gave the same answer, after the reveal.
+function shareLabel(a){
+ const of=Number(a?.share?.of),pct=Number(a?.share?.pct)
+ if(!a?.score||!Number.isInteger(of)||of<100||!Number.isInteger(pct)||pct<0||pct>100)return ''
+ return '<small class="answer-share"><bdi dir="ltr">'+(pct?pct:'&lt;1')+'%</bdi> מהתשובות</small>'
+}
 function climbRow(p,board,r,selected){
  const a=p.result,place=1+board.findIndex(x=>x.total===p.total)
  const word=a.cancelled?.length?a.cancelled[0]+' · כפילות':a.word
  return '<button data-follow="'+p.id+'" aria-pressed="'+(selected===p.id)+'" class="climb-row" style="--prize:'+(colors[a.rank]||'#ddd')+'"><span class="pos">'+place+'</span>'+laneTag(p.fruit,p.tone,p.look)+
- '<span class="climb-name"><strong>'+(r.teams?teamMark(p.team):'')+labelName(p.name)+(p.id===r.me?' · אני':'')+'</strong><small>'+esc(word)+'</small></span>'+
+ '<span class="climb-name"><strong>'+(r.teams?teamMark(p.team):'')+labelName(p.name)+(p.id===r.me?' · אני':'')+'</strong><small>'+esc(word)+'</small>'+shareLabel(a)+'</span>'+
  '<span class="earned">'+(a.score?rank(a.rank):'')+'<small dir="ltr">+'+racePoints(a.score)+'</small></span><b class="running-total">'+racePoints(p.total)+'</b></button>'
 }
 function climbRunner(p,r){

@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const context={console,assert,localStorage:{getItem(k){return this[k]},setItem(k,v){this[k]=v}}}
-vm.runInNewContext(fs.readFileSync('web/bank.js','utf8')+'\n'+`
+vm.runInNewContext(fs.readFileSync('worker/bank.js','utf8')+'\n'+`
 console.log('topics:',catalog.length,'answer entries:', catalog.reduce((s,t)=>s+t.rows.flat().length,0))
 for(const t of catalog){
  assert.equal(t.rows.length,6)
@@ -183,7 +183,7 @@ for(const icon of webManifest.icons){
 }
 assert.equal(webManifest.display,'standalone')
 assert(!/user-scalable=no|maximum-scale=1/.test(fs.readFileSync('web/index.html','utf8')))
-vm.runInNewContext(fs.readFileSync('web/bank.js','utf8')+'\n'+`
+vm.runInNewContext(fs.readFileSync('worker/bank.js','utf8')+'\n'+`
 assert.equal(discovered.length,2)
 assert(questionIndex.get('music').map.get(normalize('חליל במבוק')).derived)
 assert(questionIndex.get('ice').entries.some(e=>e.derived))
@@ -191,7 +191,7 @@ console.log('Persistence verified after fresh initialization')
 `,{assert,console,localStorage:context.localStorage})
 vm.runInNewContext(fs.readFileSync('web/players.js','utf8')+'\n'+fs.readFileSync('web/stadium.js','utf8')+'\n'+`
 assert.equal(new Set(rides.map(r=>r[0])).size,6)
-assert.equal(new Set(rearArt.bodies).size,8)
+assert.equal(new Set(rearArt.bodies).size,12)
 const art=new Set()
 const transforms={}
 const mock=name=>({setAttribute(attr,txt){
@@ -200,7 +200,7 @@ const mock=name=>({setAttribute(attr,txt){
  transforms[name]=txt
 }})
 const rider={querySelector:mock,querySelectorAll:sel=>[mock(sel+0),mock(sel+1)]}
-for(let fruit=0;fruit<8;fruit++)for(let rank=-1;rank<6;rank++){
+for(let fruit=0;fruit<12;fruit++)for(let rank=-1;rank<6;rank++){
  const p={id:12,fruit,tone:267,result:{rank,score:100*(rank+1)}}
  const picture=rearArt.render(p)
  assert(picture.includes('class="rear ')&&picture.includes('>12</text>'))
@@ -222,7 +222,7 @@ for(let fruit=0;fruit<8;fruit++)for(let rank=-1;rank<6;rank++){
  run(1,0,0,0)
  assert.equal(JSON.stringify(transforms),last)
 }
-assert.equal(art.size,56)
+assert.equal(art.size,84)
 assert.deepEqual(lanePlaces([1,3,3,2]),[4,1,1,3])
 assert.deepEqual(lanePlaces([0,0]),[1,1])
 const field=['blue','red','pink']
@@ -233,7 +233,7 @@ assert.deepEqual(liveStanding(field,[10,8,14],1),{place:3,first:'pink',current:8
 assert.equal(raceEase(0),0)
 assert.equal(raceEase(.5),.5)
 assert.equal(raceEase(1),1)
-console.log('All 8 rear views, six forward rigs, stationary players and replay timing passed')
+console.log('All 12 rear views, six forward rigs, stationary players and replay timing passed')
 for(let count=2;count<=20;count++){
  const group=Array.from({length:count},(_,i)=>({id:i+1,total:i*1250,result:{score:(284*i)%650}}))
  for(const runner of group){

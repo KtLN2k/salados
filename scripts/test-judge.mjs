@@ -4,25 +4,63 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {dbForPreview} from './sqlite.mjs'
 import worker from '../dist/salados/index.js'
-const src=readFileSync('web/bank.js','utf8')
-const {resolve,questionIndex}=runInNewContext(src+';({resolve,questionIndex})')
+const src=readFileSync('worker/bank.js','utf8')
+const {resolve,questionIndex,activeQuestions,judgePayload,judgeDecision,judgeAward,judgeTopic,judgeSpellings,plain}=runInNewContext(
+ src+';'+readFileSync('worker/judge.js','utf8')+';({resolve,questionIndex,activeQuestions,judgePayload,judgeDecision,judgeAward,judgeTopic,judgeSpellings,plain})',{TextEncoder})
+// Check the actual request builder on every playable prompt, including long
+// mobile input. No remote call or answer dictionary is needed in a browser.
+const packetFor=(t,word)=>JSON.parse(judgePayload({...t,mode:'rare'},word)?.input)
+for(const t of activeQuestions){
+ assert(judgeTopic({...t,mode:'rare'}))
+ const payload=judgePayload({...t,mode:'rare'},'אבגדה'.repeat(10),'frequent in several other questions')
+ assert(payload&&Buffer.byteLength(payload.input)<=4250,t.id)
+ const data=JSON.parse(payload.input)
+ assert.equal(data.question,t.main||t.prompt)
+ assert.equal(data.rule,t.rule||'')
+ assert.equal(Object.keys(data.examples).length,6)
+ for(const row of Object.values(data.examples))assert(row.length<=24)
+}
+for(const [key,form] of judgeSpellings)assert.equal(plain(form),key)
+assert.equal(packetFor(questionIndex.get('music'),'גאז').possibleSpelling,'ג׳אז')
+assert.equal(packetFor(questionIndex.get('music'),'ג׳אז').possibleSpelling,undefined)
+assert.equal(packetFor(questionIndex.get('busStop'),'אוטובוס').background,undefined)
+const prize='qbf42cf9c8fd2'
+assert.equal(packetFor(questionIndex.get(prize),'מימון קורס נהיגה').background,'משהו שזוכים בו בתחרות')
+assert.match(packetFor(questionIndex.get('s363add6b491c'),'חד קרן').note,/קסומים/)
+const proposed={decision:'new',canonical:'אופניים חשמליים',tier:4,certain:true,learn:true,needsClarification:false}
+for(const fit of ['excluded','unrelated','invalid','unclear',undefined]){
+ const result=judgeDecision(questionIndex.get(prize),'אופניים חשמליים',{...proposed,fit})
+ assert(!result.key&&!result.term)
+}
+const missing={...proposed,fit:'direct',needsClarification:undefined}
+assert(judgeDecision(questionIndex.get(prize),'אופניים חשמליים',missing).unavailable)
+for(const fit of ['invalid','excluded']){
+ const refused=judgeDecision(questionIndex.get(prize),'הדבר הזה',{decision:'reject',needsClarification:true,fit})
+ assert(refused.reject&&!refused.unclear)
+}
+console.log('Judging context checked for',activeQuestions.length,'prompts and',judgeSpellings.size,'spelling hints')
 const zipper='q6604166f0660',food='q750820f26dc1'
 for(const [id,x,y] of [[zipper,'גינס','מכנסי ג׳ינס'],[zipper,'כיסוי לספה','כיסוי ספה'],[zipper,'אוהל','אוהל קמפינג'],[food,'רצועות גזר','מקלות גזר'],[food,'כריך','כריך חביתה'],[food,'פיתה','פיתה עם חומוס']]){
  const t=questionIndex.get(id),hit=resolve(t,x,false)
  assert(hit,x);assert.equal(hit.key,resolve(t,y,false)?.key,y)
 }
 const db=dbForPreview(),token=[crypto.randomUUID(),crypto.randomUUID()]
-let clock=Date.now(),calls=0,respond,requestError
+// Start well before the midnight scenario below. On the real date 2026-12-18
+// a provider pause written at the real time would still block that Israel day.
+let clock=Date.parse('2026-12-10T09:00:00Z'),calls=0,respond,requestError
 Date.now=()=>clock
 const enabled={DB:db,OPENAI_API_KEY:'unit-test-only'}
-const mock=(decision,canonical,tier=2,certain=true,learn=true)=>Response.json({status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify({decision,canonical,tier,certain,learn})}]}]})
+const mock=(decision,canonical,tier=2,certain=true,learn=true,fit=decision==='reject'?'unrelated':decision==='suggest'?'unclear':'direct',needsClarification=fit==='unclear')=>Response.json({status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify({needsClarification,fit,decision,canonical,tier,certain,learn})}]}]})
 globalThis.fetch=async(url,opts)=>{
  calls++
  try{
   assert.equal(url,'https://api.openai.com/v1/responses')
   assert.equal(opts.headers.Authorization,'Bearer unit-test-only')
   const p=JSON.parse(opts.body),input=JSON.parse(p.input)
-  assert.deepEqual(Object.keys(input).filter(k=>k!=='familiarElsewhere'),['question','rule','examples','answer'])
+  assert(Object.keys(input).every(k=>['question','rule','examples','answer','familiarElsewhere','background','note','possibleSpelling'].includes(k)))
+  assert(input.question&&input.answer&&typeof input.rule==='string')
+  assert(p.text.format.schema.required.includes('fit'))
+  assert.equal(p.text.format.schema.required[0],'needsClarification')
   assert.deepEqual(Object.keys(input.examples),['1','2','3','4','5','6'])
   assert(Object.values(input.examples).every(row=>row.length>0))
   assert.deepEqual(p.text.format.schema.properties.tier.enum,[1,2,3,4,5,6])
@@ -60,6 +98,7 @@ for(const [id,words] of [
  ['q-orange',['גזר','גלגל הצלה','דג זהב']],
  ['class',['מתמטיקה','מדעי הים','ביוטכנולוגיה']],
  ['q-ancient',['חרב','גלדיוס','פלקטה']],
+ ['qbf42cf9c8fd2',["צ'ק",'צ׳ק','צק','המחאה','שיק','צ׳ק ענק','cheque']],
  ['q9c2e2ac2907b',['נעליים','נקניקיות','שקיות נעליים']],
  ['sf7e6e355cde2',['ממתקים','נצנצים','חמצוצים']],
  ['s363add6b491c',['דלעת']]
@@ -76,6 +115,7 @@ assert.equal(calls,0)
 // Existing databases can predate both permanent tables. The first miss upgrades in place.
 db.prepare('DROP TABLE judge_forms').bind().run()
 db.prepare('DROP TABLE judge_terms').bind().run()
+db.prepare('DROP TABLE judge_rejects').bind().run()
 let s=await setup({DB:db})
 assert(!s.judge)
 assert((await send(s,0,'answer',word,{DB:db})).note)
@@ -338,7 +378,8 @@ assert.equal(resolve(questionIndex.get(flight),'דרכון',false).i,0)
 assert.equal(resolve(questionIndex.get(flight),'ויזת מעבר',false).i,4)
 assert.equal(resolve(questionIndex.get('q5918b8319e7f'),'סלט חצילים',false).i,0)
 
-// New, confidently recognized concepts from the provider can earn the top two bands.
+// A new concept recognized only by the provider can reach LEGENDARY, never
+// ULTIMATE on its own word. Real rounds can lift it one band later.
 const high=[]
 for(const [term,tier] of [['נרתיק למצפן ימי',5],['כיסוי למצנח רחיפה',6]]){
  const stage=await setup()
@@ -346,13 +387,22 @@ for(const [term,tier] of [['נרתיק למצפן ימי',5],['כיסוי למצ
  const input=term+'!'
  await send(stage,0,'answer',input)
  const result=await send(stage,1,'answer','ארנק'),a=result.players[0].result
- assert.equal(a.word,input);assert.equal(a.rank,tier-1);assert.equal(a.score,tier*100+50)
- assert.equal(terms().find(t=>t.term===term).tier,tier-1)
+ assert.equal(a.word,input);assert.equal(a.rank,4);assert.equal(a.score,550)
+ assert.equal(terms().find(t=>t.term===term).tier,4)
  const savedCalls=calls,next=await setup(offline)
  await send(next,0,'answer',term,offline)
- assert.equal((await send(next,1,'answer','תיק',offline)).players[0].result.rank,tier-1)
+ assert.equal((await send(next,1,'answer','תיק',offline)).players[0].result.rank,4)
  assert.equal(calls,savedCalls)
  high.push(a)
+}
+// A term stored at ULTIMATE before this limit scores as LEGENDARY.
+const legacyTerm=terms().find(t=>t.term==='כיסוי למצנח רחיפה')
+db.prepare('UPDATE judge_terms SET tier=5 WHERE answer_key=?').bind(legacyTerm.answer_key).run()
+{
+ const stage=await setup(offline),savedCalls=calls
+ await send(stage,0,'answer','כיסוי למצנח רחיפה',offline)
+ assert.equal((await send(stage,1,'answer','תיק',offline)).players[0].result.rank,4)
+ assert.equal(calls,savedCalls)
 }
 s=await setup()
 respond=()=>mock('suggest','קלמר',1,false,false)
@@ -392,9 +442,15 @@ const adjusted=await calibrate(db,questionIndex.get(zipper))
 assert.equal(adjusted[high[0].key],undefined)
 assert.equal(adjusted[high[1].key],-4)
 assert.equal(adjusted[bag.key],1)
-console.log('Contextual rarity: both top bands, real frequency adjustments, anonymous prior, approval, food, travel and original wording passed')
+// Evidence of rarity from real rounds is the only way a judged concept reaches ULTIMATE.
+const lifted=judgeAward({...questionIndex.get(zipper),adjust:adjusted},'נרתיק למצפן ימי',{key:high[0].key,i:4},25000,25000)
+assert.equal(lifted.rank,4)
+assert.equal(judgeAward({...questionIndex.get(zipper),adjust:adjusted},'כיסוי למצנח רחיפה',{key:high[1].key,i:5},25000,25000).rank,0)
+console.log('Contextual rarity: LEGENDARY limit for judged concepts, ULTIMATE only on evidence, real frequency adjustments, anonymous prior, approval, food, travel and original wording passed')
 
 for(const [id,a,b] of [
+ ['qbf42cf9c8fd2',"צ'ק",'המחאה'],['qbf42cf9c8fd2','צק','צ׳ק'],
+ ['qbf42cf9c8fd2','פרס כספי','צ׳ק ענק'],
  ['flying','יתוש','יתוש זכר'],['flying','פרפר לבן','פרפר'],['flying','דבורת דבש','דבורה'],
  ['flying','עש','עש הבגדים'],['flying','דבור','צרעה מזרחית'],['q42fab1d0b182','לוב','ליביה']
 ]){
@@ -406,15 +462,249 @@ for(const [id,a,b] of [
  assert.deepEqual(result.players.map(p=>p.result.cancelled[0]),[a,b])
  assert.equal(calls,before)
 }
-console.log('Animal and country variants cancel as duplicates with original labels and no AI call')
+console.log('Prize, animal and country variants cancel as duplicates with original labels and no AI call')
+
+// An unfamiliar valid answer is learned for one question. The identical
+// string must be judged independently on an unrelated question.
+const extra='מימון קורס נהיגה',prior=calls
+for(const id of [prize,'music'])assert.equal(resolve(questionIndex.get(id),extra,false),null)
+s=await setup(enabled,prize)
+respond=input=>{
+ assert.equal(input.question,'פרס בתחרות')
+ assert.equal(input.answer,extra)
+ assert(!Object.values(input.examples).flat().includes(extra))
+ return mock('new',extra,3,true,true,'contextual')
+}
+assert((await send(s,0,'answer',extra)).mine.length)
+assert.equal((await send(s,1,'answer','גביע')).players[0].result.rank,2)
+s=await setup(offline,prize)
+assert((await send(s,0,'answer',extra,offline)).mine.length)
+assert.equal(calls,prior+1)
+s=await setup(enabled,'music')
+respond=input=>{
+ assert.equal(input.question,'כלי נגינה')
+ return mock('reject','',1,false,false,'unrelated')
+}
+assert.match((await send(s,0,'answer',extra)).note,/לא התקבלה/)
+assert.equal(calls,prior+2)
+const learnedBefore=terms().length
+s=await setup(enabled,'photo')
+respond=()=>mock('reject','',1,false,false,'excluded')
+assert.match((await send(s,0,'answer','מצלמה')).note,/בתנאי/)
+s=await setup(enabled,prize)
+respond=()=>mock('new','קופסה',4,false,true,'contextual')
+const uncertain=await send(s,0,'answer','דבר חשוב')
+assert.match(uncertain.note,/מדויק/)
+assert(!uncertain.mine.length&&!uncertain.suggestion)
+// An unresolved reference must not become an ordinary rejection, a guessed
+// win or a permanent spelling. A more precise answer can still score.
+respond=()=>mock('reject','',1,false,false,'unrelated',true)
+const vague=await send(s,0,'answer','הזה שמקבלים בטקס')
+assert.match(vague.note,/מדויק/)
+assert(!vague.mine.length&&!vague.suggestion)
+respond=()=>mock('new','אופניים חשמליים',4,true,true,'contextual',true)
+const guessed=await send(s,0,'answer','הדבר הזה עם הגלגלים')
+assert.match(guessed.note,/מדויק/)
+assert(!guessed.mine.length&&!guessed.suggestion)
+assert.equal(terms().length,learnedBefore)
+assert((await send(s,0,'answer','מדליה')).mine.length)
+console.log('Contextual acceptance, cross-prompt isolation, explicit exclusions and clarification without learning passed')
+
+// A clear rejection holds across rooms for a few days, as a hash only. It
+// spends no quota, keeps its exclusion note and never stores the typed text.
+{
+ const wrong='עכביש מעופף כחול'
+ respond=()=>mock('reject','',1,false,false,'unrelated')
+ const first=await setup(),start=calls
+ assert.match((await send(first,0,'answer',wrong)).note,/לא התקבלה/)
+ assert.equal(calls,start+1)
+ const other=await setup()
+ assert.match((await send(other,0,'answer',wrong)).note,/לא התקבלה/)
+ assert.equal(calls,start+1,'a remembered rejection needs no call')
+ const quiet=await setup(offline)
+ assert.match((await send(quiet,0,'answer',wrong,offline)).note,/לא התקבלה/)
+ const rows=db.prepare('SELECT * FROM judge_rejects').bind().all().results
+ assert(rows.length&&rows.every(r=>/^[a-f0-9]{64}$/.test(r.fingerprint)&&Object.keys(r).length===3))
+ assert(!JSON.stringify(rows).includes('עכביש'))
+ respond=()=>mock('reject','',1,false,false,'excluded')
+ const rule=await setup(enabled,'photo')
+ assert.match((await send(rule,0,'answer','מצלמת סרט ישנה')).note,/בתנאי/)
+ const again=await setup(enabled,'photo'),seen=calls
+ assert.match((await send(again,0,'answer','מצלמת סרט ישנה')).note,/בתנאי/)
+ assert.equal(calls,seen)
+ // An unclear answer is not a rejection and is asked again.
+ respond=()=>mock('reject','',1,false,false,'unrelated',true)
+ const vagueRoom=await setup(),asked=calls
+ await send(vagueRoom,0,'answer','הדבר ההוא מהמגירה')
+ await send(await setup(),0,'answer','הדבר ההוא מהמגירה')
+ assert.equal(calls,asked+2)
+ // A contradictory flag or malformed input must never poison other rooms.
+ for(const [fit,ambiguous,input] of [['excluded',true,'ההוא עם הרצועה'],['invalid',false,'מילה לא תקינה']]){
+  respond=()=>mock('reject','',1,false,false,fit,ambiguous)
+  const n=calls
+  for(let i=0;i<2;i++)await send(await setup(),0,'answer',input)
+  assert.equal(calls,n+2)
+ }
+ // A previously rejected form may be valid on a different prompt.
+ const newer=await setup(enabled,'music'),at=calls
+ respond=()=>mock('reject','',1,false,false,'unrelated')
+ await send(newer,0,'answer',wrong)
+ assert.equal(calls,at+1)
+ // After three days the provider is asked again.
+ clock+=3*86400000+1000
+ respond=()=>mock('reject','',1,false,false,'unrelated')
+ const later=await setup(),before=calls
+ await send(later,0,'answer',wrong)
+ assert.equal(calls,before+1)
+}
+console.log('Remembered rejections: hash only, every room, exclusion notes, unclear answers asked again and three-day expiry passed')
+
+// A check that fails on our side keeps the original time. The same word goes
+// once more, also just after the clock, and scores as if it was sent first.
+{
+ const held='שקית בד לכריכים',retry=await setup()
+ let tries=0
+ respond=()=>++tries===1?Response.json({status:'incomplete'}):mock('new','שקית בד לכריכים',4)
+ clock=retry.end-1000
+ const failed=await send(retry,0,'answer',held)
+ assert.match(failed.note,/הזמן נשמר/)
+ assert(failed.retry&&failed.phase==='play'&&!failed.mine.length)
+ assert(!(await send(retry,1,'sync')).retry,'only the seat with the failed check may resend')
+ await send(retry,1,'answer','ארנק')
+ clock=retry.end+500
+ assert.equal((await send(retry,1,'sync')).phase,'play','the reveal waits for the resend')
+ await send(retry,0,'answer','תיק',enabled,409)
+ clock=retry.end+1500
+ const kept=await send(retry,0,'answer',held)
+ assert.equal(tries,2)
+ assert.equal(kept.phase,'results')
+ assert.equal(kept.players[0].result.rank,3)
+ assert.equal(kept.players[0].result.speed,2,'speed comes from the original send')
+ assert.equal((await send(retry,0,'answer',held)).players[0].result.score,kept.players[0].result.score)
+ // A second failure ends the check. The player sees it in the results.
+ const twice=await setup(),word2='קופסת פח לסוכריות'
+ respond=()=>Response.json({status:'incomplete'})
+ clock=twice.end-800
+ assert.match((await send(twice,0,'answer',word2)).note,/הזמן נשמר/)
+ await send(twice,1,'answer','ארנק')
+ clock=twice.end+200
+ const lost=await send(twice,0,'answer',word2)
+ assert(!lost.retry)
+ assert.equal(lost.phase,'results')
+ assert.equal(lost.players[0].result.score,0)
+ assert.equal(lost.players[0].result.word,'הבדיקה לא הושלמה')
+ tries=0
+ respond=()=>{tries++;return Response.json({status:'incomplete'})}
+ await send(twice,0,'answer',word2)
+ assert.equal(tries,0,'no third check after a second failure')
+ // Without a resend the reveal waits at most four seconds.
+ const quiet=await setup()
+ clock=quiet.end-500
+ assert.match((await send(quiet,0,'answer','מגירה מבד לגרביים')).note,/הזמן נשמר/)
+ await send(quiet,1,'answer','ארנק')
+ clock=quiet.end+3000
+ assert.equal((await send(quiet,1,'sync')).phase,'play')
+ clock=quiet.end+3600
+ assert.equal((await send(quiet,1,'sync')).phase,'results')
+}
+console.log('Failed checks: one resend at the original time, also after the clock, a bounded reveal and no third attempt passed')
+
+// A clear alias whose example was not copied exactly plays once. It is not a
+// failed check and it does not enter the dictionary.
+{
+ const once='נרתיק זעיר לטושים',room=await setup(),stored=terms().length
+ respond=()=>mock('alias','נרתיק טושים קטן',3)
+ assert((await send(room,0,'answer',once)).mine.length)
+ const result=await send(room,1,'answer','ארנק')
+ assert.equal(result.players[0].result.rank,2)
+ assert.equal(terms().length,stored)
+ const again=await setup(),n=calls
+ assert((await send(again,0,'answer',once)).mine.length)
+ assert.equal(calls,n+1,'an unlisted alias is judged again in a new room')
+}
+// Another language never outranks the Hebrew name of the same idea.
+{
+ const room=await setup()
+ respond=()=>mock('new','pencil roll',6)
+ assert((await send(room,0,'answer','pencil roll')).mine.length)
+ const result=await send(room,1,'answer','ארנק')
+ assert.equal(result.players[0].result.rank,2)
+ assert.equal(terms().find(x=>x.term==='pencil roll').tier,4,'the concept keeps its own tier')
+ const hebrew=await setup()
+ respond=()=>mock('new','גליל עפרונות מבד',6)
+ assert((await send(hebrew,0,'answer','גליל עפרונות מבד')).mine.length)
+ assert.equal((await send(hebrew,1,'answer','ארנק')).players[0].result.rank,4)
+}
+console.log('Unlisted aliases play once without learning, and judged words without Hebrew letters stop at RARE')
+
+// Aliases and real usage adjustments must not bypass the language limit.
+{
+ const t=questionIndex.get(zipper),top=t.entries.find(e=>e.i===5),key=high[0].key
+ const word='portable pencil roll'
+ assert(!resolve(t,word,false))
+ for(const verdict of [{key,i:4},{key:top.key,term:top.word,i:5}]){
+  const capped=judgeAward({...t,adjust:{[key]:1}},word,verdict,20000,25000)
+  assert.equal(capped.rank,2)
+  assert.equal(capped.score,340)
+  assert.equal(capped.i,capped.rank)
+  assert(capped.englishCap)
+ }
+ assert.equal(judgeAward({...t,adjust:{[key]:1}},'נרתיק בד מיוחד',{key,i:3,once:true},25000,25000).rank,3)
+ for(const [id,base,variants] of [
+  ['q5a51e1537659','לפת',['לפת כבושה','turnip','pickled turnips']],
+  ['q8fcaee6943cf','פנסי נייר',['פנס נייר','פנס מנייר','פנסים מנייר']]
+ ]){
+  const topic=questionIndex.get(id),original=resolve(topic,base,false)
+  for(const w of variants)assert.equal(resolve(topic,w,false)?.key,original.key)
+ }
+}
+// Retry permission is tied to the exact submission. Two words may have the
+// same normalized dictionary key without being the same input.
+{
+ const room=await setup(enabled,prize)
+ respond=()=>Response.json({status:'incomplete'})
+ clock=room.end-400
+ assert((await send(room,0,'answer','שייק')).retry)
+ clock=room.end+300
+ await send(room,0,'answer','שיק',enabled,409)
+ respond=()=>mock('reject','',1,false,false)
+ const end=await send(room,0,'answer','שייק')
+ assert.equal(end.players[0].result.score,0)
+ assert.equal(end.players[0].result.word,'התשובה לא התקבלה')
+}
+// A lost second response cannot spend another call while the clock is still
+// running. A different answer gets its own protection and original speed.
+{
+ const room=await setup(),before=calls,first='שקית בד מחוזקת'
+ respond=()=>Response.json({status:'incomplete'})
+ assert((await send(room,0,'answer',first)).retry)
+ for(let n=0;n<2;n++)assert(!(await send(room,0,'answer',first)).retry)
+ assert.equal(calls,before+2)
+ const second='כיסוי קשיח למצלמה מקצועית'
+ clock=room.end-2200
+ assert((await send(room,0,'answer',second)).retry)
+ respond=()=>mock('new',second,3)
+ clock=room.end+250
+ const ok=await send(room,0,'answer',second)
+ assert.equal(ok.players[0].result.speed,5)
+ assert.equal(calls,before+4)
+ const other=await setup()
+ respond=()=>Response.json({status:'incomplete'})
+ assert((await send(other,0,'answer',first)).retry)
+ respond=()=>mock('reject','',1,false,false)
+ assert(!(await send(other,0,'answer',first)).retry)
+ clock=other.end+50
+ assert.equal((await send(other,0,'sync')).players[0].result.word,'התשובה לא התקבלה')
+}
+console.log('Exact resends, per-answer recovery, resolved checks and final language caps passed')
 
 // A qualifier on a listed answer is capped two bands above it, by its leading
 // words or by the parent the referee names. The deployment may pick a model.
 const withParent=(canonical,tier,parent)=>Response.json({status:'completed',output:[{type:'message',role:'assistant',
- content:[{type:'output_text',text:JSON.stringify({decision:'new',canonical,parent,tier,certain:true,learn:true})}]}]})
+ content:[{type:'output_text',text:JSON.stringify({needsClarification:false,fit:'direct',decision:'new',canonical,parent,tier,certain:true,learn:true})}]}]})
 let seenModel
 const backpack=resolve(questionIndex.get(zipper),'תיק גב',false).i
-for(const [term,tier,parent,rank] of [['תיק גב לכלב',6,'',Math.min(5,backpack+2)],['מעיל עור ארוך',6,'מעיל',2],['שקית קפה',5,'',4],['מכסה לבקבוק',6,'ארנק',2]]){
+for(const [term,tier,parent,rank] of [['תיק גב לכלב',6,'',Math.min(4,backpack+2)],['מעיל עור ארוך',6,'מעיל',2],['שקית קפה',5,'',4],['מכסה לבקבוק',6,'ארנק',2]]){
  const stage=await setup({...enabled,JUDGE_MODEL:'unit-model-1',JUDGE_EFFORT:'low'})
  respond=data=>{seenModel=data;return withParent(term,tier,parent)}
  await send(stage,0,'answer',term,{...enabled,JUDGE_MODEL:'unit-model-1',JUDGE_EFFORT:'low'})

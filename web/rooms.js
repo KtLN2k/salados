@@ -255,7 +255,7 @@ function countdown(r){
 }
 function waiting(r){
  const sent=r.mine.length>0
- show('<section class="net-box">'+tag('שאלה '+r.number)+actor(mySeat(r).fruit,sent?'idle':'loss','mini-run',mySeat(r).tone,mySeat(r).look)+'<h1>'+(sent?'התשובה התקבלה!':r.checking||net.pick?.checking?'בודקים את התשובה…':'נגמר הזמן')+'</h1>'+(sent&&net.pick?'<p><bdi>'+esc(net.pick.word)+'</bdi></p>':'')+'<div id="finished-seats" class="seats"></div><p class="watch" id="time-left"></p></section>','#c0fa34')
+ show('<section class="net-box">'+tag('שאלה '+r.number)+actor(mySeat(r).fruit,sent?'idle':'loss','mini-run',mySeat(r).tone,mySeat(r).look)+'<h1 id="answer-wait">'+(sent?'התשובה התקבלה!':net.pick?.retry?'בודקים שוב…':r.checking||net.pick?.checking?'בודקים את התשובה…':'נגמר הזמן')+'</h1>'+(sent&&net.pick?'<p><bdi>'+esc(net.pick.word)+'</bdi></p>':'')+'<div id="finished-seats" class="seats"></div><p class="watch" id="time-left"></p></section>','#c0fa34')
  const draw=()=>{const el=$('#time-left');if(el)el.textContent=onlineRemaining()>0?'מחכים לשאר השחקנים · '+Math.ceil(onlineRemaining()/1000)+' שניות':'מחשבים תוצאות…'}
  draw();beat=setInterval(draw,200)
 }
@@ -297,7 +297,7 @@ function renderRoom(r,action=''){
   if(phase==='active')begin()
   if(phase==='waiting')waiting(r)
   if(phase==='results'){
-   if(!net.display)learnRevealed(game.topic,me?.result)
+   if(!net.display)fetchSheet(net,r)
    // Use the server's reveal time so a reconnect rejoins the race in progress.
    game.raceAt=performance.now()+(r.revealed||r.now)+350-Date.now()-offset
    game.onlineResults=r.players.map(p=>p.out?{score:0,rank:-1,word:'יצא מהחדר',cancelled:[]}:p.result)
@@ -320,6 +320,8 @@ function renderRoom(r,action=''){
   if(clock)clock.end=performance.now()+onlineRemaining()
   if(net.pick&&!r.checking&&!net.pick.sending&&action==='sync')transmitPick(net)
  }
+ // A check that failed on the server goes once more, at its original time.
+ if(phase==='waiting'&&r.retry&&net.pick&&!r.checking&&!net.pick.sending&&action==='sync')transmitPick(net)
  if(phase==='waiting'){
   const people=shownPlayers(r)
   const list=people.map(p=>'<div class="seat '+(p.done?'mine':'')+'">'+laneTag(p.fruit,p.tone,p.look)+labelName(p.name)+'<small>'+(p.done?'סיים':p.online?'עונה':'מנותק')+'</small></div>').join('')
@@ -330,31 +332,50 @@ function renderRoom(r,action=''){
  }
  if(oldState&&oldState.host!==r.host&&hosting(r))flagNotice('ניהול החדר עבר אליך')
 }
-function onlineAnswer(word,checking=false){
+// Every attempt goes to the server, which holds the answer list. A pick stays
+// "checking" until a reply, so a timeout screen waits for an in-time answer.
+function onlineAnswer(word,confirmed=false){
  if(!net||net.pick)return
- net.pick={word,turn:net.state.turn,sending:false,checking}
+ net.pick={word,turn:net.state.turn,sending:false,checking:true,confirmed}
  const status=$('#status')
- status.className=checking?'status judging':'status'
- status.textContent=checking?'בודקים את התשובה…':'שולחים את התשובה…'
+ status.className=game.judge?'status judging':'status'
+ status.textContent=game.judge?'בודקים את התשובה…':'שולחים את התשובה…'
  transmitPick(net)
 }
-async function transmitPick(session){
+async function transmitPick(session,retry=false){
  const pick=session.pick
- if(!pick||pick.sending||session.state.turn!==pick.turn||onlineRemaining()<=0)return
+ if(!pick||pick.sending||session.state.turn!==pick.turn||onlineRemaining()<=0&&!session.state.retry&&!retry)return
+ if(retry||session.state.retry){
+  pick.retry=true
+  const status=$('#status')
+  if(status){status.className='status judging';status.textContent='בודקים שוב…'}
+  else if($('#answer-wait'))$('#answer-wait').textContent='בודקים שוב…'
+ }
  pick.sending=true
- const reply=await command('answer',{word:pick.word,turn:pick.turn})
+ const reply=await command('answer',{word:pick.word,turn:pick.turn,confirmed:pick.confirmed})
  pick.sending=false
+ if(reply?.retry&&session===net&&session.pick===pick&&!pick.retry)return transmitPick(session,true)
  if(reply?.note&&session===net&&session.pick===pick&&$('#entry')&&!mySeat(session.state).done){
   session.pick=null
   const field=$('#entry'),changed=field.value.trim()!==pick.word
-  const suggested=reply.suggestion&&resolve(game.topic,reply.suggestion,false)
-  const choice=!changed&&pick.checking&&(suggested||correctionFor(game.topic,pick.word))
+  // Offer a choice only for the text the server checked. Sending it stays explicit.
+  const choice=!changed&&(reply.clarify?{word:reply.clarify,keep:true}:reply.suggestion?{word:reply.suggestion}:null)
   tryAgain(reply.note,choice)
   if(changed)field.setSelectionRange?.(field.value.length,field.value.length)
   return
  }
  // A lost response is reconciled by polling. Retry only the original word.
  if(session===net&&session.pick===pick&&$('#entry'))scheduleSync(250)
+}
+// Fetch the full answer list once per revealed question, for the dictionary.
+function fetchSheet(session,r){
+ const id=r.q?.id
+ if(!id||!session.token||session.display||r.ball)return
+ session.sheets??=new Set()
+ if(session.sheets.has(id))return
+ session.sheets.add(id)
+ roomRequest({action:'answers',code:session.code,token:session.token,turn:r.turn,id})
+  .then(sheet=>{if(sheet?.id===id)keepSheet(sheet)},()=>session.sheets.delete(id))
 }
 function onlineTimeout(){
  if(!net)return
@@ -386,7 +407,7 @@ actions.seek=()=>{
  show('<section id="seeking">'+tag('ראש בראש · 7 שאלות')+'<div class="versus">'+actor(ticket.fruit,'run','vs-fruit',0,ticket.look)+'<strong>VS</strong><div class="unknown">?</div></div><h1 role="status">מחפשים יריב…</h1><div class="pulse-search"></div><div id="pool-size" role="status"></div><div class="search-time" dir="ltr">00:00</div>'+
   '<div id="search-options" hidden><p>ממשיכים לחפש עד שתבחרו. המשחק מול המחשב ידידותי ולא נכנס לטבלה.</p>'+
   btn('שחקו מול המחשב','seekComputer','play')+btn('לחידה היומית','seekDaily','','btn alt')+'</div>'+
-  '<p class="search-privacy">הכינוי שלך · '+labelName(onlineName)+'<br>היריב יראה את הדמות, הניקוד והתשובות שננעלו.</p>'+btn('ביטול החיפוש','cancelSeek','x','btn alt')+'</section>','#bcaaff')
+  '<p class="search-privacy">הכינוי שלך · '+labelName(onlineName)+'<br>היריב יראה את הדמות, הניקוד והתשובות שננעלו.</p>'+btn('ביטול החיפוש','cancelSeek','x','btn alt')+'</section>')
  ticket.clock=setInterval(()=>{
   const t=Math.floor((Date.now()-ticket.at)/1000)
   const clock=$('.search-time')

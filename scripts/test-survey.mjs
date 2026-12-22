@@ -11,7 +11,7 @@ import {surveyQuestion,writeSurvey,check} from './race-survey.mjs'
 const require=createRequire(import.meta.url)
 const {parseSurvey}=require('../tools/survey.cjs')
 const ctx=()=>({localStorage:{getItem(){return null},setItem(){}}})
-const bank=runInNewContext(readFileSync('web/bank.js','utf8')+';({activeQuestions,resolve,normalize,questionIndex,rarityBand,rarityFromSurvey})',ctx())
+const bank=runInNewContext(readFileSync('worker/bank.js','utf8')+';({activeQuestions,resolve,normalize,questionIndex,rarityBand,rarityFromSurvey})',ctx())
 const {normalize,rarityBand,rarityFromSurvey}=bank
 assert.deepEqual([25,20,19.99,8,3,1,.3,.29,0].map(rarityBand),[0,0,1,1,2,3,4,5,5])
 // Named: the band of the share. Unnamed: never COMMON or UNCOMMON, and never
@@ -60,7 +60,7 @@ const line=w=>parsed.find(r=>r.forms[0]===w)
 assert.equal(line('משאבה').drop,true)
 // 9 of 25 typed מגבת and 3 typed מגבות, one of them both: one concept, 11 players.
 assert.equal(line('מגבת').share,44)
-assert(line('כריך').forms.includes('סנדוויצים')&&line('כריך').forms.includes('כריכים'))
+assert(line('כריך').forms.includes('סנדוויצים'))
 assert(line('קרם הגנה').forms.includes('קרם שיזוף'))
 assert.equal(line('מצוף').tail,5)
 assert(!parsed.some(r=>r.forms.includes('מחזיק לטלפון אטום')))

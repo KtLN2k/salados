@@ -19,6 +19,11 @@ async function lobbyInfo(db,b,who,now){
  const expired=db.prepare('DELETE FROM online_players WHERE player IN (SELECT player FROM online_players WHERE seen<=? LIMIT 64)').bind(now-ONLINE_MS)
  await db.batch([pulse,expired])
  if(b.action==='pulse')return reply({ok:true})
+ // The lobby and wardrobe need the local score, not every racer's profile.
+ if(b.mode==='lobby'){
+  const [{online},points,crew]=await Promise.all([population(db,now),racerPoints(db,who),b.crews===true?crewStatus(db,who,now):undefined])
+  return reply({online,points,crew})
+ }
  const day=scoreDay(now),mode=['today','total','record'].includes(b.mode)?b.mode:'today'
  const period=mode==='record'?'all':day
  const metric=mode==='total'?'total':'best'
@@ -63,9 +68,10 @@ function creditProgress(db,r,rev){
   const n=r.ranked?p.total:p.result?.score
   if(p.player&&!p.out&&n>0)credits.set(p.player,Math.max(credits.get(p.player)||0,n))
  }
- return [...credits].map(([player,n])=>db.prepare(
+ const day=scoreDay(r.revealed)
+ return [...credits].flatMap(([player,n])=>[db.prepare(
   'INSERT INTO racer_progress(player,points) SELECT ?,? WHERE EXISTS (SELECT 1 FROM rooms WHERE code=? AND rev=?) ON CONFLICT(player) DO UPDATE SET points=points+excluded.points'
- ).bind(player,n,r.code,rev))
+ ).bind(player,n,r.code,rev),crewCredit(db,day,player,n,r.code,rev)])
 }
 async function racerPoints(db,player){
  if(!player)return 0
@@ -73,8 +79,8 @@ async function racerPoints(db,player){
  return row?.points||0
 }
 async function dressSeat(db,b,player){
- const score=await racerPoints(db,player)
- return {...allowedLook(b.fruit,b.look,score),player}
+ const [score,wins]=await Promise.all([racerPoints(db,player),player&&b.look>=1000?crewWins(db,player,scoreDay(Date.now())):0])
+ return {...allowedLook(b.fruit,b.look,score,wins),player}
 }
 function presenceWrite(db,who,now){
  return db.prepare('INSERT INTO online_players(player,seen) VALUES (?,?) ON CONFLICT(player) DO UPDATE SET seen=excluded.seen WHERE seen<excluded.seen-8000').bind(who,now)

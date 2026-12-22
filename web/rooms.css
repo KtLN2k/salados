@@ -7,7 +7,7 @@
 .duo-art img+img{transform:scaleX(-1) rotate(7deg)}
 .room-tabs{display:flex;gap:0;box-shadow:4px 4px var(--ink);margin-top:18px;transform:skew(-4deg);border:var(--line)}
 .room-tabs button{flex:1;font-weight:900;font-size:1.16rem;min-height:48px;background:var(--paper)}
-.room-tabs button[aria-pressed=true]{color:var(--lime);background:var(--ink)}
+.room-tabs button[aria-pressed=true]{background:var(--control);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .net-info,.room-info{font-size:1rem;font-weight:600;line-height:1.32;margin:15px 0}
 .room-sheet{text-align:right}
 .room-sheet label{font-size:1.02rem;font-weight:750;display:block;margin:12px 0 5px}
@@ -17,19 +17,19 @@
 .room-pick,.unique-pick{border-top:2px solid;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 0}
 .room-pick>div{display:flex;gap:5px}
 .room-pick button{background:var(--paper);border:2px solid;font-weight:800;min-width:48px;min-height:43px;padding:4px 12px;font-size:1rem}
-.room-pick button[aria-pressed=true]{background:var(--lime);box-shadow:2px 2px var(--ink)}
+.room-pick button[aria-pressed=true]{background:var(--control);box-shadow:2px 2px var(--ink)}
 .room-pick button span{font:900 1.6rem Arial}
 .unique-pick{width:100%;text-align:right;justify-content:flex-start;gap:10px}
 .unique-pick small{display:block;font-size:.95rem;margin-top:2px}
 .switch-box{width:28px;height:28px;display:grid;place-items:center;border:var(--line);background:var(--paper);flex:none}
-[aria-checked=true] .switch-box{background:var(--lime)}
+[aria-checked=true] .switch-box{background:var(--control)}
 .net-box .err:empty{display:none}
 .pass{background:var(--paper);border:3px solid;box-shadow:6px 6px var(--ink);display:grid;align-items:stretch;grid-template-columns:34% 1fr;transform:rotate(-1deg);margin:22px auto}
 .pass-qr{background:white;border-left:2px dashed}
 .pass-qr svg{height:auto;width:100%}
 .pass>div{display:flex;flex-direction:column;justify-content:center;padding-block:9px;min-width:0}
 .pass strong{font:1000 clamp(1.95rem,8.9vw,3.5rem)/1.18 Arial;letter-spacing:.04em}
-.pass-links{display:flex;margin:0;justify-content:center;flex-wrap:wrap}
+.pass-links{display:flex;gap:5px;margin:4px 0 0;justify-content:center;flex-wrap:wrap}
 .pass-links .link{padding:7px 10px;font-size:1rem;min-height:42px}
 .big-qr svg{margin-top:16px;width:min(90%,40svh);height:auto;border:var(--line)}
 #lineup h3{margin:10px auto;font-size:1.16rem;display:flex;justify-content:space-between;align-items:center;border-top:var(--line);padding-top:12px}

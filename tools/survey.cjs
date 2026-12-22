@@ -11,8 +11,8 @@
 //   x     a listed answer that does not fit the question and is removed
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
 function engineLaw(){
- const engine=fs.readFileSync(path.join(__dirname,'match.js'),'utf8')
- return vm.runInNewContext(engine.split('const lexicon=')[0]+';({plain,normalize,rarityBand,rarityFromSurvey,rarityFloors})')
+ const source=f=>fs.readFileSync(path.join(__dirname,f),'utf8')
+ return vm.runInNewContext('const catalog=[];'+source('match-core.js')+source('match.js').split('// Keep all known forms')[0]+';({plain,normalize,rarityBand,rarityFromSurvey,rarityFloors})')
 }
 function parseSurvey(text,normalize){
  const rows=[],panels=new Map()

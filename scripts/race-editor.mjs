@@ -6,7 +6,7 @@ import {pathToFileURL} from 'node:url'
 import {runInNewContext} from 'node:vm'
 import {ask} from './editor-model.mjs'
 import rotation from '../tools/rotation.cjs'
-const {activeQuestions,normalize}=runInNewContext(readFileSync(new URL('../web/bank.js',import.meta.url),'utf8')+';({activeQuestions,normalize})')
+const {activeQuestions,normalize}=runInNewContext(readFileSync(new URL('../worker/bank.js',import.meta.url),'utf8')+';({activeQuestions,normalize})')
 const str={type:'string'},flag={type:'boolean'}
 const shape=properties=>({type:'object',additionalProperties:false,required:Object.keys(properties),properties})
 const bands=['common','uncommon','rare','epic','legendary','ultimate']
