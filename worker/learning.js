@@ -60,7 +60,8 @@ async function calibrate(db,topic,counts){
  }
  const adjust=Object.create(null)
  for(const [key,i] of base){
-  const shift=rarityFromPlay(i,counts.get(key)||0,total)-i
+  // A combination never outranks its more common part, so it can only fall.
+  const shift=Math.min(key.includes('+')?0:5,rarityFromPlay(i,counts.get(key)||0,total)-i)
   if(shift)adjust[key]=shift
  }
  // Any other repeated concept is at most as rare as its observed share.

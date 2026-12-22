@@ -255,6 +255,11 @@ for(const [id,word,band] of [['noise','תרנגול',2],['q-veg','במיה',3],[
  ['qe0be04ff04e1','מזוזה',2],['s7b7e54df9ff8','אמבולנס',2],['s7b7e54df9ff8','רכב אספנות',6],['s62d2cde1585a','בקבוק פלסטיק',1],
  ['s49f4b9cf1875','וטרינר',1],['sd30e73bf6b14','מטוס',1],['sac9a8fbc56ad','מחליק',2],['sa727a1a8400f','כיפה',2],['sfbe075a842ea','בקר',1]])
  assert.equal(Math.floor(answer(id,word).score/100),band,id+' '+word)
+// A plural belongs to its own singular: סירות is not the plural of סיר.
+for(const [id,word,want] of [['q-wheels','סיר',null],['class','ספר',null],['q-wheels','סירות','סירה']])
+ assert.equal(answer(id,word)?.word??null,want,id+' '+word)
+for(const t of all)for(const [word,wrong] of [['קוף','קופה'],['טבע','טבעת'],['סיר','סירה'],['ספר','ספרות'],['מלך','מלכות']])
+ assert.notEqual(ctx.resolve(t,word,false)?.word,wrong,t.id+' '+word)
 // A homonym keeps its own sense: a cat's paw is not a spoon, and a swamp is not an egg.
 for(const [id,word,want] of [['q5e85b8097ac8','כפות','כפות'],['q5e85b8097ac8','כף','כפות'],['q5e85b8097ac8','spoon',null],
  ['q5e85b8097ac8','spoons',null],['q33bf6dab44ca','ביצה','ביצה'],['q33bf6dab44ca','ביצות','ביצה'],['q33bf6dab44ca','ביצים',null],

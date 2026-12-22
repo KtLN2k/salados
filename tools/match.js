@@ -240,7 +240,7 @@ function formsFor(s,topic){
    // (כפכף for כפכפים). Only this question's own map can accept it.
    // Single words only: compound order and combinations stay symmetric.
    if(!text.includes(' ')&&text.length>=3&&!/(ים|ות|ה|ת)$/.test(text)){
-    keys.add(normalize(text+'ים'));keys.add(normalize(text+'ות'))
+    for(const end of ['ים','ות'])if(ownPlural(topic,text,end))keys.add(normalize(text+end))
    }
    if(lexicon.has(k))continue
    // Inflect the head of the compound only. Never discard an unknown qualifier.
@@ -260,6 +260,15 @@ function formsFor(s,topic){
   }
  }
  return [...keys].filter(Boolean)
+}
+// סירות is the plural of סירה, not of סיר, and ספר has its own plural ספרים.
+// A known word reaches a plural only when neither that concept nor the
+// dictionary gives the plural to another singular.
+function ownPlural(topic,text,end){
+ if(!lexicon.has(normalize(text)))return true
+ if(end==='ות'&&lexicon.has(normalize(text+'ים')))return false
+ const hit=topic.map?.get(normalize(text+end))
+ return !['ה','ת'].some(e=>topic.map?.has(normalize(text+e))&&topic.map.get(normalize(text+e))===hit)&&!(end==='ות'&&lexicon.has(normalize(text+'ה')))
 }
 // Recognize the whole action phrase, with an optional object from that action's
 // whitelist. No free text, generic suffix stripping or partial credit for lists.
