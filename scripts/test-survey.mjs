@@ -45,10 +45,10 @@ const call=async(rule,data,schema)=>{
  calls.push(rule.slice(0,20))
  assert(!JSON.stringify(data).includes('token'))
  if(schema.properties.players)return {players:data.personas.map((p,i)=>({answers:[typed[i%3],typed[3+i%11],i%2?'אבטיח':'ספר']}))}
- if(rule.startsWith('List'))return {answers:['מצוף','סירה מתנפחת','מגבת','מחזיק לטלפון אטום']}
+ if(rule.startsWith('List'))return {answers:['מזרן צף','סירה מתנפחת','מגבת','מחזיק לטלפון אטום']}
  return {items:data.candidates.map(text=>({text,
   fits:text!=='מחזיק לטלפון אטום',sameAs:{'קרם שיזוף':'קרם הגנה','מטקה':'מטקות'}[text]||'',
-  canonical:{'סנדוויצים':'כריך','כריכים':'כריך'}[text]||(['קרם שיזוף','מטקה'].includes(text)?'':text),tier:text==='מצוף'?6:4})),
+  canonical:{'סנדוויצים':'כריך','כריכים':'כריך'}[text]||(['קרם שיזוף','מטקה'].includes(text)?'':text),tier:text==='מזרן צף'?6:4})),
   misfits:['משאבה','לא ברשימה']}
 }
 const lines=await surveyQuestion(bank,t,{panels:6,call})
@@ -62,12 +62,12 @@ assert.equal(line('משאבה').drop,true)
 assert.equal(line('מגבת').share,44)
 assert(line('כריך').forms.includes('סנדוויצים'))
 assert(line('קרם הגנה').forms.includes('קרם שיזוף'))
-assert.equal(line('מצוף').tail,5)
+assert.equal(line('מזרן צף').tail,5)
 assert(!parsed.some(r=>r.forms.includes('מחזיק לטלפון אטום')))
 assert(!parsed.some(r=>r.forms.includes('מגבות')),'a listed spelling is not a new form')
 const rows=check(bank,t,lines,normalize)
 assert(rows[0].includes('מגבת')&&rows[0].includes('ספר'))
-assert(rows[5].includes('מצוף'))
+assert(rows[5].includes('מזרן צף'))
 assert(!rows.flat().includes('משאבה'))
 // Nobody named it, so a listed answer is at least EPIC with 150 players.
 const named=new Set(parsed.filter(r=>r.share).map(r=>r.forms[0]))
@@ -93,7 +93,7 @@ try{
  assert.equal(built.resolve(q,'סנדוויצים',false).word,'כריך')
  assert.equal(built.resolve(q,'קרם שיזוף',false).word,'קרם הגנה')
  assert.equal(built.resolve(q,'משאבה',false),null)
- assert.equal(built.evaluateAnswer({...q,mode:'rare'},'מצוף',0,false,false).rank,5)
+ assert.equal(built.evaluateAnswer({...q,mode:'rare'},'מזרן צף',0,false,false).rank,5)
  assert.equal(built.evaluateAnswer({...q,mode:'rare'},'מגבות',0,false,false).rank,0)
 }finally{rmSync(dir,{recursive:true,force:true})}
 console.log('Rarity survey: panel size, panel mapping, merged spellings, reviewed tail, removed misfits, unbalanced bands by share for all',bank.activeQuestions.length,'questions and build integration passed')

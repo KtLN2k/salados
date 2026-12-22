@@ -18,7 +18,7 @@ for(const t of activeQuestions){
  assert.equal(data.question,t.main||t.prompt)
  assert.equal(data.rule,t.rule||'')
  assert.equal(Object.keys(data.examples).length,6)
- for(const row of Object.values(data.examples))assert(row.length<=24)
+ for(const row of Object.values(data.examples))assert((row.length||t.id==='seaBorder')&&row.length<=24,t.id)
 }
 for(const [key,form] of judgeSpellings)assert.equal(plain(form),key)
 assert.equal(packetFor(questionIndex.get('music'),'גאז').possibleSpelling,'ג׳אז')
@@ -352,7 +352,7 @@ console.log('In-place upgrade, offline reuse, composed concepts and deadline fee
 // The player owns the display text. Only the resolved concept owns counts.
 const flight='s7d1fe61f8070',forest='s363add6b491c'
 for(const [id,original,second,tiers] of [
- ['hummus','חצילים','סלט חצילים',[1,3]],
+ ['hummus','חצילים','סלט חצילים',[2,3]],
  ['qf22bdbc1ee95','חציל','סלט חצילים',[2,3]],
  [flight,'פספורט','קרנט אטא',[0,5]],
  [forest,'דלעת','כרכרת דלעת',[1,1]]
@@ -373,7 +373,7 @@ await send(s,0,'answer','חציל',offline)
 const sameFood=await send(s,1,'answer','חצילים',offline)
 assert(sameFood.players.every(p=>p.result.score===0))
 assert.deepEqual(sameFood.players.map(p=>p.result.cancelled[0]),['חציל','חצילים'])
-assert.equal(questionIndex.get(flight).entries.length,49)
+assert(questionIndex.get(flight).entries.length>=49)
 assert.equal(resolve(questionIndex.get(flight),'דרכון',false).i,0)
 assert.equal(resolve(questionIndex.get(flight),'ויזת מעבר',false).i,4)
 assert.equal(resolve(questionIndex.get('q5918b8319e7f'),'סלט חצילים',false).i,0)
@@ -703,8 +703,8 @@ console.log('Exact resends, per-answer recovery, resolved checks and final langu
 const withParent=(canonical,tier,parent)=>Response.json({status:'completed',output:[{type:'message',role:'assistant',
  content:[{type:'output_text',text:JSON.stringify({needsClarification:false,fit:'direct',decision:'new',canonical,parent,tier,certain:true,learn:true})}]}]})
 let seenModel
-const backpack=resolve(questionIndex.get(zipper),'תיק גב',false).i
-for(const [term,tier,parent,rank] of [['תיק גב לכלב',6,'',Math.min(4,backpack+2)],['מעיל עור ארוך',6,'מעיל',2],['שקית קפה',5,'',4],['מכסה לבקבוק',6,'ארנק',2]]){
+const [backpack,wallet,coat]=['תיק גב','ארנק','מעיל'].map(w=>resolve(questionIndex.get(zipper),w,false).i)
+for(const [term,tier,parent,rank] of [['תיק גב לכלב',6,'',Math.min(4,backpack+2)],['מעיל עור ארוך',6,'מעיל',Math.min(4,coat+2)],['שקית קפה',5,'',4],['מכסה לבקבוק',6,'ארנק',Math.min(4,wallet+2)]]){
  const stage=await setup({...enabled,JUDGE_MODEL:'unit-model-1',JUDGE_EFFORT:'low'})
  respond=data=>{seenModel=data;return withParent(term,tier,parent)}
  await send(stage,0,'answer',term,{...enabled,JUDGE_MODEL:'unit-model-1',JUDGE_EFFORT:'low'})

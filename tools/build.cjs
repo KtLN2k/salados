@@ -73,11 +73,21 @@ require('./rotation.cjs').review({catalog,read,normalize})
 // The rarity law (tools/match.js) grades every approved question the same way.
 const law=vm.runInNewContext('const catalog=[];'+core+engine.split('// Keep all known forms')[0]+';({plain,normalize,rarityBand,rarityFromSurvey,rarityFloors,qualifierReach,describes,categoryWords,sameWord})')
 const laws=require('./laws.cjs')
-const merged=laws.identity({catalog,law})
+// Verb forms are one answer, then the recall order sets the opening bands.
+const recall=require('./recall.cjs'),actions=()=>recall.actions({catalog,read,law,forms})
+actions();const recalled=recall.applyRecall({catalog,read,law,forms})
+actions()
+// The same task under an older ID keeps the same answers and bands.
+for(const [a,b] of require('./refine.cjs').twins){
+ const [from,to]=[a,b].map(id=>catalog.find(t=>t.id===id))
+ to.rows=from.rows.map(r=>[...r]);to.spellings={...from.spellings}
+}
+const merged=laws.identity({catalog,law,synonyms:laws.parseSynonyms(read('synonyms.txt'),law.normalize)})
 // Reviewed frequency evidence replaces editorial grades on surveyed questions.
 const surveyed=require('./survey.cjs').applySurvey({catalog,read,law,forms,text:process.env.SURVEY_FILE?fs.readFileSync(process.env.SURVEY_FILE,'utf8'):undefined})
 const capped=laws.reach({catalog,law})
 const gaps=laws.check({catalog})
+console.log('Recall:',recalled,'questions ordered by first thoughts')
 console.log('Rarity law:',merged,'merged,',capped,'qualifiers capped,',surveyed,'surveyed,',new Set(gaps.map(g=>g[0])).size,'questions with thin bands')
 require('./near.cjs')({catalog,forms,normalize})
 // Keep this set independent of which prompts have been opened in a session.

@@ -1,5 +1,6 @@
 // Apply editorial changes after generating the stable IDs, including letter games.
 // All decisions are compiled once, so the server and the browser use one index.
+const twins=[['q5d7a3c309068','qb71fea71589c'],['q9485daf1d557','qb34aded1dec5']]
 module.exports=({catalog,read,normalize,forms,satisfiesLetters})=>{
  const byId=new Map(catalog.map(t=>[t.id,t]))
  function get(id){
@@ -136,7 +137,7 @@ module.exports=({catalog,read,normalize,forms,satisfiesLetters})=>{
  }
  // Identical tasks imported under separate IDs should not disagree on validity.
  // Keep the existing ID and local tier for every previously graded answer.
- for(const [a,b] of [['q5d7a3c309068','qb71fea71589c'],['q9485daf1d557','qb34aded1dec5']]){
+ for(const [a,b] of twins){
   get(b).family=get(a).family||a
   get(b).mix=true
   for(const [target,source] of [[a,b],[b,a]]){
@@ -182,3 +183,4 @@ module.exports=({catalog,read,normalize,forms,satisfiesLetters})=>{
   prev.commit()
  }
 }
+module.exports.twins=twins

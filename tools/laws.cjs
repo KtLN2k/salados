@@ -2,7 +2,8 @@
 // rules, in this order, whatever file its answers came from:
 //  1. Identity: one idea has one key and one band. A compound listed both in
 //     the singular and the plural, or with and without the question's own
-//     category word (הר מירון, מירון), is merged into its more common band.
+//     category word (הר מירון, מירון), is merged into its more common band,
+//     and so are the words of one line in tools/synonyms.txt.
 //  2. Reach: a listed answer plus a description (colour, size, material,
 //     purpose…) is at most qualifierReach bands above that answer, unless a
 //     reviewed survey graded the question. A name of a kind keeps its band.
@@ -33,7 +34,16 @@ function isPlural(s,p,law,first){
  const stem=/[הת]$/.test(S)&&S.length>=3?S.slice(0,-1):''
  return !!stem&&(P===stem+'ות'||first&&P===stem+'י')
 }
-function identity({catalog,law}){
+function parseSynonyms(text,normalize){
+ const seen=new Set()
+ return text.split('\n').filter(l=>l.trim()&&!l.startsWith('#')).map(l=>{
+  const words=l.trim().split(/\s+/).map(w=>w.replaceAll('_',' '))
+  if(words.length<2)throw Error('Synonyms need two words: '+l)
+  for(const k of new Set(words.map(normalize))){if(!k||seen.has(k))throw Error('Repeated synonym '+l);seen.add(k)}
+  return words
+ })
+}
+function identity({catalog,law,synonyms=[]}){
  let merged=0
  for(const t of catalog){
   if(!playable(t)||named(t))continue
@@ -54,6 +64,18 @@ function identity({catalog,law}){
    keep.forms=[...new Set([...keep.forms,drop.word,...drop.forms])]
    drop.gone=true
    merged++
+  }
+  const live=model({rows:Array.from({length:6},(_,i)=>entries.filter(e=>!e.gone&&e.i===i).map(e=>e.word)),spellings:Object.fromEntries(entries.filter(e=>!e.gone).map(e=>[e.word,e.forms]))},law)
+  const byWord=new Map(entries.filter(e=>!e.gone).map(e=>[law.normalize(e.word),e]))
+  for(const words of synonyms){
+   const own=words.map(w=>byWord.get(law.normalize(w))).filter((e,i,a)=>e&&!e.gone&&a.indexOf(e)===i).sort((a,b)=>a.i-b.i)
+   if(!own.length)continue
+   const [keep,...rest]=own
+   for(const drop of rest){keep.forms.push(drop.word,...drop.forms);drop.gone=true;merged++}
+   // Recognition learns the missing words, never one that another answer owns.
+   const mine=new Set([keep.word,...keep.forms].map(law.normalize))
+   for(const w of words){const k=law.normalize(w);if(!mine.has(k)&&!live.index.has(k)){keep.forms.push(w);mine.add(k)}}
+   keep.forms=[...new Set(keep.forms)]
   }
   commit(t,entries.filter(e=>!e.gone))
  }
@@ -90,4 +112,4 @@ function check({catalog}){
  }
  return gaps
 }
-module.exports={identity,reach,check,isPlural,named}
+module.exports={identity,parseSynonyms,reach,check,isPlural,named}
