@@ -111,6 +111,14 @@ assert.equal(Object.keys(adjust).length,2)
 // only, one use moves nothing, and a rise waits for 300 answers.
 assert.deepEqual([[5,2,100],[0,1,1000],[0,2,200],[0,2,300],[3,40,100]].map(a=>ctx.rarityFromPlay(...a)),[4,0,0,1,0])
 assert.equal(await calibrate(db,bank.get('oldpen')),undefined)
+{ // A rare combination of a COMMON part stays COMMON, and a frequent one falls.
+ const soup=[...bank.values()].find(q=>ctx.composable.has(q.id)&&q.entries.some(e=>e.i===0)&&q.entries.some(e=>e.i===4)&&q.entries.length)
+ const pick=i=>soup.entries.filter(e=>e.i===i&&!e.word.includes(' '))
+ const pairs=pick(0).flatMap(a=>pick(4).map(b=>resolve(soup,a.word+' ו'+b.word,false))).filter(e=>e?.derived)
+ assert(pairs.length)
+ const combo=pairs[0],counts=new Map([['@rounds',50],['@total',300],[combo.key,2]])
+ assert.equal((await calibrate(db,soup,counts))?.[combo.key],undefined)
+}
 const current={...t,adjust}
 assert.equal(exampleBands(current).length,6)
 assert.equal(evaluateAnswer(current,rare.word,ctx.ROUND_MS,false,false).score,450)
