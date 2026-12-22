@@ -7,7 +7,7 @@ import cards from '../tools/ball.js'
 const source=f=>readFileSync(f,'utf8')
 const api=source('worker/index.js').split('function addPlayer')[0]
 const ctx=runInNewContext([source('worker/bank.js'),source('web/players.js'),source('worker/ball.js'),api,
- '({activeQuestions,historyQuestions,answerCount,questionIndex,priorQuestions,legacyIDs,readRaceHistory,packHistory,noteRaceHistory,noteBallHistory,drawBallCard,resolve,evaluateAnswer,racePoints,tally})'
+ '({activeQuestions,historyQuestions,answerCount,questionIndex,priorQuestions,legacyIDs,readRaceHistory,packHistory,noteRaceHistory,noteBallHistory,drawBallCard,resolve,evaluateAnswer,racePoints,tally,normalize,plain,describes,qualifierReach})'
 ].join('\n;\n'),{ballCards:cards})
 const {historyQuestions:all,questionIndex:byId}=ctx
 const hash=s=>createHash('sha256').update(s).digest('hex')
@@ -58,7 +58,34 @@ assert(ctx.priorQuestions.every(q=>ids.has(q.id)))
 const direct=all.flatMap(t=>t.entries)
 const tiers=Array.from({length:6},(_,i)=>direct.filter(e=>e.i===i).length)
 assert(direct.length>=90694&&new Set(direct.map(e=>e.key)).size>=38256)
-assert(tiers[5]<direct.length*.07&&tiers[4]+tiers[5]<direct.length*.17)
+// The rarity law sets no quota per band. It does bound a described version
+// of a listed answer (colour, size, material, purpose…) to qualifierReach
+// bands above that answer, in every unsurveyed question but proper names.
+assert(tiers.every(n=>n>0)&&tiers[0]>tiers[5])
+{
+ const vocabulary=new Set(all.flatMap(t=>t.rows.flat().map(w=>ctx.normalize(w))))
+ let described=0
+ for(const t of ctx.activeQuestions){
+  if(t.family==='map-il'||['names','world'].includes(t.domain)||t.surveyed)continue
+  const index=new Map()
+  for(const e of t.entries)for(const f of e.forms)index.set(ctx.normalize(f),e)
+  for(const e of t.entries){
+   const words=ctx.plain(e.word).split(' ')
+   for(let k=words.length-1;k>0;k--){
+    const head=index.get(ctx.normalize(words.slice(0,k).join(' ')))
+    if(!head||head===e)continue
+    if(ctx.describes(words.slice(k),w=>vocabulary.has(w))){
+     described++
+     assert(e.i<=head.i+ctx.qualifierReach,t.id+' '+e.word+' above '+head.word)
+    }
+    break
+   }
+  }
+ }
+ assert(described>=500)
+ // A kind keeps its own band: a colour word is a description, a species is not.
+ assert(ctx.describes(['אדומה'],()=>false)&&ctx.describes(['לכלב'],w=>w==='כלב')&&!ctx.describes(['גרינלנד'],()=>false))
+}
 assert.equal(ctx.answerCount,new Set(ctx.activeQuestions.flatMap(t=>t.entries.map(e=>e.key))).size)
 const accepted=new Set(all.flatMap(t=>Array.from(t.map.keys())))
 assert(accepted.size>=55412&&all.reduce((n,t)=>n+t.map.size,0)>=171698)
@@ -68,7 +95,7 @@ for(const t of all){
   assert.notEqual(other,t.id)
   assert(byId.get(other)?.near.includes(t.id))
  }
- assert(t.rows.every(row=>row.length>=2))
+ assert(t.rows.length===6&&t.rows[0].length>=1)
  if(!t.prefix){
   for(const entry of t.entries)for(const form of entry.forms)assert.equal(ctx.resolve(t,form,false),entry,t.id+' '+form)
   continue

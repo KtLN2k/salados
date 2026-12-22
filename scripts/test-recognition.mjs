@@ -248,12 +248,12 @@ const invalid={
 }
 for(const [id,list] of Object.entries(invalid))for(const s of list)assert.equal(answer(id,s),null,id+' '+s)
 // additions.txt reaches shelf questions with the band it names, after the shelf's own spread.
-for(const [id,word,band] of [['s8133199564ff','תמרור גמלים',6],['sf05e924ddf7a','שולחן מטבח',2],['s68a521efe80e','לימודי בלשנות',5],['sc8ad1789b070','שכב',2]])
+for(const [id,word,band] of [['s8133199564ff','תמרור גמלים',4],['sf05e924ddf7a','שולחן מטבח',2],['s68a521efe80e','לימודי בלשנות',4],['sc8ad1789b070','שכב',2]])
  assert.equal(Math.floor(answer(id,word).score/100),band,id+' '+word)
-// Everyday answers that a long list or a late import ranked as rare keep an explicit band (tiers.txt).
+// Everyday answers that a long list or a late import ranked as rare keep an explicit band (recall.txt).
 for(const [id,word,band] of [['noise','תרנגול',2],['q-veg','במיה',3],['q-sea','שש בש',2],['qe5408dffd6f5','קצף גילוח',2],
- ['qe0be04ff04e1','מזוזה',2],['s7b7e54df9ff8','אמבולנס',1],['s7b7e54df9ff8','רכב אספנות',6],['s62d2cde1585a','בקבוק פלסטיק',1],
- ['s49f4b9cf1875','וטרינר',1],['sd30e73bf6b14','מטוס',1],['sac9a8fbc56ad','מחליק',2],['sa727a1a8400f','כיפה',1],['sfbe075a842ea','בקר',1]])
+ ['qe0be04ff04e1','מזוזה',2],['s7b7e54df9ff8','אמבולנס',2],['s7b7e54df9ff8','רכב אספנות',6],['s62d2cde1585a','בקבוק פלסטיק',1],
+ ['s49f4b9cf1875','וטרינר',1],['sd30e73bf6b14','מטוס',1],['sac9a8fbc56ad','מחליק',2],['sa727a1a8400f','כיפה',2],['sfbe075a842ea','בקר',1]])
  assert.equal(Math.floor(answer(id,word).score/100),band,id+' '+word)
 // A homonym keeps its own sense: a cat's paw is not a spoon, and a swamp is not an egg.
 for(const [id,word,want] of [['q5e85b8097ac8','כפות','כפות'],['q5e85b8097ac8','כף','כפות'],['q5e85b8097ac8','spoon',null],
@@ -269,8 +269,8 @@ for(const [id,raw,want] of [['marketfruit','תפחו','תפוח'],['marketfruit'
 }
 for(const [id,raw] of [['marketfruit','תפוצ'],['marketfruit','לא אננס'],['marketfruit','tbbx+'],['marketfruit','אננס או בננה'],['coffee','בריסטה'],['skin','שמן מנוע'],['chef','טג'],['marketfruit','12345']])assert.equal(ctx.correctionFor(find(id),raw),null,raw)
 assert.equal(ctx.correctionFor([...ctx.questionIndex.values()].find(t=>t.lex),'תפחו'),null)
-assert.equal(answer('meals','לחם').rank,0)
-assert.equal(answer('meals','טוסט').rank,0)
+assert.equal(answer('meals','פיצה').rank,0)
+assert.equal(answer('meals','לחם').rank,2)
 assert(answer('meals','מפרום').rank>answer('meals','לחם').rank)
 assert.equal(answer('skin','שמן גזר').rank,4)
 assert.equal(answer('marketfruit','אננס').rank,2)
@@ -319,3 +319,19 @@ for(let d=1;d<=366;d++){
  assert(!deck[0].broad&&!deck.some(t=>t.lex||t.id==='aleph'))
 }
 console.log('Recognition:',same.length,'equivalence groups,',Object.values(invalid).flat().length,'exclusions, letter scopes, verified replay, tier bounds and daily continuity passed')
+
+// One idea, one key: singular and plural of a compound share a grade, so a
+// plural cannot jump bands or escape a duplicate. Distinct ideas stay apart.
+{
+ const {questionIndex:q,resolve:r}=open()
+ const same=(id,a,b)=>{const x=r(q.get(id),a,false),y=r(q.get(id),b,false);assert(x&&y,id+' '+a);assert.equal(x.key,y.key,a+' / '+b);assert.equal(x.i,y.i)}
+ const apart=(id,a,b)=>{const x=r(q.get(id),a,false),y=r(q.get(id),b,false);assert(x&&y,id+' '+a);assert.notEqual(x.key,y.key,a+' / '+b)}
+ same('sea','סרטן נזיר','סרטני נזיר');same('dive','משקפי שחייה','משקפת שחייה');same('bbq','פטריית פורטובלו','פטריות פורטובלו')
+ same('qdc38606cf2df','מתכת','מתכות');same('music','מצלת','מצלתיים');same('q-sea','כפכף','כפכפים');same('q-sea','סנפיר','סנפירים')
+ apart('trades','מהנדס חומרה','מהנדס חומרים');apart('trades','רופא שינה','רופא שיניים');apart('meals','פירה','פירות')
+ apart('keyboard','גרש','גרשיים');apart('s04bd5d5dd009','מגדל','מגדלים')
+ // The rarity law fills no band to meet a quota: a race question needs six
+ // bands, a COMMON answer and twenty ideas. A thin band is a content gap.
+ for(const t of q.values())if(t.approved)assert(t.rows.length===6&&t.rows[0].length>=1&&t.rows.flat().length>=20,t.id)
+}
+console.log('Singular and plural compounds share one key, singular words reach listed plurals, distinct ideas and place names stay apart')

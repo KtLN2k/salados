@@ -1,0 +1,9 @@
+# Reviewed rarity evidence for approved race questions. Produced by
+# `npm run race:survey`, read by tools/survey.cjs. Review every diff.
+# Stable id | answer~alternative spellings (underscore for a space) | evidence
+# The first line of a question is id|@players|N, the size of its panel.
+# evidence: percent of simulated players who named it among their first three
+# thoughts (20+ COMMON, 8+ UNCOMMON, 3+ RARE, 1+ EPIC, 0.3+ LEGENDARY, less
+# ULTIMATE), t3–t6 for a reviewed answer nobody named, x to remove a wrong answer.
+# A listed answer nobody named is never COMMON or UNCOMMON, nor more common
+# than 3 players of the panel would be.

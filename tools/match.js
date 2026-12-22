@@ -1,5 +1,79 @@
 // Server-only answer engine. It needs catalog rows, aliases and knownForms,
 // so it ships in worker/bank.js and never in the browser bundle.
+// ===== The rarity law =====
+// One definition for every question and every answer, listed or not:
+// a concept's band is the share of players in THIS question who give it.
+// The build, the referee, live learning and the result screen all use it.
+function rarityBand(share){
+ const i=rarityFloors.findIndex(min=>share>=min)
+ return i<0?5:i
+}
+// A simulated survey panel (tools/survey.cjs): a concept that players named
+// takes the band of its share. One nobody named keeps its estimate i, but is
+// never COMMON or UNCOMMON and never more common than 3 of the panel would be:
+// with no hits, the true share is below 3/players at 95% confidence.
+function rarityFromSurvey(i,hits,players){
+ if(hits>0)return rarityBand(100*hits/players)
+ return Math.max(i,2,rarityBand(300/players))
+}
+// Real play: the share of answers in this question that named the concept.
+// It counts after 24 answered rounds and 100 answers, for concepts chosen at
+// least twice, and is read at 95% confidence (Wilson interval), so a few
+// lucky rounds move nothing. When even the lowest likely share belongs to a
+// more common band, the concept moves there at once. When even the highest
+// likely share belongs to a rarer band, it rises one band at most, and only
+// with 300 answers, because players avoid obvious answers on purpose.
+// Never-chosen answers do not rise: not choosing an answer is not evidence
+// that it is rare.
+const rarityGate={answers:100,rounds:24,rise:300,uses:2}
+function rarityBounds(uses,total){
+ const z=1.96,p=uses/total,d=1+z*z/total,c=p+z*z/(2*total)
+ const m=z*Math.sqrt(p*(1-p)/total+z*z/(4*total*total))
+ return [100*Math.max(0,c-m)/d,100*Math.min(1,c+m)/d]
+}
+function rarityFromPlay(i,uses,total){
+ if(uses<rarityGate.uses)return i
+ const [low,high]=rarityBounds(uses,total),common=rarityBand(low)
+ if(common<i)return common
+ if(rarityBand(high)>i&&total>=rarityGate.rise)return i+1
+ return i
+}
+// A listed answer plus a description reaches at most qualifierReach bands above
+// it, unless reviewed survey evidence says otherwise. A description is a
+// colour, size, age, material, taste or temperature word, a relation word, or
+// a purpose (ל + a known word): בצל לבן, נרתיק למצפן, מברשת ישנה. A name of a
+// kind is not a description and keeps its own band: כריש גובלין, קמח שקדים.
+const descriptors=new Set(('לבן לבנה שחור שחורה אדום אדומה ירוק ירוקה כחול כחולה צהוב צהובה כתום כתומה סגול סגולה ורוד ורודה '+
+ 'חום חומה אפור אפורה זהוב זהובה כסוף כסופה צבעוני צבעונית שקוף שקופה בהיר בהירה כהה '+
+ 'קטן קטנה גדול גדולה ענק ענקי ענקית מיני ננסי ננסית ארוך ארוכה קצר קצרה עבה דק דקה גבוה גבוהה נמוך נמוכה '+
+ 'ישן ישנה חדש חדשה משומש משומשת קרוע קרועה שבור שבורה טרי טריה '+
+ 'עץ פלסטיק מתכת עור בד זכוכית נייר גומי כותנה צמר ברזל '+
+ 'חם חמה קר קרה מתוק מתוקה חריף חריפה מלוח מלוחה חמוץ חמוצה '+
+ 'רגיל רגילה ביתי ביתית מקצועי מקצועית פשוט פשוטה מיוחד מיוחדת יפה '+
+ 'תרמי תרמית חשמלי חשמלית אלחוטי אלחוטית ידני ידנית נייד ניידת מתקפל מתקפלת רך רכה קשה כבד כבדה קל קלה '+
+ 'עגול עגולה מרובע מרובעת רטוב רטובה יבש יבשה נקי נקייה מלוכלך מלוכלכת ריק ריקה מלא מלאה יקר יקרה זול זולה '+
+ 'עמיד עמידה אטום אטומה מבריק מבריקה קפוא קפואה עתיק עתיקה מודרני מודרנית קלאסי קלאסית '+
+ 'אורגני אורגנית טבעוני טבעונית צמחוני צמחונית דיאט זעיר זעירה '+
+ 'של עם בלי ללא בשביל עבור מסוג').split(' ').map(w=>normalize(w)))
+function describes(extra,known){
+ return extra.some(w=>{
+  const k=normalize(w),base=k.replace(/(?:ימ|ות)$/,'')
+  if(descriptors.has(k)||descriptors.has(base)||descriptors.has(base+'ה'))return true
+  return /^ל[א-ת]{3,}$/.test(w)&&known(normalize(w.slice(1)))
+ })
+}
+// The question's own category word adds no information (הר מירון for מירון).
+const categoryStop=new Set(['של','או','את','עם','משהו','דבר','סוג','שם','לא','חוץ','מה','מי','איפה','בלי','על','אל','גם','רק','יש','אין','שאפשר','שעושים','שיש'])
+function stemOf(key){
+ return key.length>=4?key.replace(/(?:ימ|ות|יות|ה|ת|י)$/,''):key
+}
+function categoryWords(t){
+ return plain(t.sourceMain||t.main||'').split(' ').filter(w=>w.length>=2&&!categoryStop.has(w))
+}
+function sameWord(a,b){
+ const x=normalize(a),y=normalize(b)
+ return x===y||x.length>=3&&y.length>=3&&stemOf(x)===stemOf(y)
+}
 // Keep all known forms available for cross-topic typo rejection from the
 // first answer. Expand the lookup maps only for topics actually played.
 // Enumerable getters preserve the room's per-round {...topic,adjust} copy.
@@ -161,7 +235,14 @@ function formsFor(s,topic){
   for(const text of new Set([v,stripped])){
    const k=normalize(text)
    keys.add(k)
-   if(lexicon.has(k)||properNames(topic))continue
+   if(properNames(topic))continue
+   // A singular may name a concept listed only in the plural here
+   // (כפכף for כפכפים). Only this question's own map can accept it.
+   // Single words only: compound order and combinations stay symmetric.
+   if(!text.includes(' ')&&text.length>=3&&!/(ים|ות|ה|ת)$/.test(text)){
+    keys.add(normalize(text+'ים'));keys.add(normalize(text+'ות'))
+   }
+   if(lexicon.has(k))continue
    // Inflect the head of the compound only. Never discard an unknown qualifier.
    const [head,...tail]=text.split(' '),suffix=tail.length?' '+tail.join(' '):''
    if(head.length>=4&&/(ים|ות)$/.test(head)){
@@ -169,6 +250,9 @@ function formsFor(s,topic){
     for(const ending of ['','ה','ת','י','ית'])keys.add(normalize(stem+ending+suffix))
    }
    if(head.length>3&&head.endsWith('י')&&tail.length)keys.add(normalize(head.slice(0,-1)+suffix))
+   // An unknown singular ending in ה or ת may name a concept listed only in
+   // the plural (מטקה for מטקות). Known words keep their own meaning (פירה).
+   if(!tail.length&&head.length>=3&&/[הת]$/.test(head)&&!/(ות|ית)$/.test(head))keys.add(normalize(head.slice(0,-1)+'ות'))
    if(['trades','jobs','school','oldjob','weddingstaff','medicalstaff','coffeepeople','engineering','tech','auto','stationstaff','doctor','film'].includes(topic.id)){
     for(const end of ['ית','ת','ה'])if(head.endsWith(end)&&head.length-end.length>=3)keys.add(normalize(head.slice(0,-end.length)+suffix))
    }
@@ -305,6 +389,8 @@ function resolve(topic,s,typos=true){
  if(partner)return partner
  const inferred=infer(topic,s)
  if(inferred)return inferred
+ const category=categoryForm(topic,s)
+ if(category)return category
  if(composable.has(topic.id)&&/ ו[א-ת]{2}| עם /.test(plain(s)))return null
  if(!topic.prefix&&topic.type==='R'&&!properNames(topic)){
   const plainKey=normalize(s),bare=normalize(plain(s).replace(/^ה(?=[א-ת]{3})/,''))
@@ -324,6 +410,23 @@ function resolve(topic,s,typos=true){
   }
  }
  return match
+}
+// Rarity law, identity: the question's category word adds no information.
+// הר מירון in a question about mountains is מירון, and צהובה in a question
+// about cheese reaches a listed גבינה צהובה. Only this question's map decides.
+function categoryForm(t,s){
+ if(t.type!=='R'||t.prefix||t.lex)return null
+ const words=plain(s).split(' ').filter(Boolean),title=categoryWords(t)
+ if(!words.length||words.join(' ').length<2)return null
+ if(words.length>=2&&title.some(w=>sameWord(w,words[0]))){
+  const hit=t.map.get(normalize(words.slice(1).join(' ')))
+  if(hit&&!hit.derived)return hit
+ }
+ for(const w of title)for(const head of new Set([w,w.replace(/ה$/,'ת'),w.replace(/ים$|ות$/,'י')])){
+  const hit=t.map.get(normalize(head+' '+words.join(' ')))
+  if(hit&&!hit.derived)return hit
+ }
+ return null
 }
 const leaders={
  ice:/^(?:גלידת|גלידה בטעם|גלידה|טעם) /,
@@ -494,7 +597,13 @@ function makeDeck(n){
 function effectiveRank(t,entry){
  if(t.mode==='old')return 5-entry.i
  if(t.type!=='R'||!t.adjust||!Object.hasOwn(t.adjust,entry.key))return entry.i
- return Math.min(5,Math.max(0,entry.i+Math.sign(t.adjust[entry.key])))
+ // The rarity law with real answers, computed once when the question opens:
+ // a band shift from a known opening band, or a ceiling from the observed
+ // share when the opening band is not stored (an inferred dish or phrase).
+ const a=t.adjust[entry.key]
+ if(a&&typeof a==='object')return Number.isInteger(a.ceiling)?Math.min(entry.i,Math.max(0,a.ceiling)):entry.i
+ const shift=Math.trunc(Number(a))||0
+ return Math.min(5,Math.max(0,entry.i+shift))
 }
 function exampleBands(t){
  const rows=Array.from({length:6},()=>[])

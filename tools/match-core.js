@@ -10,13 +10,17 @@ function shuffle(items){
 const load=(k,f)=>{try{return JSON.parse(localStorage.getItem('salados-'+k))??f}catch{return f}}
 const save=(k,v)=>{try{localStorage.setItem('salados-'+k,JSON.stringify(v))}catch{}}
 const ROUND_SECONDS=25, ROUND_MS=ROUND_SECONDS*1000
+// The rarity law's public numbers, for the result screen and the rules. The
+// law itself, with its word lists, stays server-side in tools/match.js.
+const rarityFloors=[20,8,3,1,.3] // percent floors of COMMON…LEGENDARY. Below the last: ULTIMATE
+const qualifierReach=2
 function plain(s){
  return s.replace(/^C\+\+$/i,'סי פלוס פלוס').replace(/^C#$/i,'סי שארפ').normalize('NFKD').toLowerCase().replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7'׳״"’]/g,'').replace(/[^א-תa-z0-9]+/g,' ').trim()
 }
 function normalize(s){
  const p=plain(s)
  if(p==='בגד ים'||p==='בגדי ים')return 'בגד-ים'
- // ים is a separate noun in כלב ים, but a plural ending in כלבים.
+ // ים is a separate noun in ״של ים״, but a plural ending in ״שלים״.
  // Keep its boundary before collapsing spaces and repeated yods.
  return p.replace(/ ים$/,'-ים').replace(/ /g,'').replace(/[ךםןףץ]/g,c=>'כמנפצ'['ךםןףץ'.indexOf(c)]).replace(/יי/g,'י').replace(/וו/g,'ו')
 }

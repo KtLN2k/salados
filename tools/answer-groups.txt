@@ -7,3 +7,7 @@ flying bugs animals q934ac00e2621 s1cf04dedcb6a|צרעה,דבור,צרעה מז�
 flying bugs animals|שפירית,שפירית אדומה,שפיריות אדומות,dragonfly,red dragonfly
 flying bugs animals|זבוב,זבוב הבית,זבוב בית,זבובי בית,housefly
 flying bugs animals|ג׳וק,מקק,מקקים,cockroach,תיקן
+qd2b7f7023f24|מגדל,מגדלים
+qdc38606cf2df|מתכת,מתכות
+music|מצלתיים,מצלת
+s8dc7fb4dc4c9|מגף,מגפיים

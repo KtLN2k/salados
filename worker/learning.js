@@ -32,27 +32,42 @@ function answerShare(topic,counts){
  return {total,keys}
 }
 async function calibrate(db,topic,counts){
+ // The rarity law with real answers (rarityFromPlay in tools/match.js).
  // Chronology and historical composite scores cannot be voted away.
  if(topic.type!=='R')return
  counts??=await questionCounts(db,topic)
  const total=counts.get('@total')||0
- if(total<100||(counts.get('@rounds')||0)<24)return
- const adjust=Object.create(null),remaining=topic.rows.map(row=>row.length)
- // Each key can move by one band from the authored baseline, never per request.
- // Retain examples at every tier. No unplayed term gets a novelty bonus.
- for(const e of topic.entries){
-  const uses=counts.get(e.key)||0
-  if(remaining[e.i]<=1||uses===0)continue
-  const rate=uses/total
-  const delta=rate>=.12&&e.i>0?-1:total>=300&&uses>=2&&rate<=.006&&e.i<5?1:0
-  if(delta){adjust[e.key]=delta;remaining[e.i]--}
+ if(total<rarityGate.answers||(counts.get('@rounds')||0)<rarityGate.rounds)return
+ // Each key starts from its opening band, never from an earlier shift.
+ const base=new Map()
+ for(const e of topic.entries)if(!e.derived)base.set(e.key,e.i)
+ for(const key of counts.keys()){
+  if(key.startsWith('@')||base.has(key)||!key.includes('+'))continue
+  // A verified combination opens at the band of its more common part.
+  const parts=key.split('+').map(k=>topic.map.get(k))
+  if(parts.length>1&&parts.every(Boolean))base.set(key,Math.min(4,...parts.map(p=>p.i)))
  }
- // A judged concept can move in either direction on the same evidence.
- // Arbitrary combinations can only lose a tier. Counts never establish fit.
+ const judged=[...counts.keys()].filter(k=>/^ai-[a-f0-9]{64}$/.test(k))
+ if(judged.length){
+  // A concept the referee approved opens at the band it approved.
+  try{
+   for(let i=0;i<judged.length;i+=50){
+    const part=judged.slice(i,i+50)
+    const {results}=await db.prepare('SELECT answer_key,tier FROM judge_terms WHERE topic=? AND answer_key IN ('+part.map(()=>'?').join(',')+')').bind(topic.id,...part).all()
+    for(const r of results)if(Number.isInteger(r.tier)&&r.tier>=0&&r.tier<=5)base.set(r.answer_key,r.tier)
+   }
+  }catch{} // Before the first referee call the table may not exist yet.
+ }
+ const adjust=Object.create(null)
+ for(const [key,i] of base){
+  const shift=rarityFromPlay(i,counts.get(key)||0,total)-i
+  if(shift)adjust[key]=shift
+ }
+ // Any other repeated concept is at most as rare as its observed share.
  for(const [key,uses] of counts){
-  if(key.startsWith('@')||topic.map.has(key))continue
-  if(uses/total>=.12)adjust[key]=-1
-  else if(/^ai-[a-f0-9]{64}$/.test(key)&&total>=300&&uses>=2&&uses/total<=.006)adjust[key]=1
+  if(key.startsWith('@')||base.has(key)||uses<rarityGate.uses)continue
+  const ceiling=rarityBand(rarityBounds(uses,total)[0])
+  if(ceiling<5)adjust[key]={ceiling}
  }
  return Object.keys(adjust).length?adjust:undefined
 }
